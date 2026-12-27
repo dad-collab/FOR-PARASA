@@ -1,8 +1,9 @@
-const CACHE="mti-shell-v16";
-const ASSETS=["./","index.html","style.css","app.js","syllabus-data.js","supabase-config.js","supabase-client.js","manifest.json","logo.svg","icon-192.png","icon-512.png"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener("fetch",e=>{
- if(e.request.method!=="GET")return;
- e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match("index.html"))));
-});
+/* Mohit Teaching Institute — Supabase config
+   Supabase Dashboard > Project Settings > API se ye do cheezein yahan dalo:
+   1) Project URL
+   2) anon / publishable key  (ye public key hai, browser mein chalti hai)
+   service_role key YAHAN KABHI MAT DALNA. */
+window.MTI_SUPABASE_CONFIG = {
+  url: "https://vvrqdufpkwxbxpbxrkfz.supabase.co",
+  anonKey: "sb_publishable_Sg49HTEFZjXYgEJ7EqEdOQ_zbhQyw64"
+};
