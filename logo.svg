@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Mohit Teaching Institute logo</title>
+  <desc id="desc">A bold letter M above an open blue book with a lime bookmark.</desc>
+  <rect width="512" height="512" rx="112" fill="#0b1e3a"/>
+  <circle cx="438" cy="64" r="122" fill="#1769ff" opacity=".16"/>
+  <circle cx="54" cy="462" r="108" fill="#1769ff" opacity=".11"/>
+  <!-- Open book -->
+  <path d="M98 338c52-29 105-33 158-7v96c-53-26-106-22-158 7Z" fill="#1769ff"/>
+  <path d="M414 338c-52-29-105-33-158-7v96c53-26 106-22 158 7Z" fill="#3b8bff"/>
+  <path d="M126 361c36-17 74-20 110-8M386 361c-36-17-74-20-110-8" fill="none" stroke="#dbeafe" stroke-width="13" stroke-linecap="round" opacity=".92"/>
+  <!-- Lime bookmark -->
+  <path d="M242 337h28v76l-14-13-14 13Z" fill="#b7e33d"/>
+  <!-- Letter M -->
+  <path d="M132 326V146l124 112 124-112v180" fill="none" stroke="#ffffff" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Pencil-nib point in the centre of the M -->
+  <path d="m256 276 27-32h-54Z" fill="#b7e33d"/>
+  <circle cx="256" cy="267" r="6.5" fill="#0b1e3a"/>
+</svg>
