@@ -4,19 +4,33 @@
    window.MTI_BACKEND se login + data functions mil jayenge. */
 (function () {
   const cfg = window.MTI_SUPABASE_CONFIG || {};
-  const ready =
+  const configReady =
     /^https:\/\/.+\.supabase\.co$/.test(cfg.url || "") &&
-    cfg.anonKey && !cfg.anonKey.startsWith("YOUR_") &&
-    window.supabase && typeof window.supabase.createClient === "function";
+    cfg.anonKey && !cfg.anonKey.startsWith("YOUR_");
 
-  if (!ready) {
-    window.MTI_BACKEND = { enabled: false };
+  if (!configReady) {
+    window.MTI_BACKEND = { enabled: false, reason: "config" };
     return;
   }
 
-  const db = window.supabase.createClient(cfg.url, cfg.anonKey);
+  let db = null;
+  async function ensureClient() {
+    if (db) return db;
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      await new Promise((resolve, reject) => {
+        const sc = document.createElement("script");
+        sc.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+        sc.onload = resolve; sc.onerror = reject;
+        document.head.appendChild(sc);
+      });
+    }
+    db = window.supabase.createClient(cfg.url, cfg.anonKey);
+    window.MTI_BACKEND.db = db;
+    return db;
+  }
 
   async function currentProfile() {
+    await ensureClient();
     const { data: { user }, error } = await db.auth.getUser();
     if (error || !user) return null;
     const { data, error: pErr } = await db
@@ -32,26 +46,41 @@
     /* Email + password login. Admin wahi hoga jiska email
        SQL ke admin_email() mein dala hai; baaki student. */
     async signIn(email, password) {
+      await ensureClient();
       const { data, error } = await db.auth.signInWithPassword({ email, password });
       if (error) throw error;
       return { user: data.user, profile: await currentProfile() };
     },
 
-    async signUp(email, password, fullName, className, medium) {
+    async signUp(email, password, fullName, className, medium, board) {
       const { data, error } = await db.auth.signUp({
         email, password,
-        options: { data: { full_name: fullName, class_name: className, medium } }
+        options: { data: { full_name: fullName, class_name: className, medium, board } }
       });
       if (error) throw error;
       return data;
     },
 
     async signOut() {
+      await ensureClient();
       const { error } = await db.auth.signOut();
       if (error) throw error;
     },
 
     currentProfile,
+
+    async updateMyProfile(fields) {
+      const { data: { user }, error } = await db.auth.getUser();
+      if (error || !user) throw error || new Error("Not signed in");
+      const safe = {};
+      ["full_name","class_name","medium","board","language","phone"].forEach(k=>{
+        if (fields && k in fields) safe[k]=fields[k];
+      });
+      const { data, error: uErr } = await db.from("profiles")
+        .update(safe).eq("id", user.id).select().single();
+      if (uErr) throw uErr;
+      return data;
+    },
 
     async isAdmin() {
       const p = await currentProfile();

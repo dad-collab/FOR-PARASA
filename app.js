@@ -5,14 +5,30 @@ const store={
  get(k,d){try{const v=localStorage.getItem("mti2-"+k);return v?JSON.parse(v):d}catch(e){return d}},
  set(k,v){try{localStorage.setItem("mti2-"+k,JSON.stringify(v))}catch(e){}}
 };
-let lang=store.get("lang","hi");
+let lang=store.get("lang","hg");
+if(!store.get("langHinglishV1",false)){lang="hg";store.set("lang","hg");store.set("langHinglishV1",true)}
+/* v2: purana template/sample data (purani profile, seeded results/students,
+   nakli progress) ek baar saaf — naya login bilkul fresh 0 se shuru hoga. */
+if(store.get("dataVersion",0)<2){
+ ["profile","doneTopics","progressTopics","planDone","attempts","saved","students",
+  "adminSeeded","feePayments","att","notices","customTests","admissions","examDraft","adminPin"]
+  .forEach(k=>{try{localStorage.removeItem("mti2-"+k)}catch(e){}});
+ store.set("dataVersion",2);
+}
 function L(hi,en,hg){return lang==="hi"?hi:lang==="en"?en:(hg??en)}
-const CLASSES=["PG 2","Class 10"];
-const SUBJECTS={
- "PG 2":["Hindi","English","Maths","Drawing","Rhymes"],
- "Class 10":["Hindi","English","Maths","Science","Social Science","Sanskrit"]
-};
-function subjectsOf(cls){return SUBJECTS[cls]||SUBJECTS["Class 10"]}
+const SYL=window.MTI_SYLLABUS||{classes:["PG","Class 10"],boards:["CBSE","UP Board"],chapters:{},books:{},session:"2026-27"};
+const CLASSES=SYL.classes;
+const BOARDS=SYL.boards;
+function classNum(cls){return cls==="PG"?0:parseInt(String(cls).replace(/\D/g,""),10)||10}
+function classLabel(cls){return cls==="PG"?"PG (Play Group)":cls}
+function subjectsOf(cls){
+ const n=classNum(cls);
+ if(n===0)return ["Hindi","English","Maths","Drawing","Rhymes"];
+ if(n<=2)return ["Hindi","English","Maths","EVS","Computer"];
+ if(n<=5)return ["Hindi","English","Maths","EVS","Computer","GK"];
+ return ["Hindi","English","Maths","Science","Social Science","Sanskrit","Computer"];
+}
+function boardName(b){return b==="UP Board"?(lang==="hi"?"UP बोर्ड (UPMSP)":"UP Board (UPMSP)"):"CBSE"}
 const SUB_HI={Hindi:"हिंदी",English:"अंग्रेज़ी",Maths:"गणित",Science:"विज्ञान","Social Science":"सामाजिक विज्ञान",Sanskrit:"संस्कृत",Drawing:"चित्रकला",Rhymes:"कविताएँ",EVS:"पर्यावरण अध्ययन",Computer:"कंप्यूटर",GK:"सामान्य ज्ञान"};
 function subName(sub){return lang==="hi"?(SUB_HI[sub]||sub):sub}
 function mediumName(m){return lang==="hi"?(m==="Hindi Medium"?"हिंदी माध्यम":"अंग्रेज़ी माध्यम"):m}
@@ -20,74 +36,37 @@ const TYPE_HI={Weekly:"साप्ताहिक",Monthly:"मासिक",Ea
 function typeName(t){return lang==="hi"?(TYPE_HI[t]||t):t}
 function badgeSymbol(sub){const sym=(COLORS[sub]||COLORS.Maths)[2];return lang==="hi"?sym:(sub==="Hindi"?"Hi":sub==="Sanskrit"?"Sa":sym)}
 function testTitle(t){return typeName(t.type)+" "+L("परीक्षा","Test","Test")+" — "+subName(t.subject)}
-const TEACHERS={Maths:"Mohit Sir",Science:"Priya Ma'am",English:"Anjali Ma'am",Hindi:"Sunita Ma'am","Social Science":"Ramesh Sir",Sanskrit:"Sunita Ma'am",EVS:"Kavita Ma'am",Computer:"Rahul Sir",GK:"Kavita Ma'am",Drawing:"Neha Ma'am",Rhymes:"Neha Ma'am"};
+const TEACHERS={};["Hindi","English","Maths","Science","Social Science","Sanskrit","EVS","Computer","GK","Drawing","Rhymes"].forEach(k=>TEACHERS[k]="Mohit Sir");
 const COLORS={Maths:["#e8f0ff","#0d4fd1","∑"],Science:["#eef7d2","#4d6b00","⚗"],English:["#ffe9e5","#d63f2b","Aa"],Hindi:["#fff3d6","#8a5b00","अ"],"Social Science":["#e4eaf6","#0b1e3a","◎"],Sanskrit:["#f3e8ff","#6b21a8","ॐ"],EVS:["#e6f7ee","#137333","❀"],Computer:["#e8f0ff","#0d4fd1","⌘"],GK:["#fff3d6","#8a5b00","?"],Drawing:["#ffe9e5","#d63f2b","✎"],Rhymes:["#eef7d2","#4d6b00","♪"]};
-function groupOf(c){return c==="PG 2"?"junior":"senior"}
+function groupOf(c){return c==="PG"?"junior":"senior"}
 
-/* Chapters: [English, Hindi, topics[en,hi]...] */
-const CHAPTERS={
-Maths:[["Real Numbers","वास्तविक संख्याएँ",["Euclid's division lemma","यूक्लिड विभाजन प्रमेयिका"],["HCF and LCM","HCF और LCM"],["Irrational numbers","अपरिमेय संख्याएँ"]],
-["Polynomials","बहुपद",["Zeroes of a polynomial","बहुपद के शून्यक"],["Relationship between zeroes and coefficients","शून्यक व गुणांकों का संबंध"],["Division algorithm","विभाजन एल्गोरिथ्म"]],
-["Trigonometry","त्रिकोणमिति",["Trigonometric ratios","त्रिकोणमितीय अनुपात"],["Standard angles","मानक कोण"],["Heights and distances","ऊँचाई और दूरी"]],
-["Coordinate Geometry","निर्देशांक ज्यामिति",["Distance formula","दूरी सूत्र"],["Section formula","विभाजन सूत्र"],["Area of triangle","त्रिभुज का क्षेत्रफल"]]],
-Science:[["Chemical Reactions","रासायनिक अभिक्रियाएँ",["Types of reactions","अभिक्रियाओं के प्रकार"],["Balancing equations","समीकरण संतुलन"],["Oxidation and reduction","ऑक्सीकरण व अपचयन"]],
-["Light","प्रकाश",["Reflection","परावर्तन"],["Refraction","अपवर्तन"],["Lenses","लेंस"]],
-["Electricity","विद्युत",["Current and potential","धारा व विभव"],["Ohm's law","ओम का नियम"],["Series and parallel","श्रेणी व समांतर क्रम"]],
-["Life Processes","जैव प्रक्रियाएँ",["Nutrition","पोषण"],["Respiration","श्वसन"],["Circulation","परिसंचरण"]]],
-English:[["A Letter to God","A Letter to God",["Reading","पठन"],["Word meanings","शब्दार्थ"],["Question answers","प्रश्न-उत्तर"]],
-["Nelson Mandela","Nelson Mandela",["Reading","पठन"],["Grammar: reported speech","व्याकरण: reported speech"],["Writing practice","लेखन अभ्यास"]],
-["Grammar","Grammar",["Tenses","Tenses"],["Modals","Modals"],["Subject-verb agreement","Subject-verb agreement"]],
-["Writing Skills","Writing Skills",["Formal letter","औपचारिक पत्र"],["Paragraph writing","अनुच्छेद लेखन"],["Notice writing","सूचना लेखन"]]],
-Hindi:[["सूरदास के पद","सूरदास के पद",["पठन व व्याख्या","पठन व व्याख्या"],["शब्दार्थ","शब्दार्थ"],["प्रश्न-उत्तर","प्रश्न-उत्तर"]],
-["राम-लक्ष्मण-परशुराम संवाद","राम-लक्ष्मण-परशुराम संवाद",["पठन व व्याख्या","पठन व व्याख्या"],["काव्य सौंदर्य","काव्य सौंदर्य"],["प्रश्न-उत्तर","प्रश्न-उत्तर"]],
-["व्याकरण","व्याकरण",["संधि","संधि"],["समास","समास"],["मुहावरे","मुहावरे"]],
-["लेखन","लेखन",["पत्र-लेखन","पत्र-लेखन"],["अनुच्छेद","अनुच्छेद"],["विज्ञापन लेखन","विज्ञापन लेखन"]]],
-"Social Science":[["Nationalism in India","भारत में राष्ट्रवाद",["Non-cooperation movement","असहयोग आंदोलन"],["Civil disobedience","सविनय अवज्ञा"],["Quit India","भारत छोड़ो"]],
-["Resources and Development","संसाधन एवं विकास",["Types of resources","संसाधनों के प्रकार"],["Soil types","मृदा के प्रकार"],["Land use","भूमि उपयोग"]],
-["Federalism","संघवाद",["Features","विशेषताएँ"],["Centre-state relations","केंद्र-राज्य संबंध"],["Local government","स्थानीय शासन"]],
-["Sectors of Economy","अर्थव्यवस्था के क्षेत्रक",["Primary sector","प्राथमिक क्षेत्रक"],["Secondary sector","द्वितीयक क्षेत्रक"],["Tertiary sector","तृतीयक क्षेत्रक"]]],
-Sanskrit:[["शुचिपर्यावरणम्","शुचिपर्यावरणम्",["पठन","पठन"],["शब्दार्थ","शब्दार्थ"],["अभ्यास","अभ्यास"]],
-["बुद्धिर्बलवती सदा","बुद्धिर्बलवती सदा",["पठन","पठन"],["व्याकरण","व्याकरण"],["प्रश्न-उत्तर","प्रश्न-उत्तर"]],
-["व्याकरण","व्याकरण",["संधि","संधि"],["कारक","कारक"],["धातु रूप","धातु रूप"]],
-["रचना","रचना",["पत्र-लेखन","पत्र-लेखन"],["चित्र वर्णन","चित्र वर्णन"],["अनुवाद","अनुवाद"]]],
-EVS:[["My Family","मेरा परिवार",["Family members","परिवार के सदस्य"],["Helping at home","घर में मदद"],["Good habits","अच्छी आदतें"]],
-["Plants Around Us","हमारे आस-पास के पौधे",["Parts of a plant","पौधे के भाग"],["Uses of plants","पौधों के उपयोग"],["Save trees","पेड़ बचाएँ"]],
-["Water","पानी",["Sources of water","पानी के स्रोत"],["Save water","पानी बचाएँ"],["Clean water","साफ़ पानी"]],
-["Our School","हमारा स्कूल",["My classroom","मेरी कक्षा"],["School helpers","स्कूल के सहायक"],["Rules","नियम"]]],
-Computer:[["Computer Basics","कंप्यूटर की जानकारी",["Parts of computer","कंप्यूटर के भाग"],["Input-output devices","इनपुट-आउटपुट उपकरण"],["Uses","उपयोग"]],
-["Typing Practice","टाइपिंग अभ्यास",["Keyboard rows","कीबोर्ड की पंक्तियाँ"],["Words practice","शब्द अभ्यास"],["Sentences","वाक्य"]],
-["Paint and Draw","पेंट और ड्रॉ",["Tools","औज़ार"],["Shapes","आकार"],["Colouring","रंग भरना"]],
-["Internet Safety","इंटरनेट सुरक्षा",["Good habits","अच्छी आदतें"],["Passwords","पासवर्ड"],["Ask elders","बड़ों से पूछें"]]],
-GK:[["Our Country","हमारा देश",["National symbols","राष्ट्रीय प्रतीक"],["States","राज्य"],["Festivals","त्योहार"]],
-["Animals and Birds","जानवर और पक्षी",["Pet animals","पालतू जानवर"],["Wild animals","जंगली जानवर"],["Birds","पक्षी"]],
-["Sports","खेल",["Games we play","हमारे खेल"],["Famous players","प्रसिद्ध खिलाड़ी"],["Olympics","ओलंपिक"]],
-["Good Manners","अच्छी आदतें",["Magic words","जादुई शब्द"],["Cleanliness","सफ़ाई"],["Sharing","बाँटना"]]],
-Drawing:[["Lines and Shapes","रेखाएँ और आकार",["Straight lines","सीधी रेखाएँ"],["Curves","वक्र"],["Shapes","आकार"]],
-["Colours","रंग",["Primary colours","मूल रंग"],["Mixing colours","रंग मिलाना"],["Colouring pictures","चित्र रंगना"]],
-["Nature Drawing","प्रकृति चित्र",["Tree","पेड़"],["Sun and clouds","सूरज और बादल"],["Flowers","फूल"]],
-["My Home","मेरा घर",["House","घर"],["Family","परिवार"],["Garden","बगीचा"]]],
-Rhymes:[["Twinkle Twinkle","Twinkle Twinkle",["Listen and repeat","सुनो और दोहराओ"],["Actions","एक्शन"],["Sing together","साथ गाओ"]],
-["Johny Johny","Johny Johny",["Listen and repeat","सुनो और दोहराओ"],["Actions","एक्शन"],["Sing together","साथ गाओ"]],
-["Hindi Kavita","हिंदी कविता",["मछली जल की रानी है","मछली जल की रानी है"],["आलू कचालू","आलू कचालू"],["चंदा मामा","चंदा मामा"]],
-["Counting Rhymes","गिनती कविता",["1 to 10","1 से 10"],["11 to 20","11 से 20"],["Shapes song","आकार गीत"]]]
-};
-
-
-const PG_CHAPTERS={
-Hindi:[["स्वर","स्वर",["अ से अः पहचान","अ से अः पहचान"],["स्वर बोलना","स्वर बोलना"],["स्वर लिखना","स्वर लिखना"]],
-["व्यंजन","व्यंजन",["क से ज्ञ पहचान","क से ज्ञ पहचान"],["अक्षर-चित्र मिलान","अक्षर-चित्र मिलान"],["व्यंजन लिखना","व्यंजन लिखना"]],
-["शब्द","शब्द",["दो अक्षर वाले शब्द","दो अक्षर वाले शब्द"],["फल व सब्ज़ी के नाम","फल व सब्ज़ी के नाम"],["रंगों के नाम","रंगों के नाम"]],
-["कहानी व कविता","कहानी व कविता",["मछली जल की रानी है","मछली जल की रानी है"],["चंदा मामा","चंदा मामा"],["छोटी कहानी सुनना","छोटी कहानी सुनना"]]],
-English:[["Alphabet","Alphabet",["A to Z recognition","A to Z पहचान"],["Capital letters","बड़े अक्षर"],["Small letters","छोटे अक्षर"]],
-["Words","Words",["Two-letter words","दो अक्षर वाले शब्द"],["Fruits and vegetables","फल व सब्ज़ी"],["Colours","रंग"]],
-["Phonics","Phonics",["Letter sounds","अक्षरों की आवाज़"],["Beginning sounds","शुरुआती आवाज़"],["Rhyming words","तुक वाले शब्द"]],
-["Rhymes and Stories","Rhymes and Stories",["Twinkle Twinkle","Twinkle Twinkle"],["Johny Johny","Johny Johny"],["Short story listening","छोटी कहानी सुनना"]]],
-Maths:[["Numbers 1–20","संख्याएँ 1–20",["Counting 1 to 10","1 से 10 गिनती"],["Counting 11 to 20","11 से 20 गिनती"],["Number writing","संख्या लिखना"]],
-["Shapes","आकार",["Circle and square","गोला और वर्ग"],["Triangle and rectangle","त्रिभुज और आयत"],["Shape matching","आकार मिलान"]],
-["More and Less","ज़्यादा और कम",["Big and small","बड़ा और छोटा"],["More and less","ज़्यादा और कम"],["Long and short","लंबा और छोटा"]],
-["Patterns","पैटर्न",["Colour patterns","रंग पैटर्न"],["Shape patterns","आकार पैटर्न"],["Number patterns","संख्या पैटर्न"]]],
-Drawing:CHAPTERS.Drawing,Rhymes:CHAPTERS.Rhymes};
-function chaptersFor(cls,sub){return cls==="PG 2"?(PG_CHAPTERS[sub]||CHAPTERS[sub]||[]):(CHAPTERS[sub]||[])}
+/* Chapters syllabus-data.js se aate hain (board + class + subject). */
+function chapterTopics(sub,titleEn){
+ if(["Hindi","English","Sanskrit"].includes(sub))
+  return [["Reading and explanation","पठन व व्याख्या"],["Word meanings","शब्दार्थ"],["Question answers","प्रश्न-उत्तर"]];
+ if(sub==="Maths")return [["Concepts and formulas","अवधारणाएँ व सूत्र"],["Solved examples","हल किए उदाहरण"],["Exercise practice","अभ्यास प्रश्न"]];
+ if(sub==="Science"||sub==="EVS")return [["Key concepts","मुख्य अवधारणाएँ"],["Diagram / activity","चित्र / गतिविधि"],["Question answers","प्रश्न-उत्तर"]];
+ if(sub==="Social Science")return [["Key points","मुख्य बिंदु"],["Terms and map work","शब्दावली व मानचित्र कार्य"],["Question answers","प्रश्न-उत्तर"]];
+ if(sub==="Computer")return [["Concepts","अवधारणाएँ"],["Practical practice","प्रैक्टिकल अभ्यास"],["Question answers","प्रश्न-उत्तर"]];
+ return [["Learn and practise","सीखें व अभ्यास करें"],["Activity","गतिविधि"],["Revision","दोहराव"]];
+}
+const _chapterCache={};
+function chaptersFor(cls,sub,board){
+ board=board||(typeof profile!=="undefined"&&profile?profile.board:"CBSE");
+ const key=board+"|"+cls+"|"+sub;
+ if(_chapterCache[key])return _chapterCache[key];
+ const raw=(((SYL.chapters||{})[board]||{})[cls]||{})[sub]||[];
+ const out=raw.map(entry=>{
+  const parts=String(entry).split("|");
+  const en=parts[0].trim(),hi=(parts[1]||parts[0]).trim();
+  return [en,hi,...chapterTopics(sub,en)];
+ });
+ _chapterCache[key]=out;return out;
+}
+function bookFor(cls,sub,board){
+ board=board||(typeof profile!=="undefined"&&profile?profile.board:"CBSE");
+ return (((SYL.books||{})[board]||{})[cls]||{})[sub]||"";
+}
 
 /* Question bank: [topic, hi, en, hg, options, answerIndex] */
 const QBANK={
@@ -167,53 +146,132 @@ Rhymes:[["Twinkle Twinkle","Twinkle twinkle little ___","Twinkle twinkle little 
 ["Hindi Kavita","मछली जल की ___ है","मछली जल की ___ है","Machhli jal ki ___ hai",["रानी","राजा","दोस्त","बहन"],0],
 ["Counting Rhymes","1, 2, 3 के बाद आता है:","After 1, 2, 3 comes:","1, 2, 3 ke baad aata hai:",["4","5","6","7"],0],
 ["Johny Johny","Johny Johny, yes ___","Johny Johny, yes ___","Johny Johny, yes ___",["Papa","Mama","Teacher","Friend"],0]]};
-function questionsFor(subject,cls){return (cls==="PG 2"?(PG_QBANK[subject]||PG_QBANK.Maths):(QBANK[subject]||QBANK.Maths))}
+function shuffleOpts(q,seed){
+ const seen=new Set(),uniq=[];
+ q[4].forEach((o,i)=>{const k=String(o).trim().toLowerCase();
+  if(i===q[5]||!seen.has(k)){seen.add(k);uniq.push({o,ok:i===q[5]})}});
+ while(uniq.length<4)uniq.push({o:"Revision "+uniq.length,ok:false});
+ const opts=uniq.slice(0,4);
+ for(let i=opts.length-1;i>0;i--){const j=(seed*(i+3)+i*7)%(i+1);[opts[i],opts[j]]=[opts[j],opts[i]]}
+ return [q[0],q[1],q[2],q[3],opts.map(x=>x.o),opts.findIndex(x=>x.ok)];
+}
+function generatedQuestions(subject,cls,board){
+ const chs=chaptersFor(cls,subject,board),n=classNum(cls),qs=[];
+ const titles=chs.map(c=>c[0]);
+ const otherSubs=subjectsOf(cls).filter(x=>x!==subject);
+ const distract=[];
+ otherSubs.forEach(os=>chaptersFor(cls,os,board).slice(0,2).forEach(c=>distract.push(c[0])));
+ titles.slice(0,4).forEach((t,i)=>{
+  const wrong=[distract[i*2],distract[i*2+1],titles[(i+4)%Math.max(titles.length,1)]].filter(Boolean);
+  while(wrong.length<3)wrong.push("Revision");
+  qs.push([t,
+   `${cls} ${board} ${subName(subject)} ke syllabus mein kaun-sa chapter hai?`,
+   `Which chapter is in the ${cls} ${board} ${subject} syllabus?`,
+   `${cls} ${board} ${subject} ke syllabus mein kaun-sa chapter hai?`,
+   [t,...wrong.slice(0,3)],0]);
+ });
+ if(subject==="Maths"){
+  const a=3+n,b=4+n;
+  qs.push(["Arithmetic",`${a} × ${b} = ?`,`${a} × ${b} = ?`,`${a} × ${b} = ?`,[String(a*b),String(a*b+a),String(a+b),String(a*b-b)],0]);
+  qs.push(["Arithmetic",`${a*b} ÷ ${a} = ?`,`${a*b} ÷ ${a} = ?`,`${a*b} ÷ ${a} = ?`,[String(b),String(a),String(a+b),String(b+2)],0]);
+  if(n>=5)qs.push(["Percentage",`${20+n*10} ka 10% kitna hai?`,`What is 10% of ${20+n*10}?`,`${20+n*10} ka 10% kitna hai?`,[String(2+n),String(4+n),String(10+n),String(n)],0]);
+  if(n>=6)qs.push(["Algebra",`Agar x + ${n} = ${n+7}, to x = ?`,`If x + ${n} = ${n+7}, then x = ?`,`Agar x + ${n} = ${n+7}, to x = ?`,["7",String(n),"14",String(n+7)],0]);
+ }
+ const FACTS={
+  English:[["Grammar","Choose the correct sentence:",["She goes to school.","She go to school.","She going school.","She gone school."],0],
+           ["Grammar","Past tense of 'write' is:",["Wrote","Written","Writes","Writing"],0]],
+  Hindi:[["व्याकरण","'विद्यालय' शब्द में संधि है:",["दीर्घ संधि","गुण संधि","वृद्धि संधि","यण संधि"],0],
+         ["व्याकरण","संज्ञा किसे कहते हैं?",["किसी व्यक्ति, वस्तु या स्थान का नाम","काम का नाम","विशेषण का नाम","सर्वनाम का नाम"],0]],
+  Science:[["Science","Paani ka chemical formula hai:",["H₂O","CO₂","O₂","NaCl"],0],
+           ["Science","Paudhe khana banate hain:",["Photosynthesis se","Respiration se","Transpiration se","Pollination se"],0]],
+  EVS:[["EVS","Humein paani kyun bachana chahiye?",["Paani jeevan ke liye zaroori hai","Paani bekaar hai","Paani sirf khel ke liye hai","Koi wajah nahi"],0],
+       ["EVS","Ped humein dete hain:",["Oxygen aur chhaon","Sirf lakdi","Sirf phal","Kuch nahi"],0]],
+  "Social Science":[["Civics","Bharat ka Samvidhan lagu hua:",["26 January 1950","15 August 1947","2 October 1869","26 November 1949"],0],
+           ["Geography","Bharat ki rajdhani hai:",["New Delhi","Mumbai","Kolkata","Chennai"],0]],
+  Sanskrit:[["संस्कृत","'अहम्' ka arth hai:",["मैं","तुम","वह","हम"],0],
+           ["संस्कृत","'पुस्तकम्' ka arth hai:",["किताब","कलम","विद्यालय","घर"],0]],
+  Computer:[["Computer","Computer ka dimaag kise kehte hain?",["CPU","Mouse","Monitor","Keyboard"],0],
+           ["Computer","Typing ke liye use hota hai:",["Keyboard","Printer","Speaker","Scanner"],0]],
+  GK:[["GK","Bharat ka rashtriya pashu hai:",["Bengal Tiger","Sher","Haathi","Ghoda"],0],
+      ["GK","Ek saal mein mahine hote hain:",["12","10","11","13"],0]],
+  Drawing:[["Colours","Laal aur peela milane se banta hai:",["Narangi","Hara","Neela","Kaala"],0]],
+  Rhymes:[["Rhymes","Twinkle twinkle little ___",["Star","Moon","Sun","Cloud"],0]]
+ };
+ (FACTS[subject]||[]).forEach(f=>qs.push([f[0],f[1],f[1],f[1],f[2],f[3]]));
+ return qs.slice(0,10).map((q,i)=>shuffleOpts(q,i+cls.length+subject.length));
+}
+function questionsFor(subject,cls,board){
+ board=board||(typeof profile!=="undefined"&&profile?profile.board:"CBSE");
+ if(cls==="PG"&&PG_QBANK[subject])return PG_QBANK[subject];
+ if(cls==="Class 10"&&QBANK[subject])return QBANK[subject];
+ return generatedQuestions(subject,cls,board);
+}
 
 const today=new Date(); const fmtDate=d=>d.toLocaleDateString(lang==="hi"?"hi-IN":"en-IN",{day:"numeric",month:"short",year:"numeric"});
 function offsetDate(n){const d=new Date(today);d.setDate(d.getDate()+n);return d}
-const TESTS=[
- {id:"pg-weekly-hindi",cls:"PG 2",type:"Weekly",subject:"Hindi",syllabus:["स्वर","व्यंजन"],duration:15,marks:30,date:offsetDate(2),status:"available"},
- {id:"pg-practice-maths",cls:"PG 2",type:"Practice",subject:"Maths",syllabus:["Numbers 1–20","Shapes"],duration:15,marks:30,date:offsetDate(0),status:"available"},
- {id:"pg-monthly-english",cls:"PG 2",type:"Monthly",subject:"English",syllabus:["Alphabet","Words"],duration:20,marks:30,date:offsetDate(7),status:"upcoming"},
- {id:"pg-early-hindi",cls:"PG 2",type:"Early",subject:"Hindi",syllabus:["स्वर","शब्द"],duration:15,marks:30,date:offsetDate(-5),status:"completed"},
- {id:"pg-mock-all",cls:"PG 2",type:"Mock",subject:"English",syllabus:["Alphabet","Phonics","Rhymes and Stories"],duration:25,marks:30,date:offsetDate(12),status:"upcoming"},
- {id:"weekly-maths",cls:"Class 10",type:"Weekly",subject:"Maths",syllabus:["Trigonometry","Real Numbers"],duration:30,marks:50,date:offsetDate(2),status:"available"},
- {id:"practice-science",cls:"Class 10",type:"Practice",subject:"Science",syllabus:["Light","Electricity"],duration:20,marks:50,date:offsetDate(0),status:"available"},
- {id:"mock-maths",cls:"Class 10",type:"Mock",subject:"Maths",syllabus:["Real Numbers","Polynomials","Trigonometry","Coordinate Geometry"],duration:60,marks:80,date:offsetDate(5),status:"available"},
- {id:"monthly-english",cls:"Class 10",type:"Monthly",subject:"English",syllabus:["Grammar","Writing Skills"],duration:45,marks:50,date:offsetDate(7),status:"upcoming"},
- {id:"weekly-science",cls:"Class 10",type:"Weekly",subject:"Science",syllabus:["Chemical Reactions","Life Processes"],duration:30,marks:50,date:offsetDate(9),status:"upcoming"},
- {id:"early-hindi",cls:"Class 10",type:"Early",subject:"Hindi",syllabus:["व्याकरण","लेखन"],duration:30,marks:40,date:offsetDate(-6),status:"completed"},
- {id:"monthly-maths-prev",cls:"Class 10",type:"Monthly",subject:"Maths",syllabus:["Polynomials","Coordinate Geometry"],duration:45,marks:50,date:offsetDate(-13),status:"completed"}
-];
-const SEEDED_RESULTS=[
- {id:"seed-pg-early",testId:"pg-early-hindi",cls:"PG 2",type:"Early",subject:"Hindi",date:offsetDate(-5).toISOString(),score:25,marks:30,correct:5,total:6,topics:{"स्वर":[2,2],"व्यंजन":[1,1],"शब्द":[1,2],"कहानी व कविता":[1,1]}},
- {id:"seed-early-hindi",testId:"early-hindi",cls:"Class 10",type:"Early",subject:"Hindi",date:offsetDate(-6).toISOString(),score:32,marks:40,correct:6,total:8,topics:{"व्याकरण":[3,4],"सूरदास के पद":[1,1],"लेखन":[1,2],"राम-लक्ष्मण-परशुराम संवाद":[1,1]}},
- {id:"seed-monthly-maths",testId:"monthly-maths-prev",cls:"Class 10",type:"Monthly",subject:"Maths",date:offsetDate(-13).toISOString(),score:35,marks:50,correct:7,total:10,topics:{"Polynomials":[3,3],"Coordinate Geometry":[2,2],"Trigonometry":[1,3],"Real Numbers":[1,2]}}
-];
-
-let profile=store.get("profile",{name:"Aarav Sharma",cls:"Class 10",medium:"Hindi Medium"});
+function buildTests(cls,board){
+ const subs=subjectsOf(cls),n=classNum(cls);
+ const pick=i=>subs[i%subs.length];
+ const syl=(sub,count)=>chaptersFor(cls,sub,board).slice(0,count).map(c=>lang==="hi"?c[1]:c[0]);
+ const dur=n===0?15:n<=5?20:n<=8?30:45;
+ const marks=n===0?30:n<=8?40:50;
+ const mk=(type,sub,status,days,extra)=>({
+  id:(board+"-"+cls+"-"+type+"-"+sub).toLowerCase().replace(/[^a-z0-9]+/g,"-"),
+  cls,board,type,subject:sub,syllabus:syl(sub,extra||3),
+  duration:type==="Mock"?dur+30:dur,marks:type==="Mock"?marks+30:marks,
+  date:offsetDate(days),status});
+ return [
+  mk("Weekly",pick(2),"available",2),
+  mk("Practice",pick(3),"available",0),
+  mk("Weekly",pick(0),"available",4),
+  mk("Monthly",pick(1),"upcoming",7,4),
+  mk("Mock",pick(2),"available",5,6),
+  mk("Early",pick(0),"completed",-6),
+  mk("Monthly",pick(2),"completed",-13,4)
+ ];
+}
+let profile=store.get("profile",null);
+if(!profile||!profile.loggedIn||!profile.name)
+ profile={name:"",cls:"Class 10",board:"CBSE",medium:"Hindi Medium",loggedIn:false};
+if(profile.cls==="PG 2")profile.cls="PG"; /* purana naam migrate */
 if(!CLASSES.includes(profile.cls))profile.cls="Class 10";
-let doneTopics=store.get("doneTopics",{});
-let progressTopics=store.get("progressTopics",{});
-let planDone=store.get("planDone",{});
-let attempts=store.get("attempts",[]);
-let saved=store.get("saved",[]);
-let curPage="dashboard", curClass=profile.cls, courseFilter="All", courseQuery="", openChapter=null;
+if(!BOARDS.includes(profile.board))profile.board="CBSE";
+/* Har bachhe ka data alag — naya login = fresh progress 0 se. */
+function userKey(){
+ return (profile.name.trim().toLowerCase()+"|"+profile.board+"|"+profile.cls)
+  .replace(/[^a-z0-9\u0900-\u097F]+/gi,"-");
+}
+let doneTopics={},progressTopics={},planDone={},attempts=[],saved=[];
+function loadUserData(){
+ const all=store.get("userData",{});
+ const d=(profile.loggedIn&&all[userKey()])||{};
+ doneTopics=d.doneTopics||{};progressTopics=d.progressTopics||{};
+ planDone=d.planDone||{};attempts=d.attempts||[];saved=d.saved||[];
+}
+function persistUserData(){
+ if(!profile.loggedIn)return;
+ const all=store.get("userData",{});
+ all[userKey()]={doneTopics,progressTopics,planDone,attempts,saved};
+ store.set("userData",all);
+}
+loadUserData();
+let curPage=profile.loggedIn?"dashboard":"login", curClass=profile.cls, courseFilter="All", courseQuery="", openChapter=null;
 let exam=null, examTimer=null, selectedResult=null;
 let adminTab="overview", adminQuery="", adminClassFilter="All";
+let loginBoard=profile.board||"CBSE";
 
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
 function celebrate(){const c=$("#celebrate");c.innerHTML="";const colors=["#1769ff","#b7e33d","#ff6b57","#0b1e3a","#f2c94c"];
  for(let i=0;i<42;i++){const p=document.createElement("i");p.style.left=Math.random()*100+"%";p.style.background=colors[i%colors.length];p.style.animationDelay=(Math.random()*.35)+"s";p.style.transform=`rotate(${Math.random()*180}deg)`;c.appendChild(p)}
  setTimeout(()=>c.innerHTML="",2200)}
 function progressBar(pct,color){return `<div class="progress"><i style="width:${pct}%;${color?`background:${color}`:""}"></i></div>`}
-function topicKey(cls,subject,ci,ti){return `${cls}|${subject}|${ci}|${ti}`}
+function topicKey(cls,subject,ci,ti){return `${profile.board}|${cls}|${subject}|${ci}|${ti}`}
 function topicDone(cls,subject,ci,ti){return topicStatus(cls,subject,ci,ti)==="done"}
 function topicStatus(cls,subject,ci,ti){
  const k=topicKey(cls,subject,ci,ti);
- if(k in doneTopics)return doneTopics[k]?"done":(progressTopics[k]?"progress":"pending");
- const seed=(cls.length*7+subject.length*13+ci*5+ti*3)%10;
- return seed<5?"done":seed<7?"progress":"pending";
+ if(doneTopics[k])return "done";
+ if(progressTopics[k])return "progress";
+ return "pending"; /* fresh login: sab 0 se, koi nakli progress nahi */
 }
 function syllabusCounts(cls){
  let done=0,progress=0,pending=0;
@@ -237,13 +295,16 @@ function overallProgress(cls){
  subs.forEach(s=>{const p=courseProgress(cls,s);d+=p.done;t+=p.total});
  return {done:d,total:t,pct:t?Math.round(d/t*100):0};
 }
-function allResults(){return [...attempts,...SEEDED_RESULTS].filter(r=>(r.cls||"Class 10")===profile.cls).sort((a,b)=>new Date(b.date)-new Date(a.date))}
-function classTests(){return TESTS.filter(t=>t.cls===profile.cls)}
+function allResults(){return attempts.filter(r=>r.cls===profile.cls&&r.board===profile.board).sort((a,b)=>new Date(b.date)-new Date(a.date))}
+function classTests(){
+ const custom=store.get("customTests",[])
+  .filter(t=>t.cls===profile.cls&&(t.board||"CBSE")===profile.board)
+  .map(t=>({...t,date:new Date(t.date),custom:true}));
+ return [...custom,...buildTests(profile.cls,profile.board)];
+}
+function findTest(id){return classTests().find(t=>t.id===id)}
 function testAttempts(id){return attempts.filter(a=>a.testId===id)}
-function notices(){return store.get("notices",[profile.cls==="PG 2"
- ?L("रविवार को साप्ताहिक परीक्षा है — स्वर और व्यंजन से।","Weekly Test on Sunday — Hindi vowels and consonants.","Sunday ko Weekly Test hai — swar aur vyanjan se.")
- :L("रविवार को साप्ताहिक परीक्षा है — त्रिकोणमिति और वास्तविक संख्याओं से।","Weekly Test on Sunday — Trigonometry and Real Numbers.","Sunday ko Weekly Test hai — Trigonometry aur Real Numbers se.")])}
-
+function notices(){return store.get("notices",[])}
 const NAV=[
  ["dashboard","M4 11 12 4l8 7M6 9.5V20h12V9.5",()=>L("डैशबोर्ड","Dashboard","Dashboard")],
  ["myclass","M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19a2 2 0 0 1 2-2h13",()=>L("मेरी कक्षा","My Class","My Class")],
@@ -258,6 +319,7 @@ function renderNav(){
    <svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${label()}</span></button>`).join("");
 }
 function showPage(id){
+ if(!profile.loggedIn&&id!=="admin"&&id!=="login")id="login";
  if(curPage==="exam"&&id!=="exam"&&exam&&!exam.submitted){
    openModal(`<h2>${L("परीक्षा छोड़ दें?","Leave the test?","Test chhod dein?")}</h2>
    <p class="muted">${L("आपके जवाब सहेजे हुए हैं — वापस आकर वहीं से जारी रख सकते हैं।","Your answers are saved — you can resume from where you left off.","Aapke jawab save hain — wapas aakar wahin se jaari rakh sakte hain.")}</p>
@@ -272,47 +334,101 @@ function showPage(id){
  render();
 }
 function render(){
+ if(!profile.loggedIn&&curPage!=="admin")curPage="login";
  document.body.classList.toggle("admin-mode",curPage==="admin");
+ document.body.classList.toggle("login-mode",curPage==="login");
  $("#brandSub").textContent=curPage==="admin"
   ?L("प्रबंधक पैनल","Admin Panel","Admin Panel")
-  :L("PG 2 और Class 10","PG 2 & Class 10","PG 2 aur Class 10");
- $("#avatarInitial").textContent=(profile.name||"S").trim()[0].toUpperCase();
+  :profile.loggedIn
+   ?`${classLabel(profile.cls)} · ${boardName(profile.board)} · ${SYL.session}`
+   :L("PG (Play Group) से Class 10 · CBSE / UP Board","PG (Play Group) to Class 10 · CBSE / UP Board","PG (Play Group) se Class 10 · CBSE / UP Board");
+ $("#avatarInitial").textContent=(profile.name||"M").trim()[0].toUpperCase();
  $$(".lang button").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
  document.documentElement.lang=lang==="hi"?"hi":"en";
+ const _sp=$("#splashText");if(_sp)_sp.textContent=L("पढ़ाई शुरू करते हैं…","Let’s start studying…","Padhai shuru karte hain…");
+ $$(".page").forEach(pg=>pg.classList.toggle("on",pg.id==="page-"+curPage));
  renderNav();
- ({dashboard:renderDashboard,myclass:renderMyClass,courses:renderCourses,tests:renderTests,exam:renderExam,results:renderResults,profile:renderProfile,admin:renderAdmin,admission:renderAdmission}[curPage]||renderDashboard)();
+ ({login:renderLogin,dashboard:renderDashboard,myclass:renderMyClass,courses:renderCourses,tests:renderTests,exam:renderExam,results:renderResults,profile:renderProfile,admin:renderAdmin,admission:renderAdmission}[curPage]||renderDashboard)();
  observeReveals();
 }
 function pageHead(eyebrow,title,sub){return `<div class="page-head"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="sub">${sub}</p></div>`}
 
+function setLoginBoard(b){loginBoard=b;renderLogin();observeReveals()}
+function renderLogin(){
+ $("#page-login").innerHTML=`
+ <div class="login-wrap"><form class="login-card form" id="studentLogin">
+  <img class="login-logo" src="logo.svg" alt="">
+  <p class="eyebrow" style="text-align:center">${SYL.session} · CBSE / UP Board</p>
+  <h1>${L("विद्यार्थी लॉगिन","Student Login","Student Login")}</h1>
+  <p class="sub">${L("अपना नाम, बोर्ड और कक्षा चुनें — आपका डैशबोर्ड आपके नाम से खुलेगा।","Enter your name and choose your board and class — your dashboard will open with your name.","Apna naam, board aur class chunein — dashboard aapke naam se khulega.")}</p>
+  <label>${L("बच्चे का पूरा नाम *","Student full name *","Student ka poora naam *")}</label>
+  <input id="loginName" required minlength="2" autocomplete="name" value="${esc(profile.name||"")}"
+   placeholder="${L("जैसे: राहुल कुमार","Example: Rahul Kumar","Jaise: Rahul Kumar")}">
+  <label>${L("बोर्ड चुनें *","Choose board *","Board chunein *")}</label>
+  <div class="board-grid">
+   <button type="button" class="${loginBoard==="CBSE"?"on":""}" onclick="setLoginBoard('CBSE')">CBSE<small>NCERT · ${SYL.session}</small></button>
+   <button type="button" class="${loginBoard==="UP Board"?"on":""}" onclick="setLoginBoard('UP Board')">UP Board<small>UPMSP · ${SYL.session}</small></button>
+  </div>
+  <label>${L("कक्षा चुनें *","Choose class *","Class chunein *")}</label>
+  <select id="loginClass">${CLASSES.map(c=>`<option value="${c}" ${c===profile.cls?"selected":""}>${classLabel(c)}</option>`).join("")}</select>
+  <p class="sub" style="margin:4px 0 0">${L("PG मतलब Play Group — छोटे बच्चों की class, Nursery से पहले।","PG means Play Group — the class for small children, before Nursery.","PG matlab Play Group — chhote bachcho ki class, Nursery se pehle.")}</p>
+  <label>${L("माध्यम","Medium","Medium")}</label>
+  <select id="loginMedium">${["Hindi Medium","English Medium"].map(m=>`<option ${m===profile.medium?"selected":""}>${m}</option>`).join("")}</select>
+  <p id="loginError" class="admin-error" role="alert" style="color:#d63f2b"></p>
+  <button class="btn primary wide">${L("लॉगिन करके शुरू करें","Login and start","Login karke shuru karein")} →</button>
+  <button type="button" class="login-admin-link" onclick="showPage('admin')">${L("अध्यापक / प्रबंधक लॉगिन","Teacher / Admin login","Teacher / Admin login")}</button>
+ </form></div>`;
+ $("#studentLogin").onsubmit=e=>{
+  e.preventDefault();
+  const name=$("#loginName").value.trim().replace(/\s+/g," ");
+  if(name.length<2){$("#loginError").textContent=L("कृपया बच्चे का नाम लिखें।","Please enter the student name.","Kripya student ka naam likhein.");return}
+  profile={name,cls:$("#loginClass").value,board:loginBoard,medium:$("#loginMedium").value,loggedIn:true};
+  curClass=profile.cls;store.set("profile",profile);loadUserData();
+  curPage="dashboard";render();celebrate();
+  toast(L("स्वागत है","Welcome","Swagat hai")+", "+name.split(" ")[0]+" ✓");
+ };
+}
+function studentLogout(){
+ profile={...profile,loggedIn:false};store.set("profile",profile);
+ exam=null;curPage="login";loginBoard=profile.board;render();
+ toast(L("लॉगआउट हो गया","Logged out","Logout ho gaya"));
+}
+function setBoard(b){
+ profile.board=b;loginBoard=b;store.set("profile",profile);loadUserData();render();
+ toast(boardName(b)+" "+L("चुना गया","selected","selected"));
+}
+function boardChips(){
+ return `<div class="chips">${BOARDS.map(b=>`<button class="${b===profile.board?"on":""}" onclick="setBoard('${b}')">${boardName(b)}</button>`).join("")}</div>`;
+}
+function classChips(){
+ return `<div class="chips scroll">${CLASSES.map(c=>`<button class="${c===profile.cls?"on":""}" onclick="setMyClass('${c}')">${classLabel(c)}</button>`).join("")}</div>`;
+}
 function renderDashboard(){
  const p=overallProgress(profile.cls), res=allResults(), last=res[0];
  const upcoming=classTests().find(t=>t.status==="available")||classTests()[0];
- const plan=profile.cls==="PG 2"?[
-  ["pgplan1",L("हिंदी स्वर बोलकर अभ्यास करें","Practise Hindi vowels aloud","Hindi swar bolkar practice karein"),"4:00 PM"],
-  ["pgplan2",L("अंग्रेज़ी A–Z लिखें","Write English A–Z","English A–Z likhein"),"4:30 PM"],
-  ["pgplan3",L("गणित — 1 से 20 गिनती","Maths — counting 1 to 20","Maths — 1 se 20 counting"),"5:00 PM"],
-  ["pgplan4",L("एक कविता गाएँ","Sing one rhyme","Ek rhyme gayein"),"5:30 PM"]]:[
-  ["plan1",L("गणित गृहकार्य — त्रिकोणमिति के 10 सवाल","Maths homework — 10 Trigonometry questions","Maths homework — Trigonometry ke 10 sawal"),"4:00 PM"],
-  ["plan2",L("विज्ञान अध्याय 'प्रकाश' पढ़ें","Read Science chapter 'Light'","Science chapter 'Light' padhein"),"5:00 PM"],
-  ["plan3",L("अंग्रेज़ी अनुच्छेद लेखन अभ्यास","English paragraph writing practice","English paragraph writing practice"),"6:00 PM"],
-  ["plan4",L("साप्ताहिक परीक्षा की तैयारी — वास्तविक संख्याएँ","Weekly Test preparation — Real Numbers","Weekly Test ki taiyari — Real Numbers"),"7:00 PM"]];
+ const planSubs=subjectsOf(profile.cls).slice(0,4);
+ const plan=planSubs.map((sub,i)=>{
+  const nx=nextTopic(profile.cls,sub);
+  const topic=nx?(lang==="hi"?nx.chapter[1]:nx.chapter[0]):L("दोहराव","Revision","Revision");
+  return ["plan-"+profile.board+"-"+profile.cls+"-"+sub,
+   subName(sub)+" — "+topic, ["4:00 PM","4:45 PM","5:30 PM","6:15 PM"][i]];
+ });
  const doneCount=plan.filter(([k])=>planDone[k]).length;
  $("#page-dashboard").innerHTML=`
- <div class="greet reveal"><p class="eyebrow">${fmtDate(today)} · ${profile.cls} · ${mediumName(profile.medium)}</p>
+ <div class="greet reveal"><p class="eyebrow">${fmtDate(today)} · ${classLabel(profile.cls)} · ${boardName(profile.board)} · ${mediumName(profile.medium)}</p>
  <h1>${L("नमस्ते","Hello","Namaste")}, ${esc(profile.name.split(" ")[0])} 👋</h1>
  <p class="sub">${L("आज थोड़ी-सी मेहनत, कल बड़ा परिणाम। चलो शुरू करते हैं।","A little effort today, a big result tomorrow. Let’s begin.","Aaj thodi-si mehnat, kal bada result. Chalo shuru karte hain.")}</p></div>
 
  <article class="hero-erp reveal"><span class="pill lime">${L("पाठ्यक्रम प्रगति","Syllabus progress","Syllabus progress")}</span>
- <h1 style="font-size:30px">${profile.cls} — ${p.pct}% ${L("पूरा","complete","complete")}</h1>
+ <h1 style="font-size:30px">${classLabel(profile.cls)} · ${boardName(profile.board)} — ${p.pct}% ${L("पूरा","complete","complete")}</h1>
  <p>${p.done}/${p.total} ${L("टॉपिक पूरे हो गए हैं। ऐसे ही आगे बढ़ते रहो।","topics completed. Keep going.","topics complete ho gaye hain. Aise hi aage badhte raho.")}</p>
  ${progressBar(p.pct)}
  <div class="btn-row"><button class="btn primary" onclick="showPage('courses')">${L("पढ़ाई जारी रखें","Continue learning","Padhai jaari rakhein")}</button>
  <button class="btn outline" onclick="showPage('myclass')">${L("मेरी कक्षा देखें","View My Class","My Class dekhein")}</button></div></article>
 
  <div class="kpi-row reveal">
-  <div class="kpi"><strong>6 🔥</strong><small>${L("दिन लगातार","day streak","din streak")}</small></div>
-  <div class="kpi"><strong>92%</strong><small>${L("हाज़िरी","attendance","attendance")}</small></div>
+  <div class="kpi"><strong>${attempts.length}</strong><small>${L("परीक्षाएँ दीं","tests taken","tests diye")}</small></div>
+  <div class="kpi"><strong>${p.done}</strong><small>${L("टॉपिक पूरे","topics done","topics done")}</small></div>
   <div class="kpi"><strong>${last?Math.round(last.score/last.marks*100)+"%":"—"}</strong><small>${L("आखिरी परीक्षा","last test","aakhri test")}</small></div>
   <div class="kpi"><strong>${classTests().filter(t=>t.status==="available").length}</strong><small>${L("परीक्षाएँ उपलब्ध","tests available","tests available")}</small></div>
  </div>
@@ -333,8 +449,8 @@ function renderDashboard(){
    <button class="btn outline" onclick="showPage('results')">${L("परिणाम देखें","View results","Results dekhein")}</button></div></article>
  </div>
 
- <article class="announce reveal"><span class="announce-icon"><svg viewBox="0 0 24 24"><path d="M4 11v3l11 4V7L4 11Zm0 0v5a2 2 0 0 0 2 2h1M18 9a4 4 0 0 1 0 7"/></svg></span>
- <div><strong>${L("घोषणा","Announcement","Announcement")}</strong><p>${esc(notices()[0]||"")}</p></div></article>
+ ${notices()[0]?`<article class="announce reveal"><span class="announce-icon"><svg viewBox="0 0 24 24"><path d="M4 11v3l11 4V7L4 11Zm0 0v5a2 2 0 0 0 2 2h1M18 9a4 4 0 0 1 0 7"/></svg></span>
+ <div><strong>${L("घोषणा","Announcement","Announcement")}</strong><p>${esc(notices()[0])}</p></div></article>`:""}
 
  <div class="section-head"><h2>${L("जल्दी पहुँचें","Quick access","Quick access")}</h2></div>
  <div class="quick reveal">
@@ -344,27 +460,25 @@ function renderDashboard(){
   <button onclick="showPage('admission')"><span class="qic navy"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><strong>${L("प्रवेश","Admission","Admission")}</strong><small>${L("Form भरें","Fill the form","Form bharein")}</small></button>
  </div>`;
 }
-function togglePlan(k){planDone[k]=!planDone[k];store.set("planDone",planDone);renderDashboard();observeReveals();
+function togglePlan(k){planDone[k]=!planDone[k];persistUserData();renderDashboard();observeReveals();
  if(planDone[k])toast(L("बहुत बढ़िया! एक काम पूरा ✓","Well done! One task complete ✓","Bahut badhiya! Ek kaam complete ✓"))}
 
 function renderMyClass(){
  const cls=profile.cls, subs=subjectsOf(cls);
  const tt=[["7:00 AM",subs[2]||"Maths"],["7:45 AM",subs[0]],["8:30 AM",subs[1]],["4:00 PM",subs[3]||subs[0]],["5:00 PM",subs[4]||subs[1]],["6:00 PM",L("परीक्षा / शंका समाधान","Test / Doubt session","Test / Doubt session")]];
  $("#page-myclass").innerHTML=`
- ${pageHead(L("मेरी कक्षा","My class","Meri class"),cls+" · "+mediumName(profile.medium),
+ ${pageHead(L("मेरी कक्षा","My class","Meri class"),cls+" · "+boardName(profile.board)+" · "+mediumName(profile.medium),
    L("मेरे विषय, प्रगति, गृहकार्य और आगामी परीक्षाएँ — सब एक जगह।","My subjects, progress, homework and upcoming tests — all in one place.","Mere subjects, progress, homework aur upcoming tests — sab ek jagah."))}
- <div class="chips scroll">${CLASSES.map(c=>`<button class="${c===cls?"on":""}" onclick="setMyClass('${c}')">${c}</button>`).join("")}</div>
+ ${boardChips()}${classChips()}
  <div class="kpi-row">
   <div class="kpi"><strong>${overallProgress(cls).pct}%</strong><small>${L("पाठ्यक्रम प्रगति","syllabus progress","syllabus progress")}</small></div>
   <div class="kpi"><strong>${subs.length}</strong><small>${L("मेरे विषय","my subjects","mere subjects")}</small></div>
   <div class="kpi"><strong>${classTests().filter(t=>t.status!=="completed").length}</strong><small>${L("आगामी परीक्षाएँ","upcoming tests","upcoming tests")}</small></div>
-  <div class="kpi"><strong>${cls==="PG 2"?3:3}</strong><small>${L("आज का गृहकार्य","homework today","aaj ka homework")}</small></div>
+  <div class="kpi"><strong>${Math.min(3,subs.length)}</strong><small>${L("आज का गृहकार्य","homework today","aaj ka homework")}</small></div>
  </div>
  <article class="card"><h2>${L("कक्षा अध्यापक","Class teacher","Class teacher")}</h2>
   <p class="teacher"><span class="mini-avatar">M</span> Mohit Sir <span class="muted">· ${L("सुबह 7–9, शाम 4–8 (सोमवार–शनिवार)","7–9 AM, 4–8 PM (Mon–Sat)","Subah 7–9, shaam 4–8 (Mon–Sat)")}</span></p>
-  <p class="muted">${L("रविवार: साप्ताहिक परीक्षा","Sunday: Weekly Test","Sunday: Weekly Test")} · ${L("फ़ोन","Phone","Phone")}: 98XXXXXXXX</p>
-  <div class="btn-row"><a class="btn outline" href="tel:+919800000000">${L("कॉल करें","Call","Call karein")}</a>
-  <a class="btn outline" href="https://wa.me/919800000000" target="_blank" rel="noopener">WhatsApp</a></div></article>
+  <p class="muted">${L("रविवार: साप्ताहिक परीक्षा","Sunday: Weekly Test","Sunday: Weekly Test")} · ${boardName(profile.board)} · ${SYL.session}</p></article>
  <div class="section-head"><h2>${L("मेरे विषय","My subjects","Mere subjects")}</h2><span>${mediumName(profile.medium)}</span></div>
  <div class="stack">${subs.map(sub=>{const p=courseProgress(cls,sub),col=COLORS[sub]||COLORS.Maths;
   return `<button class="list-row" onclick="showPage('courses');setTimeout(()=>openSyllabus('${cls}','${sub}'),60)">
@@ -377,9 +491,8 @@ function renderMyClass(){
   <span class="badge grey" style="margin-left:auto">45 min</span></div>`).join("")}</div>
  <div class="grid2" style="margin-top:22px">
   <article class="card" style="margin:0"><h2>${L("आज का गृहकार्य","Today’s homework","Aaj ka homework")}</h2>
-   <ul>${cls==="PG 2"
-    ?`<li>${L("हिंदी — स्वर लिखें","Hindi — write the vowels","Hindi — swar likhein")}</li><li>${L("अंग्रेज़ी — A से Z लिखें","English — write A to Z","English — A se Z likhein")}</li><li>${L("गणित — 1 से 20 गिनती","Maths — counting 1 to 20","Maths — 1 se 20 counting")}</li>`
-    :`<li>${L("गणित — त्रिकोणमिति प्रश्न 1–10","Maths — Trigonometry questions 1–10","Maths — Trigonometry sawal 1–10")}</li><li>${L("विज्ञान — 'प्रकाश' अध्याय पढ़ें","Science — read chapter 'Light'","Science — 'Light' chapter padhein")}</li><li>${L("अंग्रेज़ी — एक अनुच्छेद लिखें","English — write one paragraph","English — ek paragraph likhein")}</li>`}</ul></article>
+   <ul>${subs.slice(0,3).map(sub=>{const nx=nextTopic(cls,sub);
+     return `<li>${subName(sub)} — ${nx?esc(lang==="hi"?nx.chapter[1]:nx.chapter[0]):L("दोहराव","Revision","Revision")}</li>`}).join("")}</ul></article>
   <article class="card" style="margin:0"><h2>${L("आगामी परीक्षाएँ","Upcoming tests","Upcoming tests")}</h2>
    ${classTests().filter(t=>t.status!=="completed").slice(0,3).map(t=>`
    <div class="up-test"><div><strong>${testTitle(t)}</strong>
@@ -390,7 +503,7 @@ function renderMyClass(){
    <ul>${notices().slice(0,3).map(n=>`<li>${esc(n)}</li>`).join("")}</ul></article>
  </div>`;
 }
-function setMyClass(c){profile.cls=c;curClass=c;store.set("profile",profile);render();toast(c+" "+L("चुनी गई","selected","selected"))}
+function setMyClass(c){profile.cls=c;curClass=c;store.set("profile",profile);loadUserData();syllabusSel=null;render();toast(c+" "+L("चुनी गई","selected","selected"))}
 
 function renderCourses(){
  const cls=profile.cls, counts=syllabusCounts(cls);
@@ -401,9 +514,13 @@ function renderCourses(){
    return !courseQuery||hay.includes(courseQuery.toLowerCase());
  });
  $("#page-courses").innerHTML=`
- ${pageHead(cls+" · "+mediumName(profile.medium),L("विषय और पाठ्यक्रम","Courses & Syllabus","Courses & Syllabus"),
+ ${pageHead(cls+" · "+boardName(profile.board)+" · "+mediumName(profile.medium),L("विषय और पाठ्यक्रम","Courses & Syllabus","Courses & Syllabus"),
   L("आपकी कक्षा के विषय, अध्याय और टॉपिक। टॉपिक पर छूकर स्थिति बदलें — बाकी, चल रहा है, हो गया।","Your class subjects, chapters and topics. Tap a topic to change its status — pending, in progress, done.","Aapki class ke subjects, chapters aur topics. Topic par tap karke status badlein — pending, in progress, done."))}
- <div class="chips">${CLASSES.map(c=>`<button class="${c===cls?"on":""}" onclick="setMyClass('${c}')">${c}</button>`).join("")}</div>
+ ${boardChips()}${classChips()}
+ <div class="source-note"><strong>${boardName(profile.board)} · ${cls} · ${SYL.session}</strong><br>
+ ${profile.board==="CBSE"
+  ?L("अध्याय NCERT किताबों व CBSE पाठ्यक्रम 2026-27 के अनुसार हैं।","Chapters follow NCERT textbooks and the CBSE curriculum 2026-27.","Chapters NCERT books aur CBSE curriculum 2026-27 ke hisaab se hain.")
+  :L("अध्याय UPMSP (UP Board) पाठ्यक्रम 2026-27 के अनुसार हैं; Class 9-10 गणित/विज्ञान/अंग्रेज़ी NCERT-आधारित हैं, हिंदी UP Board की किताब से है। Class 1-8 में school के हिसाब से NCERT/SCERT किताब चल सकती है — किताब school से confirm करें।","Chapters follow the UPMSP (UP Board) syllabus 2026-27; Class 9-10 Maths/Science/English are NCERT-based, Hindi follows the UP Board book. Classes 1-8 may follow NCERT or SCERT books by school — confirm the book with your school.","Chapters UPMSP (UP Board) syllabus 2026-27 ke hisaab se hain; Class 9-10 Maths/Science/English NCERT-based hain, Hindi UP Board ki book se hai. Class 1-8 mein school ke hisaab se NCERT/SCERT book chal sakti hai — book school se confirm karein.")}</div>
  <article class="card" style="margin-top:0"><h2>${L("पूरा Syllabus — स्थिति","Full syllabus — status","Full syllabus — status")}</h2>
   <div class="kpi-row" style="margin-bottom:0">
    <div class="kpi"><strong>${counts.done}</strong><small>${L("पूरे हुए","Completed","Completed")}</small></div>
@@ -419,7 +536,7 @@ function renderCourses(){
    return `<button class="course" onclick="openSyllabus('${cls}','${sub}')">
     <span class="course-badge" style="background:${col[0]};color:${col[1]}">${badgeSymbol(sub)}</span>
     <span class="course-main"><h3>${subName(sub)} · ${cls}</h3>
-    <p>${TEACHERS[sub]} · Hindi / English Medium</p>${progressBar(p.pct)}
+    <p>${TEACHERS[sub]}${bookFor(cls,sub)?" · "+esc(bookFor(cls,sub)):""} · ${boardName(profile.board)}</p>${progressBar(p.pct)}
     <span class="next-lesson">${nx?L("अगला टॉपिक","Next topic","Agla topic")+": "+esc(lang==="hi"?nx.topic[1]:nx.topic[0]):L("सभी टॉपिक पूरे ✓","All topics complete ✓","Sab topics complete ✓")}</span></span>
     <span class="course-side"><strong>${p.pct}%</strong><span>${p.done}/${p.total}</span></span></button>`}).join("")}</div>
  ${rows.length?"":`<div class="empty"><span>⌕</span><h3>${L("कुछ नहीं मिला","Nothing found","Kuch nahi mila")}</h3><p>${L("दूसरा विषय लिखकर देखें, जैसे गणित या हिंदी।","Try another subject, like Maths or Hindi.","Doosra subject likhkar dekhein, jaise Maths ya Hindi.")}</p></div>`}
@@ -433,7 +550,7 @@ function openSyllabus(cls,sub){syllabusSel={cls,sub};openChapter=0;renderSyllabu
 function renderSyllabus(scroll){
  const box=$("#syllabusBox");if(!box||!syllabusSel)return;
  const {cls,sub}=syllabusSel,p=courseProgress(cls,sub),chs=chaptersFor(cls,sub);
- box.innerHTML=`<div class="section-head"><h2>${subName(sub)} · ${cls} — ${L("पाठ्यक्रम","Syllabus","Syllabus")}</h2><span>${p.done}/${p.total} · ${p.pct}%</span></div>
+ box.innerHTML=`<div class="section-head"><h2>${subName(sub)} · ${cls} · ${boardName(profile.board)} — ${L("पाठ्यक्रम","Syllabus","Syllabus")}</h2><span>${p.done}/${p.total} · ${p.pct}%</span></div>
  ${progressBar(p.pct)}
  <div style="height:14px"></div>
  ${chs.map((ch,ci)=>{
@@ -460,7 +577,7 @@ function toggleTopic(cls,sub,ci,ti){
  if(st==="pending"){doneTopics[k]=false;progressTopics[k]=true;toast(L("टॉपिक शुरू — चल रहा है ◐","Topic started — in progress ◐","Topic shuru — in progress ◐"))}
  else if(st==="progress"){doneTopics[k]=true;progressTopics[k]=false;toast(L("टॉपिक पूरा ✓ बहुत बढ़िया!","Topic complete ✓ Well done!","Topic complete ✓ Bahut badhiya!"))}
  else{doneTopics[k]=false;progressTopics[k]=false;toast(L("टॉपिक फिर से बाकी में डाल दिया","Topic moved back to remaining","Topic phir se remaining mein daal diya"))}
- store.set("doneTopics",doneTopics);store.set("progressTopics",progressTopics);
+ persistUserData();
  renderCourses();observeReveals();
  if(doneTopics[k]&&courseProgress(cls,sub).pct===100)celebrate();
 }
@@ -488,7 +605,7 @@ function renderTests(){
  const types=["All","Weekly","Monthly","Early","Practice","Mock"];
  const list=classTests().filter(t=>testFilter==="All"||t.type===testFilter);
  $("#page-tests").innerHTML=`
- ${pageHead(profile.cls+" · Weekly · Monthly · Early · Practice · Mock",L("परीक्षाएँ","Tests","Tests"),
+ ${pageHead(profile.cls+" · "+boardName(profile.board)+" · Weekly · Monthly · Early · Practice · Mock",L("परीक्षाएँ","Tests","Tests"),
   L("हर परीक्षा का विषय, पाठ्यक्रम, समय, अंक और तारीख़ नीचे है। उपलब्ध परीक्षा अभी दे सकते हैं।","Each test shows subject, syllabus, duration, marks and date. Available tests can be taken now.","Har test ka subject, syllabus, time, marks aur date neeche hai. Available test abhi de sakte hain."))}
  <div class="chips scroll">${types.map(f=>`<button class="${testFilter===f?"on":""}" onclick="testFilter='${f}';renderTests();observeReveals()">${f==="All"?L("सभी परीक्षाएँ","All tests","Sab tests"):typeName(f)}</button>`).join("")}</div>
  <div class="stack">${list.map(t=>{const hist=testAttempts(t.id),lastAtt=hist[0];
@@ -496,10 +613,10 @@ function renderTests(){
   <article class="test-card2 reveal">
    <div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0">${testTitle(t)}</h3><span style="margin-left:auto">${statusBadge(t.status)}</span></div>
    <div class="test-meta">
-    <span><small>${L("Class · Subject","Class · Subject","Class · Subject")}</small>${t.cls} · ${subName(t.subject)}</span>
+    <span><small>${L("Class · Subject","Class · Subject","Class · Subject")}</small>${t.cls} · ${boardName(t.board||profile.board)} · ${subName(t.subject)}</span>
     <span><small>${L("तारीख़","Date","Date")}</small>${fmtDate(t.date)}</span>
     <span><small>${L("समय","Duration","Duration")}</small>${t.duration} ${L("मिनट","minutes","minutes")}</span>
-    <span><small>${L("कुल अंक","Total marks","Total marks")}</small>${t.marks} · ${questionsFor(t.subject,t.cls).length} ${L("सवाल","questions","questions")}</span>
+    <span><small>${L("कुल अंक","Total marks","Total marks")}</small>${t.marks} · ${questionsFor(t.subject,t.cls,t.board||profile.board).length} ${L("सवाल","questions","questions")}</span>
     <span style="grid-column:1/-1"><small>Syllabus</small>${t.syllabus.join(", ")}</span>
     <span style="grid-column:1/-1"><small>${L("पिछले प्रयास","Attempt history","Attempt history")}</small>${hist.length
       ?hist.length+" "+L("बार दिया","attempt(s)","attempt(s)")+" · "+L("आखिरी अंक","last score","last score")+" "+lastAtt.score+"/"+lastAtt.marks+" · "+fmtDate(new Date(lastAtt.date))
@@ -519,8 +636,8 @@ function saveExamDraft(){
  if(el)el.textContent=L("जवाब सहेजे गए ✓","Answers saved ✓","Jawab save ho gaye ✓");
 }
 function startExam(id){
- const t=TESTS.find(x=>x.id===id);if(!t)return;
- const qs=questionsFor(t.subject,t.cls);
+ const t=findTest(id);if(!t)return;
+ const qs=questionsFor(t.subject,t.cls,t.board||profile.board);
  const draft=store.get("examDraft",null);
  if(draft&&draft.testId===t.id&&Array.isArray(draft.answers)&&draft.answers.length===qs.length){
   const left=Math.round((draft.deadline-Date.now())/1000);
@@ -606,9 +723,9 @@ function submitExam(auto){
    if(exam.answers[i]===q[5]){correct++;topics[topic][0]++}});
  const score=Math.round(correct/qs.length*t.marks);
  const review=qs.map((q,i)=>({topic:q[0],q:[q[1],q[2],q[3]],options:q[4],your:exam.answers[i],correct:q[5]}));
- const attempt={id:"att-"+Date.now(),testId:t.id,cls:t.cls,type:t.type,subject:t.subject,date:new Date().toISOString(),
+ const attempt={id:"att-"+Date.now(),testId:t.id,cls:t.cls,board:t.board||profile.board,student:profile.name,type:t.type,subject:t.subject,date:new Date().toISOString(),
    score,marks:t.marks,correct,total:qs.length,topics,review};
- attempts.unshift(attempt);store.set("attempts",attempts);store.set("examDraft",null);
+ attempts.unshift(attempt);persistUserData();store.set("examDraft",null);
  selectedResult=attempt.id;exam=null;
  curPage="results";
  $$(".page").forEach(p=>p.classList.toggle("on",p.id==="page-results"));
@@ -675,9 +792,9 @@ function renderProfile(){
  const p=overallProgress(profile.cls),res=allResults(),last=res[0];
  $("#page-profile").innerHTML=`
  <div class="profile-head reveal"><span class="big-avatar">${esc((profile.name||"S").trim()[0].toUpperCase())}</span>
- <div><h1>${esc(profile.name)}</h1><p class="muted">${profile.cls} · ${mediumName(profile.medium)} · Mohit Teaching Institute</p></div></div>
+ <div><h1>${esc(profile.name)}</h1><p class="muted">${profile.cls} · ${boardName(profile.board)} · ${mediumName(profile.medium)} · Mohit Teaching Institute</p></div></div>
  <div class="stat-row reveal">
-  <article><strong>6 🔥</strong><small>${L("दिन लगातार","day streak","din streak")}</small></article>
+  <article><strong>${attempts.length}</strong><small>${L("परीक्षाएँ दीं","tests taken","tests diye")}</small></article>
   <article><strong>${p.done}/${p.total}</strong><small>${L("टॉपिक पूरे","topics done","topics done")}</small></article>
   <article><strong>${last?Math.round(last.score/last.marks*100)+"%":"—"}</strong><small>${L("आखिरी परीक्षा","last test","aakhri test")}</small></article>
  </div>
@@ -687,7 +804,8 @@ function renderProfile(){
  </article>
  <article class="card form"><h2>${L("सेटिंग","Settings","Settings")}</h2>
   <label>${L("आपका नाम","Your name","Aapka naam")}</label><input id="setName" value="${esc(profile.name)}" autocomplete="name">
-  <label>${L("कक्षा","Class","Class")}</label><select id="setClass">${CLASSES.map(c=>`<option ${c===profile.cls?"selected":""}>${c}</option>`).join("")}</select>
+  <label>${L("बोर्ड","Board","Board")}</label><select id="setBoard">${BOARDS.map(b=>`<option value="${b}" ${b===profile.board?"selected":""}>${boardName(b)}</option>`).join("")}</select>
+  <label>${L("कक्षा","Class","Class")}</label><select id="setClass">${CLASSES.map(c=>`<option value="${c}" ${c===profile.cls?"selected":""}>${classLabel(c)}</option>`).join("")}</select>
   <label>${L("माध्यम","Medium","Medium")}</label><select id="setMedium">${["Hindi Medium","English Medium"].map(m=>`<option ${m===profile.medium?"selected":""}>${m}</option>`).join("")}</select>
   <label>${L("भाषा","Language","Bhasha")}</label>
   <select id="setLang">
@@ -698,41 +816,32 @@ function renderProfile(){
   <div class="settings-links">
    <button onclick="showPage('admission')">${L("प्रवेश फ़ॉर्म","Admission form","Admission form")}</button>
    <button onclick="showPage('admin')">${L("अध्यापक / प्रबंधक","Teacher / Admin","Teacher / Admin")}</button>
+   <button onclick="studentLogout()">${L("लॉगआउट / विद्यार्थी बदलें","Logout / change student","Logout / student badlein")}</button>
    <button id="installBtn2" ${deferredPrompt&&!appInstalled()?"":"hidden"} onclick="installApp()">${L("ऐप इंस्टॉल करें","Install the app","App install karein")}</button>
   </div></article>
- <footer class="foot">Mohit Teaching Institute · PG 2 & Class 10 · ${L("फ़ोन","Phone","Phone")} 98XXXXXXXX</footer>`;
+ <footer class="foot">Mohit Teaching Institute · PG – Class 10 · CBSE / UP Board · ${SYL.session}</footer>`;
 }
 function saveSettings(){
- profile={name:$("#setName").value.trim()||"Student",cls:$("#setClass").value,medium:$("#setMedium").value};
- curClass=profile.cls;store.set("profile",profile);
+ profile={name:$("#setName").value.trim()||profile.name,cls:$("#setClass").value,board:$("#setBoard").value,medium:$("#setMedium").value,loggedIn:true};
+ curClass=profile.cls;store.set("profile",profile);loadUserData();
  const nl=$("#setLang").value;
  if(nl!==lang){lang=nl;store.set("lang",lang)}
  render();toast(L("सेटिंग सहेज गई ✓","Settings saved ✓","Settings save ho gayin ✓"));
 }
 
 /* Admin panel — student layout se alag dark management layout (localStorage) */
-const ADMIN_SEED_STUDENTS=[
- {name:"Aarav Sharma",cls:"Class 10",phone:"9812345678",guardian:"Ramesh Sharma"},
- {name:"Priya Verma",cls:"Class 10",phone:"9823456789",guardian:"Sunita Verma"},
- {name:"Kabir Singh",cls:"Class 10",phone:"9834567890",guardian:"Rajesh Singh"},
- {name:"Ananya Gupta",cls:"Class 10",phone:"9845678901",guardian:"Neha Gupta"},
- {name:"Vihaan Yadav",cls:"PG 2",phone:"9856789012",guardian:"Pooja Yadav"},
- {name:"Myra Khan",cls:"PG 2",phone:"9867890123",guardian:"Imran Khan"},
- {name:"Arjun Patel",cls:"PG 2",phone:"9878901234",guardian:"Kiran Patel"},
- {name:"Sara Thomas",cls:"PG 2",phone:"9889012345",guardian:"Maria Thomas"}
-];
-function adminStudents(){
- if(!store.get("adminSeeded",false)){
-  if(!store.get("students",[]).length)store.set("students",ADMIN_SEED_STUDENTS);
-  store.set("adminSeeded",true);
- }
- return store.get("students",[]);
-}
+function adminStudents(){return store.get("students",[])}
 function adminFees(){return store.get("feePayments",[])}
-function classFee(cls){return cls==="PG 2"?500:1000}
+function classFee(cls,student){
+ if(student&&Number(student.fee)>=0&&student.fee!=="")return Number(student.fee)||0;
+ const n=classNum(cls);return n<=5?500:n<=8?700:1000;
+}
 function adminAuthed(){return sessionStorage.getItem("mti-admin")==="1"}
-function adminPinHash(pin){let h=0;for(const c of "mti:"+pin)h=((h<<5)-h+c.charCodeAt(0))|0;return String(h)}
-function adminLogout(){sessionStorage.removeItem("mti-admin");adminTab="overview";render();toast(L("Admin logout हो गया","Admin logged out","Admin logout ho gaya"))}
+async function adminLogout(){
+ sessionStorage.removeItem("mti-admin");adminTab="overview";
+ try{if(window.MTI_BACKEND&&MTI_BACKEND.enabled)await MTI_BACKEND.signOut()}catch(e){}
+ render();toast(L("Admin logout हो गया","Admin logged out","Admin logout ho gaya"));
+}
 function adminGo(tab){adminTab=tab;renderAdmin();observeReveals();window.scrollTo({top:0,behavior:"smooth"})}
 function money(n){return "₹"+Number(n||0).toLocaleString("en-IN")}
 const ADMIN_TABS=[
@@ -767,37 +876,42 @@ function adminHead(title,sub,action=""){
 function renderAdmin(){
  const page=$("#page-admin");
  if(!adminAuthed()){
-  const hasPin=!!store.get("adminPin","");
+  const backendOn=!!(window.MTI_BACKEND&&MTI_BACKEND.enabled);
   page.innerHTML=`<div class="admin-login-wrap">
-   <button class="back" onclick="showPage('profile')">← ${L("विद्यार्थी ऐप पर वापस","Back to student app","Student app par wapas")}</button>
+   <button class="back" onclick="showPage(profile.loggedIn?'profile':'login')">← ${L("वापस","Back","Wapas")}</button>
    <form class="admin-login" id="adminLogin">
     <img class="admin-login-logo" src="logo.svg" alt="" width="76" height="76">
     <span class="pill lime">${L("केवल प्रबंधक के लिए","Admin only","Admin only")}</span>
     <h1>${L("प्रबंधक लॉगिन","Admin Login","Admin Login")}</h1>
-    <p>${hasPin
-      ?L("Mohit Teaching Institute का प्रबंधन पैनल खोलने के लिए अपना PIN डालें।","Enter your PIN to open the Mohit Teaching Institute management panel.","Mohit Teaching Institute ka management panel kholne ke liye apna PIN daalein.")
-      :L("पहली बार अपना 4–6 अंकों का Admin PIN बनाएँ। यही PIN आगे लॉगिन के लिए लगेगा।","Create your 4–6 digit Admin PIN for the first time. You will use it to log in.","Pehli baar apna 4–6 digit Admin PIN banayein. Yahi PIN aage login ke liye lagega.")}</p>
-    <label>${hasPin?"Admin PIN":L("नया Admin PIN बनाएँ","Create Admin PIN","Naya Admin PIN banayein")}</label>
-    <input id="adminPin" type="password" inputmode="numeric" autocomplete="${hasPin?"current-password":"new-password"}"
-      pattern="[0-9]{4,6}" minlength="4" maxlength="6" required placeholder="••••">
-    ${hasPin?"":`<label>${L("PIN फिर से डालें","Confirm PIN","PIN phir se daalein")}</label>
-    <input id="adminPin2" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required placeholder="••••">`}
+    <p>${L("सिर्फ़ institute के admin email से पैनल खुलेगा। कोई और अपना PIN बनाकर admin नहीं बन सकता।","Only the institute admin email can open this panel. Nobody else can create a PIN and become admin.","Sirf institute ke admin email se panel khulega. Koi aur apna PIN banakar admin nahi ban sakta.")}</p>
+    <label>Admin Email</label>
+    <input id="adminEmail" type="email" autocomplete="username" required placeholder="admin@example.com">
+    <label>Password</label>
+    <input id="adminPassword" type="password" autocomplete="current-password" required placeholder="••••••••">
     <p id="adminLoginError" class="admin-error" role="alert"></p>
-    <button class="btn primary wide">${hasPin?L("पैनल खोलें","Open panel","Panel kholein"):L("PIN बनाकर पैनल खोलें","Create PIN & open panel","PIN banakar panel kholein")}</button>
-    <small>${L("विद्यार्थी, फ़ीस, हाज़िरी, परीक्षाएँ, सूचनाएँ और परिणाम — सब एक जगह।","Students, fees, attendance, tests, notices and results — all in one place.","Students, fees, attendance, tests, notices aur results — sab ek jagah.")}</small>
+    <button class="btn primary wide" id="adminLoginBtn" ${backendOn?"":"disabled style='opacity:.55'"}>${L("पैनल खोलें","Open panel","Panel kholein")}</button>
+    <small>${backendOn
+      ?L("विद्यार्थी, फ़ीस, हाज़िरी, परीक्षाएँ, सूचनाएँ और परिणाम — सब एक जगह।","Students, fees, attendance, tests, notices and results — all in one place.","Students, fees, attendance, tests, notices aur results — sab ek jagah.")
+      :L("Backend (Supabase) config नहीं मिला — admin login बंद है। supabase-config.js जाँचें।","Backend (Supabase) config not found — admin login is disabled. Check supabase-config.js.","Backend (Supabase) config nahi mila — admin login band hai. supabase-config.js check karein.")}</small>
    </form></div>`;
-  $("#adminLogin").onsubmit=e=>{
+  $("#adminLogin").onsubmit=async e=>{
    e.preventDefault();
-   const pin=$("#adminPin").value.trim(),err=$("#adminLoginError");
-   if(!/^\d{4,6}$/.test(pin)){err.textContent=L("PIN 4–6 अंकों का होना चाहिए।","PIN must be 4–6 digits.","PIN 4–6 digit ka hona chahiye.");return}
-   if(!hasPin){
-    if(pin!==$("#adminPin2").value.trim()){err.textContent=L("दोनों PIN एक जैसे नहीं हैं।","Both PINs do not match.","Dono PIN ek jaise nahi hain.");return}
-    store.set("adminPin",adminPinHash(pin));
-   }else if(adminPinHash(pin)!==store.get("adminPin","")){
-    err.textContent=L("गलत PIN है। फिर से कोशिश करें।","Incorrect PIN. Please try again.","Galat PIN hai. Phir se try karein.");return;
+   const err=$("#adminLoginError"),btn=$("#adminLoginBtn");
+   if(!backendOn){err.textContent=L("Backend config नहीं है।","Backend config missing.","Backend config nahi hai.");return}
+   btn.disabled=true;btn.textContent=L("जाँच हो रही है…","Checking…","Check ho raha hai…");
+   try{
+    const {profile:p}=await MTI_BACKEND.signIn($("#adminEmail").value.trim(),$("#adminPassword").value);
+    if(!p||p.role!=="admin"){
+     await MTI_BACKEND.signOut().catch(()=>{});
+     err.textContent=L("ये email admin नहीं है। सिर्फ़ institute admin login कर सकता है।","This email is not the admin. Only the institute admin can log in.","Ye email admin nahi hai. Sirf institute admin login kar sakta hai.");
+     btn.disabled=false;btn.textContent=L("पैनल खोलें","Open panel","Panel kholein");return;
+    }
+    sessionStorage.setItem("mti-admin","1");adminTab="overview";render();
+    toast(L("प्रबंधक पैनल खुल गया ✓","Admin panel opened ✓","Admin panel khul gaya ✓"));
+   }catch(ex){
+    err.textContent=L("Email या password गलत है। फिर से कोशिश करें।","Wrong email or password. Please try again.","Email ya password galat hai. Phir se try karein.");
+    btn.disabled=false;btn.textContent=L("पैनल खोलें","Open panel","Panel kholein");
    }
-   sessionStorage.setItem("mti-admin","1");adminStudents();adminTab="overview";render();
-   toast(L("प्रबंधक पैनल खुल गया ✓","Admin panel opened ✓","Admin panel khul gaya ✓"));
   };
   return;
  }
@@ -810,18 +924,18 @@ function adminStats(){
  const students=adminStudents(),fees=adminFees(),att=store.get("att",{});
  const present=students.filter((_,i)=>att[i]).length;
  const collected=fees.reduce((a,f)=>a+Number(f.amount||0),0);
- const expected=students.reduce((a,s)=>a+classFee(s.cls),0);
+ const expected=students.reduce((a,s)=>a+classFee(s.cls,s),0);
  return {students,fees,att,present,collected,expected,due:Math.max(0,expected-collected)};
 }
 function adminOverview(){
- const s=adminStats(),allRes=[...attempts,...SEEDED_RESULTS].sort((a,b)=>new Date(b.date)-new Date(a.date));
+ const s=adminStats(),allRes=attempts.sort((a,b)=>new Date(b.date)-new Date(a.date));
  const avg=allRes.length?Math.round(allRes.reduce((a,r)=>a+r.score/r.marks*100,0)/allRes.length):0;
  return `${adminHead(L("प्रबंधन डैशबोर्ड","Management Dashboard","Management Dashboard"),
   L("आज institute में क्या चल रहा है — एक नज़र में।","What is happening at the institute today — at a glance.","Aaj institute mein kya chal raha hai — ek nazar mein."),
   `<button class="btn primary" onclick="adminGo('students')">+ ${L("विद्यार्थी जोड़ें","Add student","Student jodein")}</button>`)}
  <div class="admin-kpis">
   <button onclick="adminGo('students')"><small>${L("कुल विद्यार्थी","Total students","Total students")}</small><strong>${s.students.length}</strong>
-   <span>PG 2: ${s.students.filter(x=>x.cls==="PG 2").length} · Class 10: ${s.students.filter(x=>x.cls==="Class 10").length}</span></button>
+   <span>CBSE: ${s.students.filter(x=>(x.board||"CBSE")==="CBSE").length} · UP Board: ${s.students.filter(x=>x.board==="UP Board").length}</span></button>
   <button onclick="adminGo('fees')"><small>${L("फ़ीस जमा","Fees collected","Fees collected")}</small><strong>${money(s.collected)}</strong>
    <span>${money(s.due)} ${L("बाकी","pending","pending")}</span></button>
   <button onclick="adminGo('attendance')"><small>${L("आज उपस्थित","Present today","Present today")}</small><strong>${s.present}/${s.students.length}</strong>
@@ -832,15 +946,15 @@ function adminOverview(){
  <div class="admin-grid">
   <article class="admin-card"><div class="admin-card-head"><h2>${L("आगामी परीक्षाएँ","Upcoming tests","Upcoming tests")}</h2>
    <button onclick="adminGo('tests')">${L("सभी देखें","View all","Sab dekhein")} →</button></div>
-   ${TESTS.filter(t=>t.status!=="completed").slice(0,4).map(t=>`<div class="admin-row">
+   ${classTests().filter(t=>t.status!=="completed").slice(0,4).map(t=>`<div class="admin-row">
     <span class="admin-date">${fmtDate(t.date)}</span><span><strong>${testTitle(t)}</strong>
-    <small>${t.cls} · ${t.duration} min · ${t.marks} ${L("अंक","marks","marks")}</small></span>
+    <small>${t.cls} · ${boardName(t.board||profile.board)} · ${t.duration} min · ${t.marks} ${L("अंक","marks","marks")}</small></span>
     <span class="badge ${t.status==="available"?"green":"amber"}">${t.status==="available"?L("उपलब्ध","Available","Available"):L("आगामी","Upcoming","Upcoming")}</span></div>`).join("")}
   </article>
   <article class="admin-card"><div class="admin-card-head"><h2>${L("ताज़ा परिणाम","Recent results","Recent results")}</h2>
    <button onclick="adminGo('results')">${L("सभी देखें","View all","Sab dekhein")} →</button></div>
    ${allRes.slice(0,4).map(r=>`<div class="admin-row"><span class="admin-score">${Math.round(r.score/r.marks*100)}%</span>
-    <span><strong>${testTitle(r)}</strong><small>${r.cls||"Class 10"} · ${fmtDate(new Date(r.date))}</small></span>
+    <span><strong>${testTitle(r)}</strong><small>${esc(r.student||"")} · ${r.cls} · ${boardName(r.board||"CBSE")} · ${fmtDate(new Date(r.date))}</small></span>
     <strong>${r.score}/${r.marks}</strong></div>`).join("")}
   </article>
   <article class="admin-card"><div class="admin-card-head"><h2>${L("त्वरित काम","Quick actions","Quick actions")}</h2></div>
@@ -862,7 +976,7 @@ function adminStudentsView(){
   (adminClassFilter==="All"||s.cls===adminClassFilter)&&
   (s.name+" "+s.cls+" "+(s.phone||"")).toLowerCase().includes(adminQuery.toLowerCase()));
  return `${adminHead(L("विद्यार्थी","Students","Students"),
-  L("PG 2 और Class 10 के सभी विद्यार्थी एक जगह।","All PG 2 and Class 10 students in one place.","PG 2 aur Class 10 ke sab students ek jagah."))}
+  L("PG से Class 10 तक, CBSE और UP Board के सभी विद्यार्थी एक जगह।","All students from PG to Class 10, CBSE and UP Board, in one place.","PG se Class 10 tak, CBSE aur UP Board ke sab students ek jagah."))}
  <div class="admin-toolbar"><label class="search admin-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
   <input id="adminStudentSearch" value="${esc(adminQuery)}" placeholder="${L("नाम, कक्षा या फ़ोन खोजें","Search name, class or phone","Naam, class ya phone search karein")}"></label>
   <div class="chips" style="margin:0">${["All",...CLASSES].map(c=>
@@ -871,16 +985,18 @@ function adminStudentsView(){
   <article class="admin-card"><div class="admin-card-head"><h2>${list.length} ${L("विद्यार्थी","students","students")}</h2></div>
    ${list.length?list.map(s=>`<div class="admin-row student-row">
     <span class="mini-avatar">${esc(s.name.trim()[0].toUpperCase())}</span>
-    <span><strong>${esc(s.name)}</strong><small>${s.cls} · ${esc(s.phone||"-")}${s.guardian?" · "+esc(s.guardian):""}</small></span>
-    <span class="badge">${money(classFee(s.cls))}/${L("माह","month","month")}</span>
+    <span><strong>${esc(s.name)}</strong><small>${s.cls} · ${boardName(s.board||"CBSE")} · ${esc(s.phone||"-")}${s.guardian?" · "+esc(s.guardian):""}</small></span>
+    <span class="badge">${money(classFee(s.cls,s))}/${L("माह","month","month")}</span>
     <button class="del" onclick="delStudent(${s.i})">${L("हटाएँ","Remove","Hatayein")}</button></div>`).join("")
    :`<div class="empty"><span>⌕</span><h3>${L("कोई विद्यार्थी नहीं मिला","No student found","Koi student nahi mila")}</h3></div>`}
   </article>
   <form class="admin-card form" id="addStudent"><h2>${L("नया विद्यार्थी जोड़ें","Add new student","Naya student jodein")}</h2>
    <label>${L("नाम *","Name *","Naam *")}</label><input required name="name" placeholder="Rahul Kumar">
-   <label>${L("कक्षा","Class","Class")}</label><select name="cls">${CLASSES.map(c=>`<option>${c}</option>`).join("")}</select>
+   <label>${L("बोर्ड","Board","Board")}</label><select name="board">${BOARDS.map(b=>`<option value="${b}">${boardName(b)}</option>`).join("")}</select>
+   <label>${L("कक्षा","Class","Class")}</label><select name="cls">${CLASSES.map(c=>`<option value="${c}">${classLabel(c)}</option>`).join("")}</select>
+   <label>${L("मासिक फ़ीस (₹)","Monthly fee (₹)","Monthly fee (₹)")}</label><input name="fee" type="number" min="0" placeholder="1000">
    <label>${L("अभिभावक का नाम","Guardian name","Guardian ka naam")}</label><input name="guardian" placeholder="Ramesh Kumar">
-   <label>${L("फ़ोन","Phone","Phone")}</label><input name="phone" inputmode="tel" placeholder="98XXXXXXXX">
+   <label>${L("फ़ोन","Phone","Phone")}</label><input name="phone" inputmode="tel" placeholder="Mobile number">
    <button class="btn primary wide">+ ${L("विद्यार्थी जोड़ें","Add student","Student jodein")}</button></form>
  </div>`;
 }
@@ -896,10 +1012,10 @@ function adminFeesView(){
  </div>
  <div class="admin-grid wide-left">
   <article class="admin-card"><div class="admin-card-head"><h2>${L("विद्यार्थीवार फ़ीस","Student-wise fees","Student-wise fees")}</h2></div>
-   ${s.students.map(st=>{const paid=Math.min(paidBy[st.name]||0,classFee(st.cls)),due=classFee(st.cls)-paid;
+   ${s.students.map(st=>{const paid=Math.min(paidBy[st.name]||0,classFee(st.cls,st)),due=classFee(st.cls,st)-paid;
     return `<div class="admin-row"><span class="mini-avatar">${esc(st.name.trim()[0])}</span>
-     <span><strong>${esc(st.name)}</strong><small>${st.cls} · ${money(paid)} / ${money(classFee(st.cls))}</small>
-     ${progressBar(classFee(st.cls)?Math.round(paid/classFee(st.cls)*100):0,"var(--lime)")}</span>
+     <span><strong>${esc(st.name)}</strong><small>${st.cls} · ${boardName(st.board||"CBSE")} · ${money(paid)} / ${money(classFee(st.cls,st))}</small>
+     ${progressBar(classFee(st.cls,st)?Math.round(paid/classFee(st.cls,st)*100):0,"var(--lime)")}</span>
      <span class="badge ${due?"amber":"green"}">${due?money(due)+" "+L("बाकी","due","due"):L("पूरी जमा ✓","Paid ✓","Paid ✓")}</span></div>`}).join("")}
    ${s.fees.length?`<h2 style="margin-top:22px">${L("ताज़ा रसीदें","Recent receipts","Recent receipts")}</h2>
     ${s.fees.slice().reverse().slice(0,5).map(f=>`<div class="admin-row"><span><strong>${esc(f.student)}</strong>
@@ -924,24 +1040,25 @@ function adminAttendanceView(){
  <article class="admin-card">
   ${s.students.length?s.students.map((st,i)=>`<div class="admin-row">
    <span class="mini-avatar">${esc(st.name.trim()[0])}</span>
-   <span><strong>${esc(st.name)}</strong><small>${st.cls}</small></span>
+   <span><strong>${esc(st.name)}</strong><small>${st.cls} · ${boardName(st.board||"CBSE")}</small></span>
    <button class="att-toggle ${s.att[i]?"present":""}" onclick="toggleAtt(${i})">${s.att[i]?L("उपस्थित ✓","Present ✓","Present ✓"):L("अनुपस्थित","Absent","Absent")}</button></div>`).join("")
   :`<div class="empty"><span>✓</span><h3>${L("पहले विद्यार्थी जोड़ें","Add students first","Pehle students jodein")}</h3></div>`}
  </article>`;
 }
 function adminTestsView(){
  const custom=store.get("customTests",[]);
- const all=[...custom.map(t=>({...t,date:new Date(t.date),custom:true})),...TESTS];
+ const all=[...custom.map(t=>({...t,date:new Date(t.date),custom:true})),...buildTests(profile.cls,profile.board)];
  return `${adminHead(L("परीक्षा प्रबंधन","Test Management","Test Management"),
   L("Weekly, Monthly, Early, Practice और Mock परीक्षाएँ देखें और नई बनाएँ।","View and create Weekly, Monthly, Early, Practice and Mock tests.","Weekly, Monthly, Early, Practice aur Mock tests dekhein aur naye banayein."))}
  <div class="admin-grid wide-left">
   <div class="stack">${all.map((t,i)=>`<article class="admin-card" style="margin:0">
    <div class="admin-row" style="border:0;padding:0"><span><strong>${testTitle(t)}</strong>
-   <small>${t.cls} · ${(t.syllabus||[]).join(", ")}<br>${fmtDate(t.date)} · ${t.duration} min · ${t.marks} ${L("अंक","marks","marks")}</small></span>
+   <small>${t.cls} · ${boardName(t.board||profile.board)} · ${(t.syllabus||[]).join(", ")}<br>${fmtDate(t.date)} · ${t.duration} min · ${t.marks} ${L("अंक","marks","marks")}</small></span>
    <span class="badge ${t.status==="available"?"green":t.status==="upcoming"?"amber":"grey"}">${t.status==="available"?L("उपलब्ध","Available","Available"):t.status==="upcoming"?L("आगामी","Upcoming","Upcoming"):L("पूरी हुई","Completed","Completed")}</span>
    ${t.custom?`<button class="del" onclick="delCustomTest(${i})">${L("हटाएँ","Remove","Hatayein")}</button>`:""}</div></article>`).join("")}</div>
   <form class="admin-card form" id="testForm"><h2>${L("नई परीक्षा बनाएँ","Create new test","Naya test banayein")}</h2>
-   <label>${L("कक्षा","Class","Class")}</label><select name="cls" id="adminTestClass">${CLASSES.map(c=>`<option>${c}</option>`).join("")}</select>
+   <label>${L("बोर्ड","Board","Board")}</label><select name="board">${BOARDS.map(b=>`<option value="${b}">${boardName(b)}</option>`).join("")}</select>
+   <label>${L("कक्षा","Class","Class")}</label><select name="cls" id="adminTestClass">${CLASSES.map(c=>`<option value="${c}">${classLabel(c)}</option>`).join("")}</select>
    <label>${L("परीक्षा का प्रकार","Test type","Test type")}</label>
    <select name="type">${["Weekly","Monthly","Early","Practice","Mock"].map(t=>`<option value="${t}">${typeName(t)}</option>`).join("")}</select>
    <label>${L("विषय","Subject","Subject")}</label><select name="subject" id="adminTestSubject"></select>
@@ -968,13 +1085,13 @@ function adminNoticesView(){
  </div>`;
 }
 function adminResultsView(){
- const all=[...attempts,...SEEDED_RESULTS].sort((a,b)=>new Date(b.date)-new Date(a.date));
+ const all=attempts.sort((a,b)=>new Date(b.date)-new Date(a.date));
  const avg=all.length?Math.round(all.reduce((a,r)=>a+r.score/r.marks*100,0)/all.length):0;
  const top=all.slice().sort((a,b)=>b.score/b.marks-a.score/a.marks)[0];
  return `${adminHead(L("परिणाम रिपोर्ट","Results Report","Results Report"),
-  L("दोनों कक्षाओं के परीक्षा परिणाम और प्रदर्शन।","Test results and performance for both classes.","Dono classes ke test results aur performance."))}
+  L("सभी कक्षाओं और दोनों बोर्ड के परीक्षा परिणाम।","Test results for all classes and both boards.","Sab classes aur dono boards ke test results."))}
  <div class="admin-kpis three">
-  <div><small>${L("कुल परीक्षाएँ","Total tests","Total tests")}</small><strong>${all.length}</strong><span>PG 2 + Class 10</span></div>
+  <div><small>${L("कुल परीक्षाएँ","Total tests","Total tests")}</small><strong>${all.length}</strong><span>PG – Class 10 · CBSE / UP Board</span></div>
   <div><small>${L("औसत अंक","Average score","Average score")}</small><strong>${avg}%</strong><span>${L("सभी परिणाम","all results","sab results")}</span></div>
   <div><small>${L("सर्वश्रेष्ठ परिणाम","Best result","Best result")}</small><strong>${top?Math.round(top.score/top.marks*100)+"%":"—"}</strong>
    <span>${top?testTitle(top):""}</span></div>
@@ -982,7 +1099,7 @@ function adminResultsView(){
  <article class="admin-card"><div class="table-wrap"><table>
   <tr><th>${L("परीक्षा","Test","Test")}</th><th>${L("कक्षा","Class","Class")}</th><th>${L("तारीख़","Date","Date")}</th>
   <th>${L("सही जवाब","Correct","Correct")}</th><th>${L("अंक","Score","Score")}</th><th>%</th></tr>
-  ${all.map(r=>`<tr><td><strong>${testTitle(r)}</strong></td><td>${r.cls||"Class 10"}</td>
+  ${all.map(r=>`<tr><td><strong>${testTitle(r)}</strong></td><td>${esc(r.student||"")} · ${r.cls} · ${boardName(r.board||"CBSE")}</td>
    <td>${fmtDate(new Date(r.date))}</td><td>${r.correct}/${r.total}</td><td>${r.score}/${r.marks}</td>
    <td><span class="badge ${r.score/r.marks>=.7?"green":r.score/r.marks>=.4?"amber":"coral"}">${Math.round(r.score/r.marks*100)}%</span></td></tr>`).join("")}
  </table></div></article>`;
@@ -993,7 +1110,7 @@ function bindAdminForms(){
   const next=$("#adminStudentSearch");next.focus();next.setSelectionRange(pos,pos)};
  const add=$("#addStudent");
  if(add)add.onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
-  const l=adminStudents();l.push({name:f.get("name"),cls:f.get("cls"),phone:f.get("phone"),guardian:f.get("guardian")});
+  const l=adminStudents();l.push({name:f.get("name"),board:f.get("board"),cls:f.get("cls"),fee:f.get("fee"),phone:f.get("phone"),guardian:f.get("guardian")});
   store.set("students",l);renderAdmin();toast(L("विद्यार्थी जुड़ गया ✓","Student added ✓","Student jud gaya ✓"))};
  const fee=$("#feeForm");
  if(fee)fee.onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
@@ -1017,7 +1134,7 @@ function bindAdminForms(){
  if(test)test.onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
   const date=new Date(f.get("date")+"T10:00:00");
   const l=store.get("customTests",[]);
-  l.unshift({id:"custom-"+Date.now(),cls:f.get("cls"),type:f.get("type"),subject:f.get("subject"),
+  l.unshift({id:"custom-"+Date.now(),board:f.get("board"),cls:f.get("cls"),type:f.get("type"),subject:f.get("subject"),
    syllabus:String(f.get("syllabus")).split(",").map(x=>x.trim()).filter(Boolean),
    duration:Number(f.get("duration")),marks:Number(f.get("marks")),date:date.toISOString(),
    status:date<=today?"available":"upcoming"});
@@ -1035,13 +1152,14 @@ function renderAdmission(){
  $("#page-admission").innerHTML=`
  <button class="back" onclick="showPage('dashboard')">← ${L("Dashboard पर वापस","Back to dashboard","Dashboard par wapas")}</button>
  ${pageHead(L("Admissions open","Admissions open","Admissions open"),L("Admission form","Admission form","Admission form"),
-  L("Form भरें, institute आपसे संपर्क करेगा। Fees: PG–5 ₹500 · 6–8 ₹700 · 9–10 ₹1,000 / महीना।","Fill the form and the institute will contact you. Fees: PG–5 ₹500 · 6–8 ₹700 · 9–10 ₹1,000 / month.","Form bharein, institute aapse sampark karega. Fees: PG–5 ₹500 · 6–8 ₹700 · 9–10 ₹1,000 / month."))}
+  L("Form भरें, institute आपसे संपर्क करेगा।","Fill the form and the institute will contact you.","Form bharein, institute aapse sampark karega."))}
  <form class="card form" id="admForm">
   <label>${L("बच्चे का नाम *","Student name *","Student ka naam *")}</label><input required name="name" autocomplete="name">
-  <label>Class *</label><select name="cls">${CLASSES.map(c=>`<option>${c}</option>`).join("")}</select>
+  <label>Board *</label><select name="board">${BOARDS.map(b=>`<option value="${b}">${boardName(b)}</option>`).join("")}</select>
+  <label>Class *</label><select name="cls">${CLASSES.map(c=>`<option value="${c}">${classLabel(c)}</option>`).join("")}</select>
   <label>Medium</label><select name="medium"><option>Hindi Medium</option><option>English Medium</option></select>
   <label>${L("माता/पिता का फ़ोन *","Parent phone *","Parent ka phone *")}</label>
-  <input required name="phone" inputmode="tel" pattern="[0-9+ ]{10,15}" placeholder="98XXXXXXXX">
+  <input required name="phone" inputmode="tel" pattern="[0-9+ ]{10,15}" placeholder="Mobile number">
   <label>${L("पता","Address","Address")}</label><textarea name="address" rows="2"></textarea>
   <button class="btn primary wide">${L("Form भेजें","Submit form","Form bhejein")}</button>
   <p id="admMsg" class="result" role="status"></p></form>`;

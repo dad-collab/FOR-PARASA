@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mohit Teaching Institute</title>
-<meta name="description" content="Mohit Teaching Institute student app — PG 2 and Class 10, courses, syllabus, tests and results.">
+<meta name="description" content="Mohit Teaching Institute student app — PG (Play Group) to Class 10, CBSE and UP Board courses, syllabus, tests and results (2026-27).">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1e3a">
@@ -13,12 +13,12 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img class="splash-mark" src="logo.svg" alt=""><strong>Mohit Teaching Institute</strong><span id="splashText">पढ़ाई शुरू करते हैं…</span><i></i></div>
+<div id="splash" aria-hidden="true"><img class="splash-mark" src="logo.svg" alt=""><strong>Mohit Teaching Institute</strong><span id="splashText">Padhai shuru karte hain…</span><i></i></div>
 
 <header class="top">
   <button class="brand" onclick="showPage('dashboard')" aria-label="Mohit Teaching Institute">
     <img class="logo" src="logo.svg" alt="" width="44" height="44">
-    <span class="brand-text"><strong>Mohit Teaching Institute</strong><small id="brandSub">PG 2 और Class 10</small></span>
+    <span class="brand-text"><strong>Mohit Teaching Institute</strong><small id="brandSub">PG (Play Group) se Class 10 · CBSE / UP Board</small></span>
   </button>
   <div class="top-actions">
     <button id="installBtn" class="install" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg><span>Install</span></button>
@@ -30,7 +30,8 @@
 </header>
 
 <main class="shell">
-  <section id="page-dashboard" class="page on"></section>
+  <section id="page-login" class="page on"></section>
+  <section id="page-dashboard" class="page"></section>
   <section id="page-myclass" class="page"></section>
   <section id="page-courses" class="page"></section>
   <section id="page-tests" class="page"></section>
@@ -49,6 +50,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-client.js"></script>
+<script src="syllabus-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
