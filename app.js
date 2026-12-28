@@ -83,6 +83,8 @@ function visualKind(subject,ch){
  const t=(ch.en+" "+ch.hi).toLowerCase();
  const has=(...ws)=>ws.some(w=>t.includes(w));
  if(subject==="Maths"){
+  if(has("trigonometry","height","distance","त्रिकोणमिति"))return"trigonometry";
+  if(has("mensuration","surface area","volume","area","perimeter","क्षेत्रफल","आयतन"))return"mensuration";
   if(has("fraction","decimal","rational","भिन्न","दशमलव"))return"fraction";
   if(has("triangle","circle","geometry","angle","line","quadrilateral","polygon","mensuration","area","perimeter","surface","volume","coordinate","त्रिभुज","वृत्त","ज्यामिति","कोण"))return"geometry";
   if(has("data","graph","statistics","pictograph","bar","आँकड़े","आलेख"))return"data";
@@ -92,6 +94,10 @@ function visualKind(subject,ch){
   return"geometry";
  }
  if(subject==="Science"||subject==="EVS"){
+  if(has("cell","microorganism","bacteria","virus","कोशिका","सूक्ष्मजीव"))return"cell";
+  if(has("food","nutrition","crop","farming","भोजन","पोषण","फसल"))return"food";
+  if(has("heat","temperature","thermometer","ऊष्मा","ताप"))return"heat";
+  if(has("sound","vibration","ध्वनि","कंपन"))return"sound";
   if(has("electric","circuit","current","magnet","विद्युत","परिपथ","चुंबक"))return"circuit";
   if(has("light","mirror","lens","reflection","refraction","प्रकाश","दर्पण","लेंस"))return"light";
   if(has("water","rain","river","जल","पानी","वर्षा","नदी"))return"water";
@@ -102,6 +108,7 @@ function visualKind(subject,ch){
   return"plant";
  }
  if(subject==="Social Science"){
+  if(has("river","mountain","climate","soil","forest","नदी","पर्वत","जलवायु","मिट्टी","वन"))return"geography";
   if(has("history","empire","kingdom","movement","revolt","ancient","medieval","modern","इतिहास","साम्राज्य","आंदोलन"))return"timeline";
   if(has("government","constitution","democracy","parliament","election","civics","सरकार","संविधान","लोकतंत्र","चुनाव"))return"civics";
   if(has("economy","market","industry","agriculture","resource","अर्थ","बाज़ार","उद्योग","कृषि","संसाधन"))return"economy";
@@ -116,7 +123,7 @@ function visualKind(subject,ch){
 function chapterDiagramSVG(subject,ch,index){
  const kind=visualKind(subject,ch);
  const c=`viewBox="0 0 360 210" role="img" aria-label="${esc(chapterLabel(index+1)+" diagram")}"`;
- const bg={fraction:"#e8f0ff",geometry:"#e8f0ff",data:"#e8f0ff",probability:"#fff3d6",algebra:"#e8f0ff",number:"#e8f0ff",plant:"#eef7d2",water:"#e3f4ff",circuit:"#fff3d6",light:"#fff8db",space:"#e8ecff",body:"#ffe9e5",matter:"#eef7d2",force:"#ffe9e5",map:"#e4eaf6",timeline:"#fff3d6",civics:"#e8f0ff",economy:"#eef7d2",computer:"#e8f0ff",network:"#e8f0ff",grammar:"#fff3d6",story:"#fff3d6",art:"#ffe9e5",concept:"#e8f0ff"}[kind]||"#e8f0ff";
+ const bg={fraction:"#e8f0ff",geometry:"#e8f0ff",data:"#e8f0ff",probability:"#fff3d6",algebra:"#e8f0ff",number:"#e8f0ff",plant:"#eef7d2",water:"#e3f4ff",circuit:"#fff3d6",light:"#fff8db",space:"#e8ecff",body:"#ffe9e5",matter:"#eef7d2",force:"#ffe9e5",map:"#e4eaf6",timeline:"#fff3d6",civics:"#e8f0ff",economy:"#eef7d2",computer:"#e8f0ff",network:"#e8f0ff",grammar:"#fff3d6",story:"#fff3d6",art:"#ffe9e5",concept:"#e8f0ff",trigonometry:"#e8f0ff",mensuration:"#fff3d6",cell:"#eef7d2",food:"#fff3d6",heat:"#ffe9e5",sound:"#e8ecff",geography:"#e3f4ff"}[kind]||"#e8f0ff";
  const ink="#0b1e3a",blue="#1769ff",red="#ff6b57",green="#65a30d",gold="#d99a00";
  const T=(x,y,s,size=14,fill=ink,anchor="middle")=>`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="700" fill="${fill}">${esc(s)}</text>`;
  let art="";
@@ -141,8 +148,16 @@ function chapterDiagramSVG(subject,ch,index){
  else if(kind==="grammar")art=`<rect x="128" y="28" width="104" height="42" rx="12" fill="${blue}"/>${T(180,55,L("वाक्य","Sentence","Vaakya"),16,"#fff")}<path d="M180 70 L82 112 M180 70 V112 M180 70 L278 112" stroke="${ink}" stroke-width="4"/>${[[35,L("संज्ञा","Noun","Sangya")],[140,L("क्रिया","Verb","Kriya")],[245,L("विशेषण","Adjective","Visheshan")]].map((x,i)=>`<rect x="${x[0]}" y="112" width="82" height="48" rx="12" fill="${["#ffe4e0","#e7f6c5","#fff3d6"][i]}" stroke="${ink}" stroke-width="3"/>${T(x[0]+41,141,x[1],14)}`).join("")}`;
  else if(kind==="story")art=`<path d="M55 160 C110 80 160 150 205 82 C235 38 282 58 318 42" fill="none" stroke="${gold}" stroke-width="6" stroke-dasharray="10 8"/>${[[55,160,L("आरंभ","Beginning","Shuruaat")],[180,122,L("मध्य","Middle","Beech")],[318,42,L("अंत","End","Ant")]].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="25" fill="${[blue,red,green][i]}"/>${T(p[0],p[1]+6,String(i+1),17,"#fff")}${T(p[0],p[1]+48,p[2],14)}`).join("")}`;
  else if(kind==="art")art=`<circle cx="82" cy="82" r="48" fill="${red}"/><rect x="155" y="35" width="92" height="92" rx="14" fill="${blue}"/><path d="M65 190 L180 128 L295 190Z" fill="#b7e33d"/><path d="M292 52 l10 24 26 3-19 17 6 25-23-14-23 14 6-25-19-17 26-3Z" fill="${gold}"/>`;
+ else if(kind==="trigonometry")art=`<path d="M55 175 H320 M55 175 L290 45 V175Z" fill="#dbeafe" stroke="${ink}" stroke-width="4"/><path d="M255 175 v-35 h35" fill="none" stroke="${red}" stroke-width="4"/><path d="M105 175 A50 50 0 0 0 92 142" fill="none" stroke="${green}" stroke-width="4"/>${T(82,162,"θ",20,green)}${T(170,195,L("आधार","Base","Base"))}${T(312,115,L("लंब","Height","Height"),13)}${T(165,92,L("कर्ण","Hypotenuse","Hypotenuse"),13,blue)}`;
+ else if(kind==="mensuration")art=`<path d="M85 70 L185 35 L285 70 L185 105Z" fill="#dbeafe" stroke="${ink}" stroke-width="4"/><path d="M85 70 V150 L185 185 V105 M285 70 V150 L185 185" fill="#fff" stroke="${ink}" stroke-width="4"/><path d="M85 150 L185 185 L285 150" fill="#e7f6c5" stroke="${ink}" stroke-width="3"/>${T(185,78,"l × b",16,blue)}${T(300,120,"h",16,red)}${T(185,205,L("आयतन = l × b × h","Volume = l × b × h","Volume = l × b × h"),14)}`;
+ else if(kind==="cell")art=`<ellipse cx="180" cy="105" rx="135" ry="78" fill="#e7f6c5" stroke="${green}" stroke-width="6"/><circle cx="180" cy="105" r="38" fill="#c4b5fd" stroke="${ink}" stroke-width="3"/><circle cx="180" cy="105" r="15" fill="${red}"/>${[[95,70],[265,68],[105,145],[260,145],[180,48]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="13" fill="#f2c94c" stroke="${ink}" stroke-width="2"/>`).join("")}${T(180,110,L("केंद्रक","Nucleus","Nucleus"),13,"#fff")}${T(180,205,L("कोशिका झिल्ली","Cell membrane","Cell membrane"),13)}`;
+ else if(kind==="food")art=`<path d="M55 155 H305" stroke="#8a5b00" stroke-width="8" stroke-linecap="round"/>${[90,150,210,270].map(x=>`<path d="M${x} 155 V82" stroke="${green}" stroke-width="6"/><ellipse cx="${x}" cy="62" rx="18" ry="30" fill="#f2c94c" stroke="${gold}" stroke-width="3"/><path d="M${x} 120 C${x-34} 118 ${x-42} 96 ${x-38} 82 C${x-14} 84 ${x-2} 98 ${x} 120Z" fill="#7fbf2a"/>`).join("")}<circle cx="52" cy="42" r="24" fill="#f2c94c"/>${T(180,192,L("फसल → भोजन","Crop → Food","Fasal → Khana"),15,blue)}`;
+ else if(kind==="heat")art=`<rect x="160" y="25" width="34" height="125" rx="17" fill="#fff" stroke="${ink}" stroke-width="4"/><rect x="170" y="70" width="14" height="82" fill="${red}"/><circle cx="177" cy="165" r="28" fill="${red}" stroke="${ink}" stroke-width="4"/>${[45,75,105,135].map(y=>`<path d="M205 ${y} h28" stroke="${ink}" stroke-width="3"/>`).join("")}${T(275,80,"°C",22,red)}${T(95,105,L("तापमान","Temperature","Temperature"),14)}`;
+ else if(kind==="sound")art=`<path d="M55 75 L105 55 V155 L55 135Z" fill="${blue}"/><rect x="35" y="92" width="24" height="28" rx="6" fill="${ink}"/>${[0,1,2].map(i=>`<path d="M${135+i*48} 55 A62 62 0 0 1 ${135+i*48} 155" fill="none" stroke="${[red,gold,green][i]}" stroke-width="7" stroke-linecap="round"/>`).join("")}${T(215,195,L("ध्वनि तरंगें","Sound waves","Sound waves"),15,blue)}`;
+ else if(kind==="geography")art=`<path d="M25 165 L105 55 L160 125 L225 38 L335 165Z" fill="#dbeafe" stroke="${ink}" stroke-width="4"/><path d="M225 38 L198 78 L225 92 L252 78Z" fill="#fff"/><path d="M160 125 C185 150 150 168 180 195" fill="none" stroke="${blue}" stroke-width="8" stroke-linecap="round"/><circle cx="315" cy="42" r="24" fill="#f2c94c"/>${T(105,190,L("पर्वत","Mountain","Pahad"),13)}${T(255,190,L("नदी","River","Nadi"),13,blue)}`;
  else art=`<circle cx="180" cy="105" r="42" fill="${blue}"/>${T(180,112,chapterLabel(index+1),15,"#fff")}${[[65,48],[295,48],[65,165],[295,165]].map((p,i)=>`<path d="M180 105 L${p[0]} ${p[1]}" stroke="#94a3b8" stroke-width="4"/><circle cx="${p[0]}" cy="${p[1]}" r="27" fill="${[red,green,gold,blue][i]}"/>${T(p[0],p[1]+6,String(i+1),17,"#fff")}`).join("")}`;
- return`<svg ${c}><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6Z" fill="${red}"/></marker></defs><rect width="360" height="210" rx="18" fill="${bg}"/>${art}</svg>`;
+ const seed=(index+1)*37+subject.length*11;const dots=Array.from({length:6},(_,i)=>`<circle cx="${28+((seed*(i+3))%304)}" cy="${24+((seed*(i+5))%160)}" r="${4+(i%3)*2}" fill="${[blue,red,green,gold][(seed+i)%4]}" opacity=".55"/>`).join("");
+ return`<svg ${c}><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6Z" fill="${red}"/></marker></defs><rect width="360" height="210" rx="18" fill="${bg}"/>${dots}${art}<circle cx="330" cy="30" r="20" fill="${ink}"/><text x="330" y="37" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">${index+1}</text></svg>`;
 }
 function conceptMapSVG(index){
  const c=`viewBox="0 0 360 210" role="img" aria-label="${esc(chapterLabel(index+1)+" concept map")}"`;
@@ -400,7 +415,7 @@ function renderNav(){
  nav.style.display=(!profile||["login","admission","admin","exam","reader"].includes(curPage))?"none":"";
  nav.innerHTML=NAV.map(([id,en,hi,icon])=>`<button class="${curPage===id?"on":""}" onclick="showPage('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><span>${L(hi,en,en)}</span></button>`).join("");
  $("#avatarInitial").textContent=profile?profile.name.trim().charAt(0).toUpperCase():"A";
- $$(".lang button").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
+ $$("[data-lang]").forEach(b=>{const on=b.dataset.lang===lang;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
  const bs=$("#brandSub");if(bs)bs.textContent=L("PG (Play Group) से Class 10 · CBSE / UP Board","PG (Play Group) to Class 10 · CBSE / UP Board","PG (Play Group) se Class 10 · CBSE / UP Board");
  document.documentElement.lang=lang==="hi"?"hi":"en";
 }
@@ -469,9 +484,9 @@ function renderAdmission(){
    <img class="login-logo-wide" src="logo.png" alt="Mohit Teaching Institute">
    <div class="adm-status rejected"><span class="adm-dot"></span>
    <h2>${L("Admission approve नहीं हुआ","Admission not approved","Admission approve nahi hua")}</h2>
-   <p>${L("सर से tuition पर मिलकर बात करो, या सही जानकारी के साथ फिर form भरो।","Please meet sir at the tuition, or fill the form again with correct details.","Sir se tuition par milkar baat karo, ya sahi jaankari ke saath phir form bharo.")}</p>
+   <p>${L("सर से tuition पर मिलकर बात करो, या दूसरा account बनाने के लिए फिर form भरो।","Please meet sir at the tuition, or fill the form again to create another account.","Sir se tuition par milkar baat karo, ya dusra account banane ke liye phir form bharo.")}</p>
    ${admission.note?`<p class="muted">${esc(admission.note)}</p>`:""}</div>
-   <button class="btn primary wide" onclick="admissionEdit=true;renderAdmission()">${L("फिर form भरो","Fill the form again","Phir form bharo")}</button>
+   <button class="btn primary wide" onclick="startNewAccount()">${L("दूसरा account बनाओ","Create another account","Dusra account banao")}</button>
    <button class="login-admin-link" onclick="showPage('admin')">Admin login</button>
   </div></div>`;
   return;
@@ -536,35 +551,23 @@ function admissionStart(){
  store.set("profile",profile);curPage="dashboard";render();refreshBackend();
 }
 
-function setLoginBoard(b){loginBoard=b;renderLogin()}
+function startNewAccount(){
+ profile=null;admission=null;admissionEdit=false;
+ store.set("profile",null);store.set("admission",null);
+ curPage="admission";render();
+}
 function renderLogin(){
  if(admission&&admission.status==="approved"){
   $("#page-login").innerHTML=`<div class="login-wrap"><div class="login-card">
   <img class="login-logo-wide" src="logo.png" alt="Mohit Teaching Institute — Learn, Practice, Excel">
   <h2>${esc(admission.name||"")}</h2>
   <p class="muted">${esc(classLabel(admission.cls||""))} · ${esc(admission.board||"")}${admission.school?" · "+esc(admission.school):""}</p>
-  <p>${L("क्लास और school admin के पास lock हैं। बदलाव के लिए सर से कहो।","Class and school are locked with the admin. Ask sir for any change.","Class aur school admin ke paas lock hain. Badlav ke liye sir se kaho.")}</p>
   <button class="btn primary wide" onclick="admissionStart()">${L("शुरू करो","Start","Shuru karo")}</button>
+  <button class="btn outline wide" style="margin-top:10px" onclick="startNewAccount()">${L("दूसरा account बनाओ","Create another account","Dusra account banao")}</button>
   <button class="login-admin-link" onclick="showPage('admin')">Admin login</button>
   </div></div>`;return;
  }
- $("#page-login").innerHTML=`<div class="login-wrap"><div class="login-card">
-  <img class="login-logo-wide" src="logo.png" alt="Mohit Teaching Institute — Learn, Practice, Excel">
-  <p>${L("अपना नाम, बोर्ड और क्लास चुनकर शुरू करो।","Choose your name, board and class to start.","Apna naam, board aur class chuno, phir shuru karo.")}</p>
-  <form class="form" id="loginForm">
-   <label>${L("बच्चे का नाम","Student name","Bachhe ka naam")}<input id="loginName" required maxlength="60" placeholder="${L("जैसे राहुल कुमार","For example Rahul Kumar","Jaise Rahul Kumar")}" value="${profile?esc(profile.name):""}"></label>
-   <label>Board</label>
-   <div class="chips">${BOARDS.map(b=>`<button type="button" class="${loginBoard===b?"on":""}" onclick="setLoginBoard('${b}')">${b}</button>`).join("")}</div>
-   <label>${L("क्लास","Class","Class")}<select id="loginClass">${CLASSES.map(c=>`<option ${profile&&profile.cls===c?"selected":""}>${c}</option>`).join("")}</select></label>
-   <small class="muted">${L("PG मतलब Play Group — छोटे बच्चों की क्लास, Nursery से पहले।","PG means Play Group — the class for small children, before Nursery.","PG matlab Play Group — chhote bachcho ki class, Nursery se pehle.")}</small>
-   <button class="btn primary wide" type="submit">${L("शुरू करो","Start","Shuru karo")}</button>
-  </form>
-  <button class="login-admin-link" onclick="showPage('admin')">Admin login</button>
- </div></div>`;
- $("#loginForm").addEventListener("submit",e=>{e.preventDefault();
-  const name=$("#loginName").value.trim();if(!name)return;
-  profile={name,board:loginBoard,cls:$("#loginClass").value};
-  store.set("profile",profile);curPage="dashboard";render();refreshBackend();});
+ curPage="admission";renderAdmission();
 }
 function studentLogout(){profile=null;store.set("profile",null);curPage=(admission&&admission.status==="approved")?"login":"admission";render()}
 
@@ -646,6 +649,34 @@ function officialSyllabusLink(){
  const url=`https://www.upmsp.edu.in/Downloads/Syllabus/Class${n===9?"09":"10"}/${file}`;
  return `<p style="margin:12px 0"><a class="btn primary" href="${url}" target="_blank" rel="noopener">${L("Official UPMSP Syllabus PDF खोलो","Open official UPMSP syllabus PDF","Official UPMSP Syllabus PDF kholo")} · ${esc(subName(notesSubject))} (${c.split("-")[0]})</a></p>`;
 }
+
+/* Full-full notes: chapter ke apne definitions/points/examples se gehre paragraph,
+   teeno bhasha alag. Book/site ki copy nahi, sirf questions (jawab nahi). */
+function deepNotesHTML(subject,ch,notes){
+ const defs=(notes.defs||[]).slice(0,8),points=(notes.points||[]).slice(0,10),ex=(notes.examples||[]).slice(0,4);
+ if(!defs.length&&!points.length)return"";
+ const title=chapterTitle(ch);
+ let paras=[];
+ if(lang==="en"){
+  paras.push(`This chapter, "${title}", must be understood step by step, not memorised blindly. First read every definition slowly and say its meaning in your own words. ${defs.map(d=>`"${d[0]}" means: ${d[1]}`).join(" ")} When these key words are clear, the whole chapter becomes easy, because every question in the exam is built on these same words.`);
+  paras.push(`Now connect the main ideas together. ${points.join(" ")} Read this chain once, then close the app and try to speak it aloud in order. If you can explain it to a friend without looking, you have truly learned the chapter; if you stop somewhere, that exact place is what you must revise again.`);
+  if(ex.length)paras.push(`Examples make the chapter real. ${ex.map(e=>`${e[0]}: ${e[1]}`).join(" ")} Do not only read these examples — copy the method in your notebook and change the numbers or the situation yourself. In ${subject}, marks come from correct method and clear presentation, so write each step neatly and underline the final answer.`);
+  paras.push(`For revision, divide the chapter into three parts: definitions, main points, and practice questions. Revise definitions daily for five minutes, write the main points from memory once a week, and attempt the questions given below without seeing any answer. Note your mistakes separately and read that mistake list before the test — this is how toppers convert one chapter into full marks.`);
+ }else if(lang==="hi"){
+  paras.push(`यह अध्याय, "${title}", रटने से नहीं, चरण-दर-चरण समझने से याद होता है। पहले हर परिभाषा धीरे-धीरे पढ़िए और उसका अर्थ अपने शब्दों में बोलिए। ${defs.map(d=>`"${d[0]}" का अर्थ है: ${d[1]}`).join(" ")} जब ये मुख्य शब्द स्पष्ट हो जाते हैं, तो पूरा अध्याय आसान हो जाता है, क्योंकि परीक्षा का हर प्रश्न इन्हीं शब्दों पर बना होता है।`);
+  paras.push(`अब मुख्य बातों को एक-दूसरे से जोड़कर समझिए। ${points.join(" ")} इस क्रम को एक बार पढ़िए, फिर app बंद करके बिना देखे बोलने का प्रयास कीजिए। यदि आप किसी मित्र को बिना देखे समझा सकते हैं, तो अध्याय सच में सीख लिया है; जहाँ रुकें, वही स्थान फिर से दोहराना है।`);
+  if(ex.length)paras.push(`उदाहरण अध्याय को वास्तविक बनाते हैं। ${ex.map(e=>`${e[0]}: ${e[1]}`).join(" ")} इन उदाहरणों को केवल पढ़िए मत — तरीका अपनी कॉपी में लिखिए और संख्या या स्थिति स्वयं बदलकर फिर हल कीजिए। ${subName(subject)} में अंक सही तरीके और साफ़ प्रस्तुति के मिलते हैं, इसलिए हर चरण साफ़ लिखिए और अंतिम उत्तर रेखांकित कीजिए।`);
+  paras.push(`दोहराने के लिए अध्याय को तीन भागों में बाँटिए: परिभाषाएँ, मुख्य बातें और अभ्यास प्रश्न। परिभाषाएँ रोज़ पाँच मिनट दोहराइए, मुख्य बातें सप्ताह में एक बार बिना देखे लिखिए, और नीचे दिए प्रश्न बिना उत्तर देखे हल कीजिए। अपनी गलतियाँ अलग लिखिए और टेस्ट से पहले वही सूची पढ़िए — इसी तरह एक अध्याय पूरे अंकों में बदलता है।`);
+ }else{
+  paras.push(`Ye chapter, "${title}", ratne se nahi, step-by-step samajhne se yaad hota hai. Pehle har definition dheere-dheere padho aur uska matlab apne shabdon mein bolo. ${defs.map(d=>`"${d[0]}" ka matlab hai: ${d[1]}`).join(" ")} Jab ye main shabd clear ho jate hain, poora chapter aasan ho jata hai, kyunki exam ka har sawal inhi shabdon par bana hota hai.`);
+  paras.push(`Ab main baaton ko ek-doosre se jodkar samjho. ${points.join(" ")} Is order ko ek baar padho, phir app band karke bina dekhe bolne ki koshish karo. Agar tum kisi dost ko bina dekhe samjha sakte ho, to chapter sach mein seekh liya hai; jahan ruko, wahi jagah phir se revise karni hai.`);
+  if(ex.length)paras.push(`Example chapter ko asli banate hain. ${ex.map(e=>`${e[0]}: ${e[1]}`).join(" ")} In examples ko sirf padho mat — tareeka apni copy mein likho aur number ya situation khud badalkar phir solve karo. ${subject} mein number sahi tareeke aur saaf presentation ke milte hain, isliye har step saaf likho aur final answer underline karo.`);
+  paras.push(`Revision ke liye chapter ko teen hisso mein baanto: definitions, main baatein aur practice sawal. Definitions roz paanch minute revise karo, main baatein hafte mein ek baar bina dekhe likho, aur neeche diye sawal bina jawab dekhe solve karo. Apni galtiyan alag likho aur test se pehle wahi list padho — isi tarah ek chapter poore number mein badalta hai.`);
+ }
+ const extraQ=defs.slice(0,6).map(d=>L(`"${d[0]}" की परिभाषा अपने शब्दों में लिखो और एक उदाहरण दो।`,`Write the definition of "${d[0]}" in your own words and give one example.`,`"${d[0]}" ki definition apne shabdon mein likho aur ek example do.`));
+ return`<h2>${L("पूरे नोट्स — विस्तार से समझो","Full notes — understand in detail","Poore notes — vistaar se samjho")}</h2>${paras.map(p=>`<p class="note-about">${esc(p)}</p>`).join("")}
+ ${extraQ.length?`<h2>${L("अभ्यास प्रश्न — सिर्फ़ प्रश्न","Practice questions — questions only","Practice sawal — sirf sawal")}</h2>${extraQ.map((q,i)=>`<div class="qa-card"><strong>${L(`प्रश्न ${i+1}`,`Question ${i+1}`,`Sawal ${i+1}`)}. ${esc(q)}</strong></div>`).join("")}`:""}`;
+}
 function openChapter(i){notesChapter={subject:notesSubject,index:i};showPage("reader")}
 function renderReader(){
  if(!profile||!notesChapter){curPage="notes";renderNotes();return}
@@ -659,7 +690,7 @@ function renderReader(){
  <article class="book-page" id="printArea">
   <p class="eyebrow">${chapterLabel(index+1)} · ${esc(subName(subject))} · ${esc(classLabel(profile.cls))} · ${esc(profile.board)}</p>
   <h1><span class="reader-chapter-label">${chapterLabel(index+1)}:</span> ${esc(chapterTitle(ch))}</h1>
-  ${chapterVisuals(subject,ch,index,notes)}
+  ${chapterVisuals(subject,ch,index,notes)}${deepNotesHTML(subject,ch,notes)}
   ${notes.paras&&notes.paras.length?`<h2>${L("पूरे नोट्स — अध्याय विस्तार से","Full notes — the chapter in detail","Poore notes — chapter vistaar se")}</h2>${notes.paras.map(p=>`<p class="note-about">${esc(p)}</p>`).join("")}`:(notes.about?`<h2>${L("अध्याय में क्या है","About this chapter","Chapter mein kya hai")}</h2><p class="note-about">${esc(notes.about)}</p>`:"")}
   ${notes.defs&&notes.defs.length?`<h2>${L("परिभाषा और मुख्य शब्द","Definitions and key words","Definition aur main shabd")}</h2>
   <dl class="def-list">${notes.defs.map(d=>`<div><dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd></div>`).join("")}</dl>`:""}
@@ -682,13 +713,13 @@ function renderReader(){
   <ul class="check-list">${notes.revision.map(p=>`<li><label><input type="checkbox"> ${esc(p)}</label></li>`).join("")}</ul>
   <p class="source-note">${L("ये नोट्स अपने शब्दों में पूरे नोट्स हैं, किताब की copy नहीं। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","These are full notes in our own words, not a copy of the book. When sir uploads a PDF, it will appear with the chapter.","Ye notes apne shabdon mein poore notes hain, book ki copy nahi. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>
  </article>
- <div class="btn-row sticky-actions">
-  ${pdf?`<a class="btn primary grow" href="${esc(pdf.file_url)}" target="_blank" rel="noopener" download>${L("सर का PDF download करो","Download sir's PDF","Sir ka PDF download karo")}</a>`:""}
-  <button class="btn ${pdf?"outline":"primary"} grow" onclick="downloadNotesPDF()">${L("नोट्स PDF download करो","Download notes PDF","Notes PDF download karo")}</button>
- </div>
  <div class="btn-row" style="margin-top:12px">
   ${index>0?`<button class="btn outline grow" onclick="openChapter(${index-1})">← ${L(`पिछला अध्याय ${index}`,`Previous Chapter ${index}`,`Pichla Chapter ${index}`)}</button>`:""}
   ${index<chapters.length-1?`<button class="btn outline grow" onclick="openChapter(${index+1})">${L(`अगला अध्याय ${index+2}`,`Next Chapter ${index+2}`,`Agla Chapter ${index+2}`)} →</button>`:""}
+ </div>
+ <div class="btn-row reader-download-bottom">
+  ${pdf?`<a class="btn primary grow" href="${esc(pdf.file_url)}" target="_blank" rel="noopener" download>${L("सर का PDF download करो","Download sir's PDF","Sir ka PDF download karo")}</a>`:""}
+  <button class="btn ${pdf?"outline":"primary"} grow" onclick="downloadNotesPDF()">${L("नोट्स PDF download करो","Download notes PDF","Notes PDF download karo")}</button>
  </div>`;
 }
 function downloadNotesPDF(){toast(L("PDF के लिए Save/Print चुनो","Choose Save/Print for the PDF","PDF ke liye Save/Print chuno"));setTimeout(()=>window.print(),350)}
@@ -787,11 +818,21 @@ function renderProfile(){
   ${locked?`<p class="source-note">🔒 ${L("क्लास, board और school admin के पास lock हैं — बच्चा नहीं बदल सकता। बदलाव सिर्फ़ सर admin panel से करेंगे।","Class, board and school are locked with the admin — the student cannot change them. Only sir can change them from the admin panel.","Class, board aur school admin ke paas lock hain — bachha nahi badal sakta. Badlav sirf sir admin panel se karenge.")}</p>`:""}
   <button class="btn primary wide" type="submit">${L("Save करो","Save","Save karo")}</button>
  </form></article>
+ <article class="card reveal settings-card">
+  <h2>${L("सेटिंग्स","Settings","Settings")}</h2>
+  <p class="settings-label">${L("भाषा","Language","Language")}</p>
+  <div class="settings-lang" role="group" aria-label="${L("भाषा चुनें","Choose language","Language chunein")}">
+   <button type="button" class="${lang==="hi"?"on":""}" aria-pressed="${lang==="hi"}" data-lang="hi" onclick="setLang('hi')">हिंदी</button>
+   <button type="button" class="${lang==="en"?"on":""}" aria-pressed="${lang==="en"}" data-lang="en" onclick="setLang('en')">English</button>
+   <button type="button" class="${lang==="hg"?"on":""}" aria-pressed="${lang==="hg"}" data-lang="hg" onclick="setLang('hg')">Hinglish</button>
+  </div>
+ </article>
  <div class="stack" style="margin-top:14px">
   <button class="btn outline wide" id="installBtn2" onclick="installApp()">${L("App install करो","Install the app","App install karo")}</button>
   <button class="btn outline wide" onclick="studentLogout()">${L("Logout","Logout","Logout")}</button>
   <button class="login-admin-link" onclick="showPage('admin')">Admin login</button>
- </div>`;
+ </div>
+ <p class="developer-credit">Developer AMAN</p>`;
  $("#profileForm").addEventListener("submit",e=>{e.preventDefault();
   if(locked){
    profile={...profile,name:$("#pfName").value.trim(),cls:admission.cls,board:admission.board,school:admission.school||""};
@@ -809,39 +850,41 @@ function adminGo(tab){adminTab=tab;renderAdmin();observeReveals()}
 function classOptions(sel){return CLASSES.map(c=>`<option ${sel===c?"selected":""}>${c}</option>`).join("")}
 function boardOptions(sel){return BOARDS.map(b=>`<option ${sel===b?"selected":""}>${b}</option>`).join("")}
 const ALL_SUBJECTS=["Hindi","English","Maths","Science","Social Science","Sanskrit","EVS","Computer","GK","Drawing","Rhymes"];
+function subjectOptions(){return ALL_SUBJECTS.map(x=>`<option value="${x}">${subName(x)}</option>`).join("")}
+function statusLabel(st){return st==="pending"?L("लंबित","Pending","Pending"):st==="approved"?L("स्वीकृत","Approved","Approved"):st==="rejected"?L("अस्वीकृत","Rejected","Rejected"):st==="available"?L("लाइव","Live","Live"):st==="upcoming"?L("आने वाला","Upcoming","Upcoming"):st==="draft"?L("ड्राफ्ट","Draft","Draft"):st}
 function renderAdmin(){
  const page=$("#page-admin");
  if(!adminAuthed()){
   const ready=window.MTI_BACKEND&&window.MTI_BACKEND.enabled;
   page.innerHTML=`<div class="admin-login-wrap"><div class="admin-login">
    <img class="admin-login-logo-wide" src="logo.png" alt="Mohit Teaching Institute">
-   <span class="badge green">Admin only</span><h1>Admin Login</h1>
-   <p>Sirf institute admin ka email panel kholega.</p>
+   <span class="badge green">${L("केवल एडमिन","Admin only","Admin only")}</span><h1>${L("एडमिन लॉगिन","Admin Login","Admin Login")}</h1>
+   <p>${L("केवल संस्थान के एडमिन का ईमेल पैनल खोलेगा।","Only the institute admin email will open the panel.","Sirf institute admin ka email panel kholega.")}</p>
    <form id="adminLoginForm">
-    <label>Admin Email<input type="email" id="adminEmail" required placeholder="admin@example.com" autocomplete="username"></label>
-    <label>Password<input type="password" id="adminPass" required placeholder="••••••••" autocomplete="current-password"></label>
+    <label>${L("एडमिन ईमेल","Admin Email","Admin Email")}<input type="email" id="adminEmail" required placeholder="admin@example.com" autocomplete="username"></label>
+    <label>${L("पासवर्ड","Password","Password")}<input type="password" id="adminPass" required placeholder="••••••••" autocomplete="current-password"></label>
     <p class="admin-error" id="adminErr"></p>
-    <button class="btn primary wide" type="submit" ${ready?"":"disabled"}>Panel open</button>
+    <button class="btn primary wide" type="submit" ${ready?"":"disabled"}>${L("पैनल खोलो","Open panel","Panel kholo")}</button>
    </form>
-   ${ready?"":`<small>Backend config nahi mila — supabase-config.js check karo.</small>`}
-   <button class="login-admin-link" onclick="showPage('${profile?"dashboard":"login"}')">← Student app</button>
+   ${ready?"":`<small>${L("बैकएंड कॉन्फ़िग नहीं मिला — supabase-config.js जाँचो।","Backend config not found — check supabase-config.js.","Backend config nahi mila — supabase-config.js check karo.")}</small>`}
+   <button class="login-admin-link" onclick="showPage('${profile?"dashboard":"login"}')">← ${L("छात्र ऐप","Student app","Student app")}</button>
   </div></div>`;
   const f=$("#adminLoginForm");
   if(f)f.addEventListener("submit",async e=>{e.preventDefault();
-   const err=$("#adminErr");err.textContent="Login ho raha hai…";
+   const err=$("#adminErr");err.textContent=L("लॉगिन हो रहा है…","Logging in…","Login ho raha hai…");
    try{
     const {profile:p}=await window.MTI_BACKEND.signIn($("#adminEmail").value.trim(),$("#adminPass").value);
-    if(!p||p.role!=="admin"){await window.MTI_BACKEND.signOut();err.textContent="This email is not the admin. Only the institute admin can log in.";return}
+    if(!p||p.role!=="admin"){await window.MTI_BACKEND.signOut();err.textContent=L("यह ईमेल एडमिन का नहीं है। केवल संस्थान एडमिन लॉगिन कर सकता है।","This email is not the admin. Only the institute admin can log in.","Ye email admin ka nahi hai. Sirf institute admin login kar sakta hai.");return}
     sessionStorage.setItem("mti-admin","1");adminTab="overview";renderAdmin();refreshBackend();loadAdmissions();
-   }catch(ex){err.textContent=ex.message||"Login nahi hua. Email/password check karo."}});
+   }catch(ex){err.textContent=ex.message||L("लॉगिन नहीं हुआ। ईमेल/पासवर्ड जाँचो।","Login failed. Check the email/password.","Login nahi hua. Email/password check karo.")}});
   return;
  }
- const tabs=[["overview","Dashboard"],["admissions","Admission"+(admissionRequests.filter(r=>r.status==="pending").length?" ("+admissionRequests.filter(r=>r.status==="pending").length+")":"")],["announce","Suchna / Chutti"],["notes","Notes PDF"],["tests","Test banao"]];
+ const tabs=[["overview",L("डैशबोर्ड","Dashboard","Dashboard")],["admissions",L("एडमिशन","Admission","Admission")+(admissionRequests.filter(r=>r.status==="pending").length?" ("+admissionRequests.filter(r=>r.status==="pending").length+")":"")],["announce",L("सूचना / छुट्टी","Updates / Holidays","Suchna / Chutti")],["notes",L("नोट्स PDF","Notes PDF","Notes PDF")],["tests",L("टेस्ट बनाओ","Create Test","Test banao")]];
  page.innerHTML=`<div class="admin-shell">
-  <aside class="admin-side"><div class="admin-id"><img src="logo-mark.png" alt="" width="44" height="44"><div><strong>Mohit Sir</strong><small>Admin Panel</small></div><span class="admin-live">LIVE</span></div>
+  <aside class="admin-side"><div class="admin-id"><img src="logo-mark.png" alt="" width="44" height="44"><div><strong>${L("मोहित सर","Mohit Sir","Mohit Sir")}</strong><small>${L("एडमिन पैनल","Admin Panel","Admin Panel")}</small></div><span class="admin-live">LIVE</span></div>
   <nav class="admin-nav">${tabs.map(([id,label])=>`<button class="${adminTab===id?"on":""}" onclick="adminGo('${id}')">${label}</button>`).join("")}</nav>
-  <div class="admin-side-foot"><button onclick="showPage('${profile?"dashboard":"login"}')">Student app dekho</button>
-  <button onclick="adminLogout()">Logout</button></div></aside>
+  <div class="admin-side-foot"><button onclick="showPage('${profile?"dashboard":"login"}')">${L("छात्र ऐप देखो","View student app","Student app dekho")}</button>
+  <button onclick="adminLogout()">${L("लॉगआउट","Logout","Logout")}</button></div></aside>
   <div class="admin-main">${({overview:adminOverview,admissions:adminAdmissionsView,announce:adminAnnounce,notes:adminNotes,tests:adminTestsView}[adminTab]||adminOverview)()}</div>
  </div>`;
  bindAdminForms();
@@ -858,33 +901,33 @@ function adminAdmissionsView(){
  const pend=admissionRequests.filter(r=>r.status==="pending");
  const done=admissionRequests.filter(r=>r.status!=="pending");
  const card=r=>`<article class="admin-card">
-  <span class="badge ${r.status==="pending"?"amber":r.status==="approved"?"green":"coral"}">${r.status==="pending"?"Pending":r.status==="approved"?"Approved":"Rejected"}</span>
+  <span class="badge ${r.status==="pending"?"amber":r.status==="approved"?"green":"coral"}">${statusLabel(r.status)}</span>
   <h3>${esc(r.student_name)}</h3>
   <p class="muted">${esc(classLabel(r.class_name))} · ${esc(r.board)} · ${fmtDate(r.created_at)}</p>
-  ${r.guardian_name?`<p>Abhibhavak: ${esc(r.guardian_name)}</p>`:""}
-  ${r.mobile?`<p>Mobile: <a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a></p>`:""}
-  ${r.school_name?`<p>School: ${esc(r.school_name)}</p>`:""}
-  ${r.address?`<p>Pata: ${esc(r.address)}</p>`:""}
+  ${r.guardian_name?`<p>${L("अभिभावक","Guardian","Abhibhavak")}: ${esc(r.guardian_name)}</p>`:""}
+  ${r.mobile?`<p>${L("मोबाइल","Mobile","Mobile")}: <a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a></p>`:""}
+  ${r.school_name?`<p>${L("स्कूल","School","School")}: ${esc(r.school_name)}</p>`:""}
+  ${r.address?`<p>${L("पता","Address","Pata")}: ${esc(r.address)}</p>`:""}
   <div class="form" style="margin-top:10px">
    <div class="grid2">
-    <label>Class<select id="admCls-${r.id}">${classOptions(r.class_name)}</select></label>
+    <label>${L("क्लास","Class","Class")}<select id="admCls-${r.id}">${classOptions(r.class_name)}</select></label>
     <label>Board<select id="admBrd-${r.id}">${boardOptions(r.board)}</select></label>
    </div>
-   <label>School<input id="admSch-${r.id}" maxlength="120" value="${esc(r.school_name||"")}"></label>
-   <button class="btn outline wide" onclick="saveAdmissionEdit('${r.id}')">Class / School badlo (admin)</button>
+   <label>${L("स्कूल","School","School")}<input id="admSch-${r.id}" maxlength="120" value="${esc(r.school_name||"")}"></label>
+   <button class="btn outline wide" onclick="saveAdmissionEdit('${r.id}')">${L("क्लास / स्कूल बदलो (एडमिन)","Change class / school (admin)","Class / School badlo (admin)")}</button>
   </div>
   ${r.status==="pending"?`<div class="btn-row" style="margin-top:10px">
-   <button class="btn primary grow" onclick="decideAdmission('${r.id}','approved')">Approve karo</button>
-   <button class="btn outline grow" onclick="decideAdmission('${r.id}','rejected')">Reject karo</button></div>`:""}
+   <button class="btn primary grow" onclick="decideAdmission('${r.id}','approved')">${L("स्वीकार करो","Approve","Approve karo")}</button>
+   <button class="btn outline grow" onclick="decideAdmission('${r.id}','rejected')">${L("अस्वीकार करो","Reject","Reject karo")}</button></div>`:""}
  </article>`;
- return adminHead("Admission requests","Bachha form bharta hai, tum approve karoge tab uska app khulega.")+`
- <div class="kpi-row"><div class="kpi"><strong>${pend.length}</strong><small>Pending</small></div>
- <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="approved").length}</strong><small>Approved</small></div>
- <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="rejected").length}</strong><small>Rejected</small></div></div>
- <button class="btn outline wide" onclick="loadAdmissions()" style="margin-bottom:14px">List refresh karo</button>
+ return adminHead(L("एडमिशन अनुरोध","Admission requests","Admission requests"),L("बच्चा form भरता है, तुम स्वीकार करोगे तब उसका ऐप खुलेगा।","The student fills the form; the app opens after you approve it.","Bachha form bharta hai, tum approve karoge tab uska app khulega."))+`
+ <div class="kpi-row"><div class="kpi"><strong>${pend.length}</strong><small>${statusLabel("pending")}</small></div>
+ <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="approved").length}</strong><small>${statusLabel("approved")}</small></div>
+ <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="rejected").length}</strong><small>${statusLabel("rejected")}</small></div></div>
+ <button class="btn outline wide" onclick="loadAdmissions()" style="margin-bottom:14px">${L("सूची ताज़ा करो","Refresh list","List refresh karo")}</button>
  ${pend.length?`<div class="stack">${pend.map(card).join("")}</div>`
-  :`<div class="empty"><strong>Koi pending request nahi hai</strong><p>Naya bachha form bharega to yahan dikhega.</p></div>`}
- ${done.length?`<div class="section-head"><h2>Pehle ke faisle</h2></div><div class="stack">${done.map(card).join("")}</div>`:""}`;
+  :`<div class="empty"><strong>${L("कोई लंबित अनुरोध नहीं है","No pending requests","Koi pending request nahi hai")}</strong><p>${L("नया बच्चा form भरेगा तो यहाँ दिखेगा।","A new student request will appear here.","Naya bachha form bharega to yahan dikhega.")}</p></div>`}
+ ${done.length?`<div class="section-head"><h2>${L("पहले के फ़ैसले","Previous decisions","Pehle ke faisle")}</h2></div><div class="stack">${done.map(card).join("")}</div>`:""}`;
 }
 async function saveAdmissionEdit(id){
  try{
@@ -892,98 +935,98 @@ async function saveAdmissionEdit(id){
    class_name:document.getElementById("admCls-"+id).value,
    board:document.getElementById("admBrd-"+id).value,
    school_name:document.getElementById("admSch-"+id).value.trim()||null});
-  toast("Class/School badal gaya — bachhe ke app mein sync ho jayega");
+  toast(L("क्लास/स्कूल बदल गया — बच्चे के ऐप में सिंक हो जाएगा","Class/school changed — it will sync in the student app","Class/School badal gaya — bachhe ke app mein sync ho jayega"));
   await loadAdmissions();
- }catch(e){toast("Badlav save nahi hua: "+(e.message||"error"))}
+ }catch(e){toast(L("बदलाव सेव नहीं हुआ: ","Change was not saved: ","Badlav save nahi hua: ")+(e.message||"error"))}
 }
 async function decideAdmission(id,status){
- if(status==="rejected"&&!confirm("Is bachhe ki admission request reject kar dein?"))return;
+ if(status==="rejected"&&!confirm(L("क्या इस बच्चे का एडमिशन अनुरोध अस्वीकार कर दें?","Reject this student admission request?","Is bachhe ki admission request reject kar dein?")))return;
  try{
   await window.MTI_BACKEND.adminDecideAdmission(id,status);
-  toast(status==="approved"?"Approve ho gaya — bachhe ka app khul jayega":"Reject ho gaya");
+  toast(status==="approved"?L("स्वीकार हो गया — बच्चे का ऐप खुल जाएगा","Approved — the student app will open","Approve ho gaya — bachhe ka app khul jayega"):L("अस्वीकार हो गया","Rejected","Reject ho gaya"));
   await loadAdmissions();
- }catch(e){toast("Faisla save nahi hua: "+(e.message||"error"))}
+ }catch(e){toast(L("फ़ैसला सेव नहीं हुआ: ","Decision was not saved: ","Faisla save nahi hua: ")+(e.message||"error"))}
 }
 
 function adminOverview(){
- return adminHead("Admin Dashboard","Suchna, notes PDF aur test — sab yahin se student tak jayega.")+`
+ return adminHead(L("एडमिन डैशबोर्ड","Admin Dashboard","Admin Dashboard"),L("सूचना, नोट्स PDF और टेस्ट — सब यहीं से छात्र तक जाएगा।","Updates, notes PDFs and tests — everything reaches students from here.","Suchna, notes PDF aur test — sab yahin se student tak jayega."))+`
  <div class="kpi-row">
-  <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="pending").length}</strong><small>Admission pending</small></div>
-  <div class="kpi"><strong>${announcements.length}</strong><small>Suchna</small></div>
-  <div class="kpi"><strong>${notesFiles.length}</strong><small>Notes PDF</small></div>
-  <div class="kpi"><strong>${adminTests.length}</strong><small>Test</small></div>
-  <div class="kpi"><strong>${adminTests.filter(t=>t.status==="available").length}</strong><small>Live test</small></div>
+  <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="pending").length}</strong><small>${L("एडमिशन लंबित","Pending admissions","Admission pending")}</small></div>
+  <div class="kpi"><strong>${announcements.length}</strong><small>${L("सूचना","Updates","Suchna")}</small></div>
+  <div class="kpi"><strong>${notesFiles.length}</strong><small>${L("नोट्स PDF","Notes PDF","Notes PDF")}</small></div>
+  <div class="kpi"><strong>${adminTests.length}</strong><small>${L("टेस्ट","Tests","Test")}</small></div>
+  <div class="kpi"><strong>${adminTests.filter(t=>t.status==="available").length}</strong><small>${L("लाइव टेस्ट","Live tests","Live test")}</small></div>
  </div>
  <div class="grid2">
-  <article class="admin-card"><h3>Admission requests</h3><p class="muted">Naye bachhe approve/reject karo.</p><button class="btn primary" onclick="adminGo('admissions')">Admission dekho</button></article>
-  <article class="admin-card"><h3>Chutti / suchna bhejo</h3><p class="muted">Student ke dashboard par dikhegi.</p><button class="btn primary" onclick="adminGo('announce')">Suchna likho</button></article>
-  <article class="admin-card"><h3>Notes PDF upload</h3><p class="muted">Class, board, subject, chapter chunke PDF dalo.</p><button class="btn primary" onclick="adminGo('notes')">PDF upload karo</button></article>
-  <article class="admin-card"><h3>Apna test lagao</h3><p class="muted">Sawal tum banaoge, wahi student ko dikhenge.</p><button class="btn primary" onclick="adminGo('tests')">Test banao</button></article>
+  <article class="admin-card"><h3>${L("एडमिशन अनुरोध","Admission requests","Admission requests")}</h3><p class="muted">${L("नए बच्चों को स्वीकार/अस्वीकार करो।","Approve or reject new students.","Naye bachhe approve/reject karo.")}</p><button class="btn primary" onclick="adminGo('admissions')">${L("एडमिशन देखो","View admissions","Admission dekho")}</button></article>
+  <article class="admin-card"><h3>${L("छुट्टी / सूचना भेजो","Send holiday / update","Chutti / suchna bhejo")}</h3><p class="muted">${L("छात्र के डैशबोर्ड पर दिखेगी।","It will appear on the student dashboard.","Student ke dashboard par dikhegi.")}</p><button class="btn primary" onclick="adminGo('announce')">${L("सूचना लिखो","Write update","Suchna likho")}</button></article>
+  <article class="admin-card"><h3>${L("नोट्स PDF अपलोड","Upload notes PDF","Notes PDF upload")}</h3><p class="muted">${L("क्लास, बोर्ड, विषय, अध्याय चुनकर PDF डालो।","Choose class, board, subject and chapter, then add the PDF.","Class, board, subject, chapter chunke PDF dalo.")}</p><button class="btn primary" onclick="adminGo('notes')">${L("PDF अपलोड करो","Upload PDF","PDF upload karo")}</button></article>
+  <article class="admin-card"><h3>${L("अपना टेस्ट लगाओ","Set your test","Apna test lagao")}</h3><p class="muted">${L("सवाल तुम बनाओगे, वही छात्र को दिखेंगे।","You create the questions students will see.","Sawal tum banaoge, wahi student ko dikhenge.")}</p><button class="btn primary" onclick="adminGo('tests')">${L("टेस्ट बनाओ","Create test","Test banao")}</button></article>
  </div>`;
 }
 function adminAnnounce(){
- return adminHead("Suchna / Chutti","Chutti, timing change ya koi bhi update student ko bhejo.")+`
+ return adminHead(L("सूचना / छुट्टी","Updates / Holidays","Suchna / Chutti"),L("छुट्टी, समय बदलाव या कोई भी अपडेट छात्र को भेजो।","Send holidays, timing changes or any update to students.","Chutti, timing change ya koi bhi update student ko bhejo."))+`
  <article class="admin-card"><form class="form" id="annForm">
-  <label>Suchna ki type<select id="annCat"><option value="chutti">Chutti</option><option value="update">Aam suchna</option><option value="test">Test suchna</option></select></label>
-  <label>Title<input id="annTitle" required maxlength="120" placeholder="Jaise: Kal chutti rahegi"></label>
-  <label>Poori baat<textarea id="annBody" required rows="3" placeholder="Jaise: Kal barish ki wajah se tuition band rahega."></textarea></label>
-  <div class="grid2"><label>Class<select id="annClass"><option value="">Sab class</option>${classOptions()}</select></label>
-  <label>Board<select id="annBoard"><option value="">Dono board</option>${boardOptions()}</select></label></div>
-  <label>Date<input type="date" id="annDate"></label>
-  <button class="btn primary wide" type="submit">Suchna bhejo</button>
+  <label>${L("सूचना का प्रकार","Update type","Suchna ki type")}<select id="annCat"><option value="chutti">${L("छुट्टी","Holiday","Chutti")}</option><option value="update">${L("आम सूचना","General update","Aam suchna")}</option><option value="test">${L("टेस्ट सूचना","Test update","Test suchna")}</option></select></label>
+  <label>${L("शीर्षक","Title","Title")}<input id="annTitle" required maxlength="120" placeholder="${L("जैसे: कल छुट्टी रहेगी","For example: Holiday tomorrow","Jaise: Kal chutti rahegi")}"></label>
+  <label>${L("पूरी बात","Full message","Poori baat")}<textarea id="annBody" required rows="3" placeholder="${L("जैसे: कल बारिश की वजह से ट्यूशन बंद रहेगा।","For example: Tuition will be closed tomorrow due to rain.","Jaise: Kal barish ki wajah se tuition band rahega.")}"></textarea></label>
+  <div class="grid2"><label>${L("क्लास","Class","Class")}<select id="annClass"><option value="">${L("सब क्लास","All classes","Sab class")}</option>${classOptions()}</select></label>
+  <label>Board<select id="annBoard"><option value="">${L("दोनों बोर्ड","Both boards","Dono board")}</option>${boardOptions()}</select></label></div>
+  <label>${L("तारीख़","Date","Date")}<input type="date" id="annDate"></label>
+  <button class="btn primary wide" type="submit">${L("सूचना भेजो","Send update","Suchna bhejo")}</button>
  </form></article>
  <div class="stack" style="margin-top:14px">${announcements.length?announcements.map(a=>`
-  <article class="admin-card"><span class="badge ${a.category==="chutti"?"coral":"green"}">${esc(a.category||"update")}</span>
-  <h3>${esc(a.title)}</h3><p>${esc(a.body)}</p><small class="muted">${esc(a.class_name||"Sab class")} · ${esc(a.board||"Dono board")} · ${fmtDate(a.event_date||a.created_at)}</small>
-  <div class="btn-row" style="margin-top:10px"><button class="btn outline" onclick="deleteAnnouncement('${a.id}')">Delete</button></div></article>`).join("")
- :`<div class="empty"><strong>Abhi koi suchna nahi bheji</strong></div>`}</div>`;
+  <article class="admin-card"><span class="badge ${a.category==="chutti"?"coral":"green"}">${a.category==="chutti"?L("छुट्टी","Holiday","Chutti"):a.category==="test"?L("टेस्ट सूचना","Test update","Test suchna"):L("सूचना","Update","Suchna")}</span>
+  <h3>${esc(a.title)}</h3><p>${esc(a.body)}</p><small class="muted">${esc(a.class_name||L("सब क्लास","All classes","Sab class"))} · ${esc(a.board||L("दोनों बोर्ड","Both boards","Dono board"))} · ${fmtDate(a.event_date||a.created_at)}</small>
+  <div class="btn-row" style="margin-top:10px"><button class="btn outline" onclick="deleteAnnouncement('${a.id}')">${L("हटाओ","Delete","Delete")}</button></div></article>`).join("")
+ :`<div class="empty"><strong>${L("अभी कोई सूचना नहीं भेजी","No updates sent yet","Abhi koi suchna nahi bheji")}</strong></div>`}</div>`;
 }
 function adminNotes(){
- return adminHead("Notes PDF upload","PDF class/board/subject/chapter ke saath student ko milega, download bhi hoga.")+`
+ return adminHead(L("नोट्स PDF अपलोड","Upload notes PDF","Notes PDF upload"),L("PDF क्लास/बोर्ड/विषय/अध्याय के साथ छात्र को मिलेगा, डाउनलोड भी होगा।","Students will get the PDF by class/board/subject/chapter and can download it.","PDF class/board/subject/chapter ke saath student ko milega, download bhi hoga."))+`
  <article class="admin-card"><form class="form" id="noteForm">
-  <label>Notes ka title<input id="noteTitle" required maxlength="140" placeholder="Jaise: Real Numbers notes"></label>
-  <div class="grid2"><label>Class<select id="noteClass">${classOptions("Class 10")}</select></label>
+  <label>${L("नोट्स का शीर्षक","Notes title","Notes ka title")}<input id="noteTitle" required maxlength="140" placeholder="${L("जैसे: Real Numbers नोट्स","For example: Real Numbers notes","Jaise: Real Numbers notes")}"></label>
+  <div class="grid2"><label>${L("क्लास","Class","Class")}<select id="noteClass">${classOptions("Class 10")}</select></label>
   <label>Board<select id="noteBoard">${boardOptions()}</select></label></div>
-  <div class="grid2"><label>Subject<select id="noteSubject">${ALL_SUBJECTS.map(s=>`<option>${s}</option>`).join("")}</select></label>
-  <label>Chapter ka naam<input id="noteChapter" required maxlength="160" placeholder="Book wala chapter naam"></label></div>
-  <label>PDF file<input type="file" id="noteFile" accept="application/pdf" required></label>
+  <div class="grid2"><label>${L("विषय","Subject","Subject")}<select id="noteSubject">${subjectOptions()}</select></label>
+  <label>${L("अध्याय का नाम","Chapter name","Chapter ka naam")}<input id="noteChapter" required maxlength="160" placeholder="${L("किताब वाला अध्याय नाम","Chapter name from the book","Book wala chapter naam")}"></label></div>
+  <label>${L("PDF फ़ाइल","PDF file","PDF file")}<input type="file" id="noteFile" accept="application/pdf" required></label>
   <p class="muted" id="noteStatus"></p>
-  <button class="btn primary wide" type="submit">PDF upload karo</button>
+  <button class="btn primary wide" type="submit">${L("PDF अपलोड करो","Upload PDF","PDF upload karo")}</button>
  </form></article>
  <div class="stack" style="margin-top:14px">${notesFiles.length?notesFiles.map(n=>`
   <article class="admin-card"><h3>${esc(n.title)}</h3>
-  <p class="muted">${esc(n.class_name)} · ${esc(n.board)} · ${esc(n.subject)} · ${esc(n.chapter)}</p>
-  <div class="btn-row"><a class="btn outline" href="${esc(n.file_url)}" target="_blank" rel="noopener">PDF kholo</a>
-  <button class="btn outline" onclick="deleteNote('${n.id}')">Delete</button></div></article>`).join("")
- :`<div class="empty"><strong>Abhi koi PDF upload nahi hai</strong><p>Upar se pehla notes PDF dalo.</p></div>`}</div>`;
+  <p class="muted">${esc(n.class_name)} · ${esc(n.board)} · ${esc(subName(n.subject))} · ${esc(n.chapter)}</p>
+  <div class="btn-row"><a class="btn outline" href="${esc(n.file_url)}" target="_blank" rel="noopener">${L("PDF खोलो","Open PDF","PDF kholo")}</a>
+  <button class="btn outline" onclick="deleteNote('${n.id}')">${L("हटाओ","Delete","Delete")}</button></div></article>`).join("")
+ :`<div class="empty"><strong>${L("अभी कोई PDF अपलोड नहीं है","No PDFs uploaded yet","Abhi koi PDF upload nahi hai")}</strong><p>${L("ऊपर से पहला नोट्स PDF डालो।","Add the first notes PDF above.","Upar se pehla notes PDF dalo.")}</p></div>`}</div>`;
 }
 function questionBlock(i){
- return`<fieldset class="qblock"><legend>Sawal ${i+1}</legend>
- <label>Sawal<textarea class="q-text-in" rows="2" required placeholder="Sawal likho"></textarea></label>
- <div class="grid2">${[0,1,2,3].map(o=>`<label>Option ${"ABCD"[o]}<input class="q-opt" required placeholder="Option ${"ABCD"[o]}"></label>`).join("")}</div>
- <label>Sahi jawab<select class="q-ans">${[0,1,2,3].map(o=>`<option value="${o}">${"ABCD"[o]}</option>`).join("")}</select></label>
+ return`<fieldset class="qblock"><legend>${L("सवाल","Question","Sawal")} ${i+1}</legend>
+ <label>${L("सवाल","Question","Sawal")}<textarea class="q-text-in" rows="2" required placeholder="${L("सवाल लिखो","Write the question","Sawal likho")}"></textarea></label>
+ <div class="grid2">${[0,1,2,3].map(o=>`<label>${L("विकल्प","Option","Option")} ${"ABCD"[o]}<input class="q-opt" required placeholder="${L("विकल्प","Option","Option")} ${"ABCD"[o]}"></label>`).join("")}</div>
+ <label>${L("सही जवाब","Correct answer","Sahi jawab")}<select class="q-ans">${[0,1,2,3].map(o=>`<option value="${o}">${"ABCD"[o]}</option>`).join("")}</select></label>
  </fieldset>`;
 }
 function adminTestsView(){
- return adminHead("Test banao","Sawal tum likhoge — app apne se koi test nahi lagayega.")+`
+ return adminHead(L("टेस्ट बनाओ","Create Test","Test banao"),L("सवाल तुम लिखोगे — ऐप अपने से कोई टेस्ट नहीं लगाएगा।","You write the questions — the app will not set any test by itself.","Sawal tum likhoge — app apne se koi test nahi lagayega."))+`
  <article class="admin-card"><form class="form" id="testForm">
-  <label>Test ka naam<input id="testTitle" required maxlength="140" placeholder="Jaise: Maths Weekly Test"></label>
-  <div class="grid2"><label>Class<select id="testClass">${classOptions("Class 10")}</select></label>
+  <label>${L("टेस्ट का नाम","Test name","Test ka naam")}<input id="testTitle" required maxlength="140" placeholder="${L("जैसे: Maths Weekly Test","For example: Maths Weekly Test","Jaise: Maths Weekly Test")}"></label>
+  <div class="grid2"><label>${L("क्लास","Class","Class")}<select id="testClass">${classOptions("Class 10")}</select></label>
   <label>Board<select id="testBoard">${boardOptions()}</select></label></div>
-  <div class="grid2"><label>Subject<select id="testSubject">${ALL_SUBJECTS.map(s=>`<option>${s}</option>`).join("")}</select></label>
-  <label>Time (minute)<input id="testDuration" type="number" min="1" max="300" value="30" required></label></div>
-  <label>Syllabus / chapter<input id="testSyllabus" maxlength="200" placeholder="Jaise: Chapter 1-2"></label>
-  <div class="grid2"><label>Date<input id="testDate" type="date"></label>
-  <label>Status<select id="testStatus"><option value="available">Abhi live karo</option><option value="upcoming">Aane wala (upcoming)</option><option value="draft">Draft (student ko nahi dikhega)</option></select></label></div>
+  <div class="grid2"><label>${L("विषय","Subject","Subject")}<select id="testSubject">${subjectOptions()}</select></label>
+  <label>${L("समय (मिनट)","Time (minutes)","Time (minute)")}<input id="testDuration" type="number" min="1" max="300" value="30" required></label></div>
+  <label>${L("सिलेबस / अध्याय","Syllabus / chapter","Syllabus / chapter")}<input id="testSyllabus" maxlength="200" placeholder="${L("जैसे: अध्याय 1-2","For example: Chapter 1-2","Jaise: Chapter 1-2")}"></label>
+  <div class="grid2"><label>${L("तारीख़","Date","Date")}<input id="testDate" type="date"></label>
+  <label>${L("स्थिति","Status","Status")}<select id="testStatus"><option value="available">${L("अभी लाइव करो","Make live now","Abhi live karo")}</option><option value="upcoming">${L("आने वाला","Upcoming","Aane wala (upcoming)")}</option><option value="draft">${L("ड्राफ्ट (छात्र को नहीं दिखेगा)","Draft (hidden from students)","Draft (student ko nahi dikhega)")}</option></select></label></div>
   <div id="qBlocks">${Array.from({length:adminQCount},(_,i)=>questionBlock(i)).join("")}</div>
-  <button class="btn outline wide" type="button" onclick="addQuestionBlock()">+ Ek sawal aur jodo</button>
-  <button class="btn primary wide" type="submit">Test lagao</button>
+  <button class="btn outline wide" type="button" onclick="addQuestionBlock()">+ ${L("एक सवाल और जोड़ो","Add another question","Ek sawal aur jodo")}</button>
+  <button class="btn primary wide" type="submit">${L("टेस्ट लगाओ","Set test","Test lagao")}</button>
  </form></article>
  <div class="stack" style="margin-top:14px">${adminTests.length?adminTests.map(t=>`
-  <article class="admin-card"><span class="badge ${t.status==="available"?"green":"amber"}">${esc(t.status)}</span>
-  <h3>${esc(t.title)}</h3><p class="muted">${esc(t.class_name)} · ${esc(t.board)} · ${esc(t.subject)} · ${Array.isArray(t.questions)?t.questions.length:0} sawal · ${fmtDate(t.scheduled_at)}</p>
-  <button class="btn outline" onclick="deleteAdminTest('${t.id}')">Delete</button></article>`).join("")
- :`<div class="empty"><strong>Abhi koi test nahi lagaya</strong></div>`}</div>`;
+  <article class="admin-card"><span class="badge ${t.status==="available"?"green":"amber"}">${statusLabel(t.status)}</span>
+  <h3>${esc(t.title)}</h3><p class="muted">${esc(t.class_name)} · ${esc(t.board)} · ${esc(subName(t.subject))} · ${Array.isArray(t.questions)?t.questions.length:0} ${L("सवाल","questions","sawal")} · ${fmtDate(t.scheduled_at)}</p>
+  <button class="btn outline" onclick="deleteAdminTest('${t.id}')">${L("हटाओ","Delete","Delete")}</button></article>`).join("")
+ :`<div class="empty"><strong>${L("अभी कोई टेस्ट नहीं लगाया","No tests set yet","Abhi koi test nahi lagaya")}</strong></div>`}</div>`;
 }
 function addQuestionBlock(){
  const blocks=$$("#qBlocks .qblock").map(b=>({q:b.querySelector(".q-text-in").value,
@@ -1002,19 +1045,19 @@ function bindAdminForms(){
    category:$("#annCat").value,title:$("#annTitle").value.trim(),body:$("#annBody").value.trim(),
    class_name:$("#annClass").value||null,board:$("#annBoard").value||null,
    event_date:$("#annDate").value||null,published:true});
-   toast("Suchna bhej di");await refreshBackend();renderAdmin();
-  }catch(ex){toast("Suchna nahi gayi: "+(ex.message||"error"))}});
+   toast(L("सूचना भेज दी","Update sent","Suchna bhej di"));await refreshBackend();renderAdmin();
+  }catch(ex){toast(L("सूचना नहीं गई: ","Update was not sent: ","Suchna nahi gayi: ")+(ex.message||"error"))}});
  const note=$("#noteForm");
  if(note)note.addEventListener("submit",async e=>{e.preventDefault();
   const file=$("#noteFile").files[0];const st=$("#noteStatus");if(!file)return;
-  if(file.type!=="application/pdf"){st.textContent="Sirf PDF file chalegi.";return}
-  if(file.size>20*1024*1024){st.textContent="PDF 20 MB se bada hai, chhota karo.";return}
-  st.textContent="Upload ho raha hai…";
+  if(file.type!=="application/pdf"){st.textContent=L("केवल PDF फ़ाइल चलेगी।","Only a PDF file will work.","Sirf PDF file chalegi.");return}
+  if(file.size>20*1024*1024){st.textContent=L("PDF 20 MB से बड़ा है, छोटा करो।","The PDF is larger than 20 MB; make it smaller.","PDF 20 MB se bada hai, chhota karo.");return}
+  st.textContent=L("अपलोड हो रहा है…","Uploading…","Upload ho raha hai…");
   try{await window.MTI_BACKEND.adminUploadNote(file,{
    title:$("#noteTitle").value.trim(),class_name:$("#noteClass").value,board:$("#noteBoard").value,
    subject:$("#noteSubject").value,chapter:$("#noteChapter").value.trim()});
-   toast("Notes PDF upload ho gaya");await refreshBackend();renderAdmin();
-  }catch(ex){st.textContent="Upload nahi hua: "+(ex.message||"error")+" — SQL wala step check karo."}});
+   toast(L("नोट्स PDF अपलोड हो गया","Notes PDF uploaded","Notes PDF upload ho gaya"));await refreshBackend();renderAdmin();
+  }catch(ex){st.textContent=L("अपलोड नहीं हुआ: ","Upload failed: ","Upload nahi hua: ")+(ex.message||"error")+L(" — SQL वाला चरण जाँचो।"," — check the SQL step."," — SQL wala step check karo.")}});
  const test=$("#testForm");
  if(test)test.addEventListener("submit",async e=>{e.preventDefault();
   const questions=$$("#qBlocks .qblock").map(b=>({
@@ -1027,38 +1070,52 @@ function bindAdminForms(){
    duration_minutes:Number($("#testDuration").value)||30,total_marks:questions.length,
    scheduled_at:$("#testDate").value?new Date($("#testDate").value+"T09:00:00").toISOString():null,
    status:$("#testStatus").value,questions});
-   adminQCount=1;toast("Test lag gaya");await refreshBackend();renderAdmin();
-  }catch(ex){toast("Test nahi laga: "+(ex.message||"error"))}});
+   adminQCount=1;toast(L("टेस्ट लग गया","Test set","Test lag gaya"));await refreshBackend();renderAdmin();
+  }catch(ex){toast(L("टेस्ट नहीं लगा: ","Test was not set: ","Test nahi laga: ")+(ex.message||"error"))}});
 }
-async function deleteAnnouncement(id){if(!confirm("Ye suchna delete kar dein?"))return;
- try{await window.MTI_BACKEND.adminDeleteAnnouncement(id);await refreshBackend();renderAdmin()}catch(e){toast("Delete nahi hua")}}
-async function deleteNote(id){if(!confirm("Ye notes PDF delete kar dein?"))return;
- try{await window.MTI_BACKEND.adminDeleteNote(id);await refreshBackend();renderAdmin()}catch(e){toast("Delete nahi hua")}}
-async function deleteAdminTest(id){if(!confirm("Ye test delete kar dein?"))return;
- try{await window.MTI_BACKEND.adminDeleteTest(id);await refreshBackend();renderAdmin()}catch(e){toast("Delete nahi hua")}}
+async function deleteAnnouncement(id){if(!confirm(L("क्या यह सूचना हटाएँ?","Delete this update?","Ye suchna delete kar dein?")))return;
+ try{await window.MTI_BACKEND.adminDeleteAnnouncement(id);await refreshBackend();renderAdmin()}catch(e){toast(L("हटाया नहीं गया","Could not delete","Delete nahi hua"))}}
+async function deleteNote(id){if(!confirm(L("क्या यह नोट्स PDF हटाएँ?","Delete this notes PDF?","Ye notes PDF delete kar dein?")))return;
+ try{await window.MTI_BACKEND.adminDeleteNote(id);await refreshBackend();renderAdmin()}catch(e){toast(L("हटाया नहीं गया","Could not delete","Delete nahi hua"))}}
+async function deleteAdminTest(id){if(!confirm(L("क्या यह टेस्ट हटाएँ?","Delete this test?","Ye test delete kar dein?")))return;
+ try{await window.MTI_BACKEND.adminDeleteTest(id);await refreshBackend();renderAdmin()}catch(e){toast(L("हटाया नहीं गया","Could not delete","Delete nahi hua"))}}
 
 function toggleTheme(){const n=document.documentElement.dataset.theme==="dark"?"light":"dark";
  document.documentElement.dataset.theme=n;store.set("theme",n)}
 let deferredPrompt=null;
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;syncInstallButtons()});
+function isPhone(){
+ const ua=navigator.userAgent||"";
+ const mobileUA=/Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+ const smallTouch=matchMedia("(max-width: 820px)").matches&&matchMedia("(pointer: coarse)").matches;
+ return mobileUA||smallTouch;
+}
+window.addEventListener("beforeinstallprompt",e=>{
+ if(!isPhone())return; /* PC par install button nahi dikhana */
+ e.preventDefault();deferredPrompt=e;syncInstallButtons();
+});
 window.addEventListener("appinstalled",()=>{store.set("appInstalled",true);deferredPrompt=null;syncInstallButtons()});
+window.addEventListener("resize",syncInstallButtons);
 function isStandalone(){return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}
 function appInstalled(){return isStandalone()||store.get("appInstalled",false)===true}
 function syncInstallButtons(){
- const hide=appInstalled();
- const b=$("#installBtn");if(b)b.hidden=hide||!deferredPrompt;
+ /* Sirf phone par, install hote hi gayab. Prompt aaye ya na aaye, button dikhega. */
+ const hide=!isPhone()||appInstalled();
+ const b=$("#installBtn");if(b)b.hidden=hide;
  const b2=$("#installBtn2");if(b2)b2.style.display=hide?"none":"";
 }
 async function installApp(){
- if(appInstalled()){toast("App pehle se install hai");return}
+ if(!isPhone()||appInstalled()){syncInstallButtons();return}
  if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;
   if(r.outcome==="accepted")store.set("appInstalled",true);deferredPrompt=null;syncInstallButtons();return}
- toast("Browser menu se 'Install app' / 'Add to Home screen' chuno");
+ const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent||"");
+ toast(ios
+  ?L("Safari mein Share dabao, phir 'Add to Home Screen' चुनो","In Safari tap Share, then choose 'Add to Home Screen'","Safari mein Share dabao, phir 'Add to Home Screen' chuno")
+  :L("Chrome menu (⋮) से 'Install app' / 'Add to Home screen' चुनो","Choose 'Install app' / 'Add to Home screen' from the Chrome menu (⋮)","Chrome menu (⋮) se 'Install app' / 'Add to Home screen' chuno"));
 }
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("in")}),{threshold:0,rootMargin:"0px 0px -5% 0px"});
 function observeReveals(){$$(".reveal:not(.in)").forEach((el,i)=>{el.style.transitionDelay=(i%5*55)+"ms";io.observe(el)})}
 
-$$(".lang button").forEach(b=>b.addEventListener("click",()=>{lang=b.dataset.lang;store.set("lang",lang);render()}));
+function setLang(next){if(!["hi","en","hg"].includes(next))return;lang=next;store.set("lang",lang);render()}
 const ib=$("#installBtn");if(ib)ib.addEventListener("click",installApp);
 syncInstallButtons();
 render();

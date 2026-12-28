@@ -275,6 +275,16 @@
       if (error) throw error;
       return data;
     },
+    async adminUpdateAdmission(id, fields) {
+      await ensureClient();
+      const safe = {};
+      ["class_name","board","school_name"].forEach(k=>{ if(fields && k in fields) safe[k]=fields[k]; });
+      safe.updated_at = new Date().toISOString();
+      const { data, error } = await db.from("admission_requests")
+        .update(safe).eq("id", id).select().single();
+      if (error) throw error;
+      return data;
+    },
     async adminDeleteTest(id) {
       await ensureClient();
       const { error } = await db.from("tests").delete().eq("id", id);
