@@ -51,6 +51,189 @@ let admissionRequests=[];
 let feeRecords=[];
 let myFee=store.get("myFee",null);
 
+/* ---- Notifications: har update (suchna/test/notes PDF/fees) par alert ----
+   Sach ye hai: app khula ho ya background tab mein ho, tab har minute
+   backend check karke naya update milte hi in-app notification (bell +
+   toast) aur permission mili ho to phone/browser notification (logo ke
+   saath) jata hai. App poori tarah band ho to notification bhejne ke
+   liye alag backend push server (VAPID) chahiye hota hai — woh abhi
+   nahi hai, isliye band app par push ka jhootha vaada nahi karte.
+   Service worker mein push handler taiyaar rakha hai taaki kal ko
+   backend push lage to yahi chal jaye. */
+let notifOn=store.get("notifOn",true)!==false;
+let notifInbox=store.get("notifInbox",[]);
+let notifSeen=store.get("notifSeen",null);
+function notifSupported(){return "Notification" in window}
+function notifPermission(){return notifSupported()?Notification.permission:"unsupported"}
+function notifUnread(){return notifInbox.filter(n=>!n.read).length}
+function syncNotifBell(){
+ const b=$("#notifBell");if(!b)return;
+ const show=!!profile&&curPage!=="admin";
+ b.style.display=show?"":"none";
+ const c=$("#notifCount"),n=notifUnread();
+ if(c){c.textContent=n>9?"9+":String(n);c.hidden=!n}
+}
+async function browserNotify(title,body,page,tag){
+ if(!notifOn||notifPermission()!=="granted")return;
+ const opts={body,icon:"logo-mark.png",badge:"icon-192.png",tag:tag||"mti-update",data:{page:page||"dashboard"}};
+ try{
+  if("serviceWorker" in navigator){
+   const reg=await navigator.serviceWorker.getRegistration();
+   if(reg&&reg.showNotification){await reg.showNotification(title,opts);return}
+  }
+ }catch(e){}
+ try{const n=new Notification(title,opts);n.onclick=()=>{window.focus();showPage(page||"dashboard");n.close()}}catch(e){}
+}
+function pushNotif(type,title,body,page){
+ const item={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),type,title,body,page:page||"dashboard",at:new Date().toISOString(),read:false};
+ notifInbox=[item,...notifInbox].slice(0,30);
+ store.set("notifInbox",notifInbox);
+ syncNotifBell();
+ if(notifOn){
+  toast("🔔 "+title);
+  browserNotify(title,body,page,"mti-"+type+"-"+item.id);
+ }
+ return item;
+}
+function notifIds(list,keyFn){return list.map(keyFn)}
+function detectUpdates(){
+ if(!profile)return;
+ const ann=myAnnouncements(),tests=myTests(),notes=myNotes();
+ const annIds=notifIds(ann,a=>String(a.id??(a.title+"|"+(a.created_at||a.event_date||""))));
+ const testIds=notifIds(tests,t=>String(t.id??(t.title+"|"+(t.subject||""))));
+ const noteIds=notifIds(notes,n=>String(n.id??(n.subject+"|"+(n.chapter||"")+"|"+(n.file_name||n.title||""))));
+ if(!notifSeen||!notifSeen.init){
+  /* Pehli baar purane update par notification ki baarish nahi —
+     abhi jo hai use 'dekha hua' maan lo, iske baad ka naya hi alert karega. */
+  notifSeen={init:true,ann:annIds,tests:testIds,notes:noteIds,feeInit:(notifSeen&&notifSeen.feeInit)||false,feeSig:(notifSeen&&notifSeen.feeSig)||""};
+  store.set("notifSeen",notifSeen);return;
+ }
+ const fresh=[];
+ ann.forEach((a,i)=>{if(!notifSeen.ann.includes(annIds[i]))fresh.push(["announcement",
+   (a.category==="chutti"?L("छुट्टी की सूचना","Holiday update","Chutti ki suchna"):L("सर की नई सूचना","New update from Sir","Sir ki nayi suchna"))+" — "+(a.title||""),
+   a.body||"","dashboard"])});
+ tests.forEach((t,i)=>{if(!notifSeen.tests.includes(testIds[i]))fresh.push(["test",
+   L("नया टेस्ट लग गया","New test is set","Naya test lag gaya")+" — "+(t.title||""),
+   testScopeLabel(t).replace(/<[^>]+>/g,""),"tests"])});
+ notes.forEach((n,i)=>{if(!notifSeen.notes.includes(noteIds[i]))fresh.push(["notes",
+   L("नए नोट्स PDF आए","New notes PDF added","Naye notes PDF aaye"),
+   subName(n.subject||"")+(n.chapter?" · "+n.chapter:""),"notes"])});
+ notifSeen.ann=[...new Set([...notifSeen.ann,...annIds])].slice(-200);
+ notifSeen.tests=[...new Set([...notifSeen.tests,...testIds])].slice(-200);
+ notifSeen.notes=[...new Set([...notifSeen.notes,...noteIds])].slice(-200);
+ store.set("notifSeen",notifSeen);
+ fresh.slice(0,5).forEach(f=>pushNotif(f[0],f[1],f[2],f[3]));
+ if(fresh.length>5)pushNotif("update",L(`${fresh.length} नए update आए`,`${fresh.length} new updates`,`${fresh.length} naye update aaye`),"","dashboard");
+}
+function detectFeeUpdate(){
+ if(!profile)return;
+ const sig=myFee?JSON.stringify([myFee.total_amount,myFee.paid_amount,myFee.due_date||"",myFee.note||""]):"none";
+ if(!notifSeen)notifSeen={init:false,ann:[],tests:[],notes:[],feeInit:false,feeSig:""};
+ if(!notifSeen.feeInit){notifSeen.feeInit=true;notifSeen.feeSig=sig;store.set("notifSeen",notifSeen);return}
+ if(notifSeen.feeSig===sig)return;
+ notifSeen.feeSig=sig;store.set("notifSeen",notifSeen);
+ if(myFee){
+  const rem=feeRemaining(myFee);
+  pushNotif("fees",L("फ़ीस की जानकारी update हुई","Fees details updated","Fees ki jaankari update hui"),
+   rem>0?L(`बची फ़ीस ${fmtMoney(rem)}${myFee.due_date?" · आख़िरी तारीख़ "+fmtDate(myFee.due_date):""}`,
+           `Remaining fees ${fmtMoney(rem)}${myFee.due_date?" · due date "+fmtDate(myFee.due_date):""}`,
+           `Bachi fees ${fmtMoney(rem)}${myFee.due_date?" · aakhri date "+fmtDate(myFee.due_date):""}`)
+        :L("फ़ीस पूरी दे दी गई है।","Fees are fully paid.","Fees poori de di gayi hai."),
+   "dashboard");
+ }
+}
+async function enableNotifications(){
+ if(!notifSupported()){
+  toast(L("इस browser में notification नहीं चलता — app के अंदर bell में update मिलेगा।",
+          "This browser does not support notifications — updates will show in the bell inside the app.",
+          "Is browser mein notification nahi chalta — app ke andar bell mein update milega."));
+  notifOn=true;store.set("notifOn",true);render();return;
+ }
+ let perm=Notification.permission;
+ if(perm==="default"){try{perm=await Notification.requestPermission()}catch(e){}}
+ notifOn=true;store.set("notifOn",true);
+ if(perm==="granted"){
+  toast(L("Notification चालू हो गया","Notifications are on","Notification chalu ho gaya"));
+  browserNotify("Mohit Teaching Institute",
+   L("अब सर की सूचना, टेस्ट और फ़ीस update पर notification आएगा।",
+     "You will now get a notification for Sir's updates, tests and fees changes.",
+     "Ab Sir ki suchna, test aur fees update par notification aayega."),
+   "dashboard","mti-welcome");
+ }else if(perm==="denied"){
+  toast(L("Notification बंद है — browser की site setting से allow करो। तब तक app के bell में update मिलेगा।",
+          "Notifications are blocked — allow them in the browser site settings. Till then, updates will show in the bell inside the app.",
+          "Notification band hai — browser ki site setting se allow karo. Tab tak app ke bell mein update milega."));
+ }
+ render();
+}
+function toggleNotifications(){
+ if(notifOn&&notifPermission()==="granted"){
+  notifOn=false;store.set("notifOn",false);
+  toast(L("Notification बंद कर दिया","Notifications turned off","Notification band kar diya"));
+  render();return;
+ }
+ enableNotifications();
+}
+function testNotification(){
+ pushNotif("test",L("Test notification","Test notification","Test notification"),
+  L("ऐसे ही हर update पर notification आएगा।","This is how every update notification will look.","Aise hi har update par notification aayega."),
+  "dashboard");
+}
+function openNotifications(){
+ const icons={announcement:"📢",test:"📝",notes:"📚",fees:"💰",update:"🔔"};
+ const list=notifInbox.length?notifInbox.map(n=>`
+  <button type="button" class="notif-item ${n.read?"":"unread"}" onclick="openNotifItem('${n.id}')">
+   <span class="notif-ico" aria-hidden="true">${icons[n.type]||"🔔"}</span>
+   <span class="notif-main"><strong>${esc(n.title)}</strong>${n.body?`<small>${esc(n.body)}</small>`:""}
+   <small class="muted">${fmtDate(n.at)}</small></span>
+  </button>`).join("")
+  :`<div class="empty"><strong>${L("अभी कोई notification नहीं है","No notifications yet","Abhi koi notification nahi hai")}</strong>
+    <p>${L("सर सूचना भेजेंगे, टेस्ट लगाएंगे या फ़ीस update करेंगे तो यहाँ आएगा।",
+            "When Sir sends an update, sets a test or updates fees, it will appear here.",
+            "Sir suchna bhejenge, test lagayenge ya fees update karenge to yahan aayega.")}</p></div>`;
+ openModal(`<div class="notif-head"><h2>🔔 ${L("Notification","Notifications","Notifications")}</h2>
+  <button type="button" class="btn outline" onclick="closeModal()">${L("बंद करो","Close","Band karo")}</button></div>
+  <div class="notif-list">${list}</div>`);
+}
+function openNotifItem(id){
+ const n=notifInbox.find(x=>x.id===id);
+ if(n){n.read=true;store.set("notifInbox",notifInbox);syncNotifBell()}
+ closeModal();
+ if(n)showPage(n.page||"dashboard");
+}
+function notifSettingsHTML(){
+ const perm=notifPermission();
+ const on=notifOn&&perm==="granted";
+ const status=!notifSupported()
+  ?L("इस browser में phone notification नहीं चलता — update app के bell 🔔 में मिलेगा।",
+     "Phone notifications do not work in this browser — updates will show in the bell 🔔 inside the app.",
+     "Is browser mein phone notification nahi chalta — update app ke bell 🔔 mein milega.")
+  :perm==="denied"
+  ?L("Notification browser में बंद (blocked) है। Browser की site setting से allow करो, फिर यहाँ चालू करो। तब तक update bell 🔔 में मिलेगा।",
+     "Notifications are blocked in the browser. Allow them in the browser site settings, then turn them on here. Till then, updates will show in the bell 🔔.",
+     "Notification browser mein band (blocked) hai. Browser ki site setting se allow karo, phir yahan chalu karo. Tab tak update bell 🔔 mein milega.")
+  :on
+  ?L("चालू है — सर की सूचना, नया टेस्ट, नोट्स PDF और फ़ीस update पर notification आएगा।",
+     "On — you will get a notification for Sir's updates, new tests, notes PDFs and fees changes.",
+     "Chalu hai — Sir ki suchna, naya test, notes PDF aur fees update par notification aayega.")
+  :L("बंद है — चालू करोगे तो हर update पर phone पर notification आएगा।",
+     "Off — turn it on to get a phone notification for every update.",
+     "Band hai — chalu karoge to har update par phone par notification aayega.");
+ return `<p class="settings-label settings-label-gap">🔔 ${L("Notification","Notifications","Notifications")}</p>
+  <div class="notif-setting">
+   <div><strong>${L("हर update का notification","Notification for every update","Har update ka notification")}</strong>
+   <small>${status}</small></div>
+   <button type="button" class="notif-switch ${on?"on":""}" role="switch" aria-checked="${on}"
+    aria-label="${L("Notification चालू / बंद","Notifications on / off","Notification chalu / band")}"
+    onclick="toggleNotifications()"><span></span></button>
+  </div>
+  ${on?`<button type="button" class="btn outline wide" style="margin-top:10px" onclick="testNotification()">${L("Test notification भेजो","Send a test notification","Test notification bhejo")}</button>`:""}
+  <button type="button" class="btn outline wide" style="margin-top:10px" onclick="openNotifications()">${L("आए हुए notification देखो","See received notifications","Aaye hue notification dekho")}${notifUnread()?" ("+notifUnread()+")":""}</button>
+  <p class="source-note">${L("App खुला या background में हो तभी notification तुरंत आएगा। App पूरी तरह बंद हो तो अगली बार खोलने पर bell में नया update दिखेगा।",
+    "Notifications arrive instantly while the app is open or in the background. If the app is fully closed, the new update will show in the bell when you open it next.",
+    "App khula ya background mein ho tabhi notification turant aayega. App poori tarah band ho to agli baar kholne par bell mein naya update dikhega.")}</p>`;
+}
+
 function userAttempts(){return profile?attempts.filter(a=>a.name===profile.name&&a.cls===profile.cls&&a.board===profile.board):[]}
 function myAnnouncements(){if(!profile)return[];
  return announcements.filter(a=>a.published!==false&&(!a.class_name||a.class_name===profile.cls)&&(!a.board||a.board===profile.board));}
@@ -62,14 +245,20 @@ function testScopeLabel(t){const allC=!t.class_name||/all|sab/i.test(t.class_nam
  return `${allC?L("सब क्लास के लिए","For all classes","Sab class ke liye"):esc(classLabel(t.class_name))} · ${allB?L("दोनों बोर्ड","Both boards","Dono board"):esc(t.board)} · ${esc(subName(t.subject||""))}`}
 function noteForChapter(subject,chapterEn){return myNotes().find(n=>n.subject===subject&&String(n.chapter||"").toLowerCase()===String(chapterEn).toLowerCase())}
 
-async function refreshBackend(){
+let backendSyncAt=0,backendSyncBusy=false;
+async function refreshBackend(poll){
  const B=window.MTI_BACKEND;
- if(!B||!B.enabled)return;
+ if(!B||!B.enabled||backendSyncBusy)return;
+ const now=Date.now();
+ if(poll&&now-backendSyncAt<40000)return;
+ backendSyncBusy=true;backendSyncAt=now;
  try{
   const [ann,notes,tests]=await Promise.all([B.announcements(),B.notesList(),B.testsList()]);
   announcements=ann||[];notesFiles=notes||[];adminTests=tests||[];
   store.set("announcementsCache",announcements);store.set("notesCache",notesFiles);store.set("testsCache",adminTests);
+  detectUpdates();
  }catch(e){}
+ finally{backendSyncBusy=false}
  if(["dashboard","notes","tests"].includes(curPage))render();
 }
 
@@ -120,8 +309,9 @@ async function refreshMyFee(){
   const next=row?{total_amount:+row.total_amount||0,paid_amount:+row.paid_amount||0,due_date:row.due_date||null,note:row.note||"",updatedAt:row.updated_at||""}:null;
   if(JSON.stringify(next)!==JSON.stringify(myFee)){
    myFee=next;store.set("myFee",myFee);
+   detectFeeUpdate();
    if(curPage==="dashboard"||curPage==="profile")render();
-  }
+  }else detectFeeUpdate();
  }catch(e){/* SQL na chala ho to purani jaankari hi dikhegi, error nahi */}
  finally{feeSyncBusy=false}
 }
@@ -673,6 +863,7 @@ function renderNav(){
  const inSyllabus=curPage==="notes"&&notesTab==="syllabus";
  nav.innerHTML=NAV.map(([id,en,hi,icon])=>{const label=(id==="notes"&&inSyllabus)?L("पाठ्यक्रम","Syllabus","Syllabus"):L(hi,en,en);return`<button class="${curPage===id?"on":""}" onclick="showPage('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><span>${label}</span></button>`}).join("");
  $("#avatarInitial").textContent=profile?profile.name.trim().charAt(0).toUpperCase():"A";
+ syncNotifBell();
  $$("[data-lang]").forEach(b=>{const on=b.dataset.lang===lang;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
  const bs=$("#brandSub");if(bs)bs.textContent=L("PG, LKG, UKG से Class 10 · CBSE / UP Board","PG, LKG, UKG to Class 10 · CBSE / UP Board","PG, LKG, UKG se Class 10 · CBSE / UP Board");
  document.documentElement.lang=lang==="hi"?"hi":"en";
@@ -936,9 +1127,23 @@ function renderDashboard(){
  refreshMyFee();
 }
 
+/* Notes section abhi band (down) hai — Aman ke kehne par 2026-12-28.
+   Wapas chalu karna ho to bas NOTES_DOWN ko false kar do, poora
+   notes/syllabus section pehle jaisa khul jayega. Admin ka Notes PDF
+   upload isse band nahi hota, sirf student ko notes nahi dikhte. */
+const NOTES_DOWN=true;
 function renderNotes(){
  if(!profile){curPage="login";renderLogin();return}
  renderNav(); /* syllabus screen par neeche wala label bhi Syllabus ho jata hai */
+ if(NOTES_DOWN){
+  $("#page-notes").innerHTML=pageHead(L("नोट्स","Notes","Notes"),
+   L("नोट्स सेक्शन Under Maintenance है","The notes section is under maintenance","Notes section Under Maintenance hai"))
+  +`<div class="empty reveal"><span>!</span><h3>${L("Under Maintenance","Under Maintenance","Under Maintenance")}</h3>
+   <p>${L("नोट्स सेक्शन पर काम चल रहा है, जल्द ही वापस आएगा। तब तक डैशबोर्ड पर सूचना देखो और टेस्ट दो।","Work is going on in the notes section, it will be back soon. Until then, check updates on the dashboard and take your tests.","Notes section par kaam chal raha hai, jaldi hi wapas aayega. Tab tak dashboard par suchna dekho aur test do.")}</p>
+   <div class="btn-row" style="justify-content:center"><button class="btn primary" onclick="showPage('dashboard')">${L("डैशबोर्ड खोलो","Open dashboard","Dashboard kholo")}</button>
+   <button class="btn outline" onclick="showPage('tests')">${L("टेस्ट खोलो","Open tests","Test kholo")}</button></div></div>`;
+  return;
+ }
  const subs=subjectsOf(profile.cls,profile.board);
  if(!notesSubject||!subs.includes(notesSubject))notesSubject=subs[0];
  const chapters=chaptersFor(profile.cls,notesSubject,profile.board);
@@ -1383,6 +1588,10 @@ function renderResults(){
   <h3>${esc(a.title)}</h3><p class="muted">${esc(subName(a.subject||""))} · ${fmtDate(a.date)}</p></article>`}).join("")}</div>`
  :`<div class="empty reveal"><strong>${L("अभी कोई रिज़ल्ट नहीं है","No results yet","Abhi koi result nahi hai")}</strong><p>${L("सर का टेस्ट दोगे तो रिज़ल्ट यहाँ आएगा।","Take sir's test and the result will appear here.","Sir ka test doge to result yahan aayega.")}</p></div>`);
 }
+function openHelpChat(){
+ if(window.MTI_HELP&&window.MTI_HELP.open){window.MTI_HELP.open();return}
+ toast(L("मदद चैट अभी नहीं खुली — ऐप दोबारा खोलो।","Help Chat could not open — reopen the app.","Help Chat abhi nahi khuli — app dobara kholo."));
+}
 function renderProfile(){
  if(!profile){curPage="login";renderLogin();return}
  const locked=!!(admission&&admission.status==="approved");
@@ -1406,6 +1615,26 @@ function renderProfile(){
    <button type="button" class="${lang==="hi"?"on":""}" aria-pressed="${lang==="hi"}" data-lang="hi" onclick="setLang('hi')">हिंदी</button>
    <button type="button" class="${lang==="en"?"on":""}" aria-pressed="${lang==="en"}" data-lang="en" onclick="setLang('en')">English</button>
    <button type="button" class="${lang==="hg"?"on":""}" aria-pressed="${lang==="hg"}" data-lang="hg" onclick="setLang('hg')">Hinglish</button>
+  </div>
+  ${notifSettingsHTML()}
+  <p class="settings-label settings-label-gap">${L("मदद चाहिए?","Need help?","Need help?")}</p>
+  <button type="button" class="btn outline wide help-chat-btn" onclick="openHelpChat()">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+   ${L("मदद चैट — सवाल पूछो","Help Chat — ask a question","Help Chat — sawal poochho")}
+  </button>
+  <div class="sir-contact">
+   <span class="sir-contact-avatar" aria-hidden="true">M</span>
+   <div><strong>Mohit Massey</strong><small>${L("सर से संपर्क करें","Contact Sir","Sir se contact karo")} · 96349 03083</small></div>
+  </div>
+  <div class="contact-actions">
+   <a class="btn primary" href="tel:+919634903083">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+    ${L("कॉल करो","Call","Call karo")}
+   </a>
+   <a class="btn whatsapp" href="https://wa.me/919634903083?text=${encodeURIComponent(L("नमस्ते सर, मैं मोहित टीचिंग इंस्टीट्यूट ऐप से लिख रहा हूँ।","Namaste Sir, I am writing from the Mohit Teaching Institute app.","Namaste Sir, main Mohit Teaching Institute app se likh raha hun."))}" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+    WhatsApp
+   </a>
   </div>
  </article>
  <div class="stack" style="margin-top:14px">
@@ -1839,9 +2068,17 @@ refreshAdmission(true);
 /* Live sync: har 15 second (screen dikh rahi ho tab), app par wapas
    aane par aur internet wapas aane par admin ka badlav turant milega. */
 setInterval(()=>{if(!document.hidden)refreshAdmission()},15000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAdmission(true)});
-window.addEventListener("focus",()=>refreshAdmission());
-window.addEventListener("pageshow",()=>refreshAdmission(true));
-window.addEventListener("online",()=>refreshAdmission(true));
+/* Notification check: app khula/background tab mein har minute naya
+   suchna/test/notes/fees dekho; app par wapas aate hi bhi check karo. */
+setInterval(()=>{if(!document.hidden){refreshBackend(true);refreshMyFee()}},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshAdmission(true);refreshBackend(true);refreshMyFee()}});
+window.addEventListener("focus",()=>{refreshAdmission();refreshBackend(true)});
+window.addEventListener("pageshow",()=>{refreshAdmission(true);refreshBackend(true)});
+window.addEventListener("online",()=>{refreshAdmission(true);refreshBackend(true);refreshMyFee()});
 setTimeout(()=>{const s=$("#splash");if(s)s.classList.add("hide")},700);
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
+ navigator.serviceWorker.addEventListener("message",e=>{
+  if(e.data&&e.data.type==="mti-open-page"&&profile)showPage(e.data.page||"dashboard");
+ });
+}
