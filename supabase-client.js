@@ -180,6 +180,68 @@
         .order("submitted_at", { ascending: false });
       if (error) throw error;
       return data;
+    },
+    /* ---- Tuition app: suchna, notes PDF, admin test ---- */
+    async announcements() {
+      await ensureClient();
+      const { data, error } = await db.from("notices").select("*")
+        .eq("published", true).order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    async notesList() {
+      await ensureClient();
+      const { data, error } = await db.from("notes").select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    async testsList() {
+      await ensureClient();
+      const { data, error } = await db.from("tests").select("*")
+        .in("status", ["available", "upcoming"])
+        .order("scheduled_at", { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+    async adminPostAnnouncement(notice) {
+      await ensureClient();
+      const { data, error } = await db.from("notices").insert(notice).select().single();
+      if (error) throw error;
+      return data;
+    },
+    async adminDeleteAnnouncement(id) {
+      await ensureClient();
+      const { error } = await db.from("notices").delete().eq("id", id);
+      if (error) throw error;
+    },
+    async adminUploadNote(file, meta) {
+      await ensureClient();
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = [meta.board, meta.class_name, meta.subject, Date.now() + "-" + safe]
+        .join("/").replace(/\s+/g, "-");
+      const up = await db.storage.from("notes").upload(path, file, { contentType: "application/pdf" });
+      if (up.error) throw up.error;
+      const { data: pub } = db.storage.from("notes").getPublicUrl(path);
+      const { data, error } = await db.from("notes").insert({
+        title: meta.title, class_name: meta.class_name, board: meta.board,
+        subject: meta.subject, chapter: meta.chapter,
+        file_path: path, file_url: pub.publicUrl
+      }).select().single();
+      if (error) throw error;
+      return data;
+    },
+    async adminDeleteNote(id) {
+      await ensureClient();
+      const { data: row } = await db.from("notes").select("file_path").eq("id", id).maybeSingle();
+      const { error } = await db.from("notes").delete().eq("id", id);
+      if (error) throw error;
+      if (row && row.file_path) await db.storage.from("notes").remove([row.file_path]);
+    },
+    async adminDeleteTest(id) {
+      await ensureClient();
+      const { error } = await db.from("tests").delete().eq("id", id);
+      if (error) throw error;
     }
   };
 })();
