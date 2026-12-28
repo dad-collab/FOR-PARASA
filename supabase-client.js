@@ -238,6 +238,43 @@
       if (error) throw error;
       if (row && row.file_path) await db.storage.from("notes").remove([row.file_path]);
     },
+    /* ---- Admission: bachha form bharta hai, admin approve karta hai ---- */
+    async submitAdmission(token, form) {
+      await ensureClient();
+      const { data, error } = await db.rpc("submit_admission", {
+        p_token: token,
+        p_student_name: form.student_name,
+        p_class_name: form.class_name,
+        p_board: form.board,
+        p_guardian_name: form.guardian_name || null,
+        p_mobile: form.mobile || null,
+        p_school_name: form.school_name || null,
+        p_address: form.address || null
+      });
+      if (error) throw error;
+      return data;
+    },
+    async admissionStatus(token) {
+      await ensureClient();
+      const { data, error } = await db.rpc("admission_status", { p_token: token });
+      if (error) throw error;
+      return Array.isArray(data) ? (data[0] || null) : data;
+    },
+    async adminAdmissions() {
+      await ensureClient();
+      const { data, error } = await db.from("admission_requests")
+        .select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    async adminDecideAdmission(id, status) {
+      await ensureClient();
+      const { data, error } = await db.from("admission_requests")
+        .update({ status, decided_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("id", id).select().single();
+      if (error) throw error;
+      return data;
+    },
     async adminDeleteTest(id) {
       await ensureClient();
       const { error } = await db.from("tests").delete().eq("id", id);
