@@ -34,6 +34,9 @@ function chapterLabel(n){return L(`अध्याय ${n}`,`Chapter ${n}`,`Chap
 
 let profile=store.get("profile",null);
 let admission=store.get("admission",null);
+/* Demo/test placeholder text profile mein dikhe to saaf kar do */
+function cleanDemoText(o){if(!o)return o;["school","name"].forEach(k=>{if(o[k]&&/\b(demo|sample|test school|dummy)\b/i.test(o[k]))o[k]=k==="name"?"":o[k].replace(/\b(demo|sample|test school|dummy)\b/gi,"").trim()});return o}
+profile=cleanDemoText(profile);admission=cleanDemoText(admission);
 let admissionEdit=false;
 let curPage=profile?"dashboard":(admission&&admission.status==="approved"?"login":"admission");
 let loginBoard=profile?profile.board:"CBSE";
@@ -45,6 +48,8 @@ let attempts=store.get("attempts",[]);
 let exam=null, examTimer=null;
 let adminTab="overview", adminQCount=1;
 let admissionRequests=[];
+let feeRecords=[];
+let myFee=store.get("myFee",null);
 
 function userAttempts(){return profile?attempts.filter(a=>a.name===profile.name&&a.cls===profile.cls&&a.board===profile.board):[]}
 function myAnnouncements(){if(!profile)return[];
@@ -52,7 +57,9 @@ function myAnnouncements(){if(!profile)return[];
 function myNotes(){if(!profile)return[];
  return notesFiles.filter(n=>n.class_name===profile.cls&&n.board===profile.board);}
 function myTests(){if(!profile)return[];
- return adminTests.filter(t=>t.class_name===profile.cls&&t.board===profile.board&&["available","upcoming"].includes(t.status));}
+ return adminTests.filter(t=>(!t.class_name||t.class_name===profile.cls||/all|sab/i.test(t.class_name))&&(!t.board||t.board===profile.board||/both|dono|all/i.test(t.board))&&["available","upcoming"].includes(t.status));}
+function testScopeLabel(t){const allC=!t.class_name||/all|sab/i.test(t.class_name),allB=!t.board||/both|dono|all/i.test(t.board);
+ return `${allC?L("सब क्लास के लिए","For all classes","Sab class ke liye"):esc(classLabel(t.class_name))} · ${allB?L("दोनों बोर्ड","Both boards","Dono board"):esc(t.board)} · ${esc(subName(t.subject||""))}`}
 function noteForChapter(subject,chapterEn){return myNotes().find(n=>n.subject===subject&&String(n.chapter||"").toLowerCase()===String(chapterEn).toLowerCase())}
 
 async function refreshBackend(){
@@ -64,6 +71,59 @@ async function refreshBackend(){
   store.set("announcementsCache",announcements);store.set("notesCache",notesFiles);store.set("testsCache",adminTests);
  }catch(e){}
  if(["dashboard","notes","tests"].includes(curPage))render();
+}
+
+/* ---- Fees: admin likhta hai, bachhe ko dashboard par dikhti hai ---- */
+function feeOf(admissionId){return feeRecords.find(f=>f.admission_id===admissionId)||null}
+function feeRemaining(f){return f?Math.max(0,(+f.total_amount||0)-(+f.paid_amount||0)):0}
+function fmtMoney(n){return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2})}
+function feeDueState(f){
+ if(!f||feeRemaining(f)<=0)return "paid";
+ if(!f.due_date)return "due";
+ const today=new Date();today.setHours(0,0,0,0);
+ const due=new Date(f.due_date+"T00:00:00");
+ if(isNaN(due))return "due";
+ if(due<today)return "overdue";
+ if(due-today<=7*86400000)return "soon";
+ return "due";
+}
+function feeBadge(f){
+ const st=feeDueState(f);
+ if(st==="paid")return`<span class="badge green">${L("फ़ीस पूरी दे दी","Fees fully paid","Fees poori de di")}</span>`;
+ if(st==="overdue")return`<span class="badge coral">${L("आख़िरी तारीख़ निकल गई","Due date passed","Aakhri date nikal gayi")}</span>`;
+ if(st==="soon")return`<span class="badge amber">${L("आख़िरी तारीख़ पास है","Due date is near","Aakhri date paas hai")}</span>`;
+ return`<span class="badge amber">${L("फ़ीस बाकी है","Fees remaining","Fees baki hai")}</span>`;
+}
+function feeCardHTML(){
+ if(!myFee)return`<article class="info-card reveal"><h3>${L("मेरी फ़ीस","My fees","Meri fees")}</h3>
+  <p class="muted">${L("सर ने अभी तुम्हारी फ़ीस की जानकारी नहीं डाली है। डालेंगे तो यहाँ दिखेगी — कुल कितनी है, कितनी दे दी, कितनी बची है और आख़िरी तारीख़ कब है।","Sir has not added your fees details yet. Once he does, you will see the total, how much is paid, how much remains and the due date here.","Sir ne abhi tumhari fees ki jaankari nahi dali hai. Dalenge to yahan dikhegi — kul kitni hai, kitni de di, kitni bachi hai aur aakhri date kab hai.")}</p></article>`;
+ const rem=feeRemaining(myFee);
+ return`<article class="info-card reveal"><h3>${L("मेरी फ़ीस","My fees","Meri fees")} ${feeBadge(myFee)}</h3>
+  <div class="fee-grid">
+   <div><small class="muted">${L("कुल फ़ीस","Total fees","Kul fees")}</small><strong>${fmtMoney(myFee.total_amount)}</strong></div>
+   <div><small class="muted">${L("दे दी","Paid","De di")}</small><strong>${fmtMoney(myFee.paid_amount)}</strong></div>
+   <div><small class="muted">${L("बची है","Remaining","Bachi hai")}</small><strong>${fmtMoney(rem)}</strong></div>
+   <div><small class="muted">${L("आख़िरी तारीख़","Due date","Aakhri date")}</small><strong>${myFee.due_date?fmtDate(myFee.due_date):"—"}</strong></div>
+  </div>
+  ${rem>0&&myFee.due_date?`<p class="muted">${L(`बची फ़ीस ${fmtDate(myFee.due_date)} तक देनी है।`,`Remaining fees are due by ${fmtDate(myFee.due_date)}.`,`Bachi fees ${fmtDate(myFee.due_date)} tak deni hai.`)}</p>`:""}
+  ${myFee.note?`<p class="muted">${esc(myFee.note)}</p>`:""}
+ </article>`;
+}
+let feeSyncBusy=false;
+async function refreshMyFee(){
+ if(!admission||!admission.token||admission.status!=="approved"||feeSyncBusy)return;
+ const B=window.MTI_BACKEND;
+ if(!B||!B.enabled||!B.studentFees)return;
+ feeSyncBusy=true;
+ try{
+  const row=await B.studentFees(admission.token);
+  const next=row?{total_amount:+row.total_amount||0,paid_amount:+row.paid_amount||0,due_date:row.due_date||null,note:row.note||"",updatedAt:row.updated_at||""}:null;
+  if(JSON.stringify(next)!==JSON.stringify(myFee)){
+   myFee=next;store.set("myFee",myFee);
+   if(curPage==="dashboard"||curPage==="profile")render();
+  }
+ }catch(e){/* SQL na chala ho to purani jaankari hi dikhegi, error nahi */}
+ finally{feeSyncBusy=false}
 }
 
 /* Summary notes — apne shabdon mein, book ki copy nahi. Diagram bhi apna banaya SVG. */
@@ -210,16 +270,178 @@ function chapterVisuals(subject,ch,index,notes){
   ${legend.length?`<ol class="visual-legend">${legend.map(x=>`<li>${esc(String(x).slice(0,110))}</li>`).join("")}</ol>`:""}
  </section>`;
 }
+/* Class 1 chapter-specific notes: kahani/activity/example/asli sawal,
+   generic guidance nahi. Apne shabdon mein, book ki copy nahi. */
+function class1Notes(subject,ch){
+ const title=chapterTitle(ch), text=(ch.en+" "+ch.hi).toLowerCase();
+ const T=(hi,en,hg)=>L(hi,en,hg);
+ /* har entry: [keyword regex, kahani hi/en/hg, shabd, activity, sawal] */
+ const H=[
+  [/परिवार|family/,["मीना अपने परिवार के साथ रहती है। घर में मम्मी, पापा, दादा-दादी और भाई-बहन एक-दूसरे की मदद करते हैं।","Meena lives with her family. Mummy, Papa, grandparents and brother-sister help each other at home.","Meena apne parivaar ke saath rehti hai. Ghar mein Mummy, Papa, Dada-Dadi aur bhai-behen ek dusre ki madad karte hain."],
+   ["मम्मी","पापा","दादा","दादी"],["घर के हर सदस्य का नाम बोलो और बताओ वह तुम्हारे लिए क्या करता है।","Say each family member's name and what they do for you.","Ghar ke har member ka naam bolo aur batao woh tumhare liye kya karta hai."],
+   ["मीना के परिवार में कौन-कौन है?","तुम्हारे घर में सबसे पहले कौन उठता है?","परिवार के लोग एक-दूसरे की मदद कैसे करते हैं?"]],
+  [/दादा-दादी|grandparent/,["दादा-दादी बच्चों को कहानी सुनाते हैं और अच्छी बातें सिखाते हैं। बच्चे उनके साथ खेलते हैं और उनकी बात मानते हैं।","Grandparents tell stories and teach good habits. Children play with them and listen to them.","Dada-Dadi bachcho ko kahani sunate hain aur achhi baatein sikhate hain. Bachche unke saath khelte hain."],
+   ["दादा","दादी","कहानी","प्यार"],["दादा या दादी से एक छोटी कहानी सुनो और दो लाइन में सुनाओ।","Listen to a short story from your grandparents and retell it in two lines.","Dada ya Dadi se ek chhoti kahani suno aur do line mein sunao."],
+   ["दादा-दादी बच्चों को क्या सुनाते हैं?","तुम दादा-दादी के साथ क्या खेलते हो?"]],
+  [/रीना का दिन|my day|दिन/,["रीना सुबह उठती है, दाँत साफ़ करती है, नाश्ता करती है और स्कूल जाती है। शाम को वह खेलती है और रात को सो जाती है।","Reena wakes up, brushes her teeth, eats breakfast and goes to school. She plays in the evening and sleeps at night.","Reena subah uthti hai, daant saaf karti hai, nashta karti hai aur school jaati hai. Shaam ko khelti hai, raat ko so jaati hai."],
+   ["सुबह","नाश्ता","स्कूल","रात"],["अपने दिन की चार बातें क्रम से बोलो — सुबह, स्कूल, खेल, सोना।","Say four things from your day in order — morning, school, play, sleep.","Apne din ki chaar baatein order mein bolo — subah, school, khel, sona."],
+   ["रीना सुबह उठकर सबसे पहले क्या करती है?","स्कूल के बाद रीना क्या करती है?"]],
+  [/मिठाई|sweet/,["मिठाई मीठी होती है और सबको पसंद आती है। मिठाई बाँटकर खाने से मज़ा दुगुना हो जाता है, पर ज़्यादा मिठाई दाँत खराब करती है।","Sweets are tasty and everyone likes them. Sharing sweets doubles the fun, but too many sweets harm teeth.","Mithai meethi hoti hai aur sabko pasand aati hai. Baantkar khane se maza duguna hota hai, par zyada mithai daant kharab karti hai."],
+   ["मिठाई","मीठा","बाँटना","दाँत"],["अपनी पसंद की मिठाई का चित्र बनाओ और नाम लिखो।","Draw your favourite sweet and write its name.","Apni pasand ki mithai ki drawing banao aur naam likho."],
+   ["मिठाई बाँटकर क्यों खानी चाहिए?","ज़्यादा मिठाई खाने से क्या होता है?"]],
+  [/तीन साथी|three friends|साथी/,["तीन साथी मिलकर खेलते हैं और एक-दूसरे की मदद करते हैं। जब कोई साथी गिरता है, बाकी उसे उठाते हैं — यही सच्ची दोस्ती है।","Three friends play together and help each other. When one falls, the others lift him — that is true friendship.","Teen saathi milkar khelte hain aur ek dusre ki madad karte hain. Koi girta hai to baaki use uthate hain — yahi sachhi dosti hai."],
+   ["साथी","दोस्त","मदद","खेल"],["अपने दो दोस्तों के नाम बोलो और बताओ तुम उनकी मदद कैसे करते हो।","Say two friends' names and how you help them.","Apne do doston ke naam bolo aur batao tum unki madad kaise karte ho."],
+   ["सच्चा साथी कैसा होता है?","साथी गिर जाए तो क्या करना चाहिए?"]],
+  [/घोड़े|horse/,["घोड़ा तेज़ दौड़ता है। उसके चार पैर, लंबी पूँछ और गर्दन पर बाल होते हैं। घोड़ा घास खाता है और 'हिनहिन' की आवाज़ निकालता है।","A horse runs fast. It has four legs, a long tail and hair on its neck. It eats grass and neighs.","Ghoda tez daudta hai. Uske chaar pair, lambi poonchh aur gardan par baal hote hain. Ghoda ghaas khata hai."],
+   ["घोड़ा","दौड़","घास","पूँछ"],["घोड़े की आवाज़ निकालो और उसके चार पैर गिनकर बोलो।","Make a horse sound and count its four legs aloud.","Ghode ki awaaz nikalo aur uske chaar pair ginkar bolo."],
+   ["घोड़ा क्या खाता है?","घोड़े के कितने पैर होते हैं?"]],
+  [/साँप|snake/,["साँप बिना पैर के रेंगता है। साँप से दूर रहना चाहिए और उसे छेड़ना नहीं चाहिए। साँप खेत में चूहे खाकर फसल बचाता है।","A snake crawls without legs. Stay away from snakes and never tease them. Snakes eat rats and save crops.","Saanp bina pair ke rengta hai. Saanp se door rehna chahiye, use chhedna nahi chahiye. Saanp choohe khakar fasal bachata hai."],
+   ["साँप","रेंगना","खेत","चूहा"],["हाथ को साँप की तरह लहराकर दिखाओ और बोलो — साँप रेंगता है।","Wave your hand like a snake and say — a snake crawls.","Haath ko saanp ki tarah lehrkar dikhao aur bolo — saanp rengta hai."],
+   ["साँप कैसे चलता है?","साँप दिखे तो क्या करना चाहिए?"]],
+  [/आलू|potato/,["आलू ज़मीन के नीचे उगता है। आलू से सब्ज़ी, पराठा और चिप्स बनते हैं। आलू गोल-मटोल होता है और सबको पसंद आता है।","Potato grows under the ground. We make sabzi, paratha and chips from it.","Aalu zameen ke neeche ugta hai. Aalu se sabzi, paratha aur chips bante hain."],
+   ["आलू","सब्ज़ी","पराठा","ज़मीन"],["आलू का गोल चित्र बनाओ और उस पर आँख-नाक बनाकर मज़ेदार चेहरा बनाओ।","Draw a round potato and make a funny face on it.","Aalu ki gol drawing banao aur uspar funny chehra banao."],
+   ["आलू कहाँ उगता है?","आलू से क्या-क्या बनता है?"]],
+  [/झूल|swing/,["झूला आगे-पीछे झूलता है। झूले पर बैठकर हवा लगती है और बहुत मज़ा आता है। झूला धीरे झूलना चाहिए ताकि गिरें नहीं।","A swing moves forward and back. Sitting on it feels breezy and fun. Swing slowly so you do not fall.","Jhoola aage-peechhe jhoolta hai. Jhoole par hawa lagti hai aur bahut maza aata hai. Dheere jhoolna chahiye."],
+   ["झूला","आगे","पीछे","हवा"],["हाथ आगे-पीछे करके झूले की तरह झूलकर दिखाओ।","Move your hands forward and back like a swing.","Haath aage-peechhe karke jhoole ki tarah dikhao."],
+   ["झूला कैसे झूलता है?","झूला तेज़ क्यों नहीं झूलना चाहिए?"]],
+  [/भुट्टे|corn/,["भुट्टा मक्के का होता है। भुट्टे को आग पर सेंककर नमक-नींबू लगाकर खाते हैं। बरसात में गरम भुट्टा बहुत स्वाद लगता है।","Corn is roasted on fire and eaten with salt and lemon. Hot corn tastes great in the rain.","Bhutta makke ka hota hai. Aag par sekkar namak-neembu lagakar khate hain. Barsaat mein garam bhutta bahut swaad lagta hai."],
+   ["भुट्टा","मक्का","नमक","नींबू"],["भुट्टे के दाने गिनने का खेल खेलो — 1 से 10 तक बोलो।","Play counting corn grains — say 1 to 10.","Bhutta ke daane ginne ka khel khelo — 1 se 10 tak bolo."],
+   ["भुट्टा किसका होता है?","भुट्टे पर क्या लगाकर खाते हैं?"]],
+  [/रोटी|roti/,["रोटी आटे से बनती है। मम्मी आटा गूँधती हैं, बेलती हैं और तवे पर सेंकती हैं। गरम रोटी फूल जाती है।","Roti is made from flour dough. Mummy kneads, rolls and roasts it on a tawa. Hot roti puffs up.","Roti aate se banti hai. Mummy aata goondhti hain, belti hain aur tawe par senkti hain. Garam roti phool jaati hai."],
+   ["रोटी","आटा","तवा","गरम"],["हाथ से रोटी बेलने का अभिनय करो और बोलो — रोटी गोल है।","Act rolling a roti and say — roti is round.","Haath se roti belne ki acting karo aur bolo — roti gol hai."],
+   ["रोटी किससे बनती है?","रोटी कहाँ सेंकी जाती है?"]],
+  [/मेला|fair/,["मेले में झूले, खिलौने और मिठाई की दुकानें होती हैं। बच्चे गुब्बारे लेते हैं और झूला झूलते हैं। मेले में भीड़ होती है, बड़ों का हाथ पकड़कर चलना चाहिए।","A fair has swings, toys and sweet shops. Children buy balloons and ride swings. Hold elders' hands in the crowd.","Mele mein jhoole, khilone aur mithai ki dukaanen hoti hain. Bachche gubbare lete hain. Bheed mein badon ka haath pakadkar chalna chahiye."],
+   ["मेला","झूला","गुब्बारा","खिलौना"],["मेले में दिखने वाली चार चीज़ों के नाम बोलो।","Say four things you see at a fair.","Mele mein dikhne wali chaar cheezon ke naam bolo."],
+   ["मेले में क्या-क्या होता है?","मेले में बड़ों का हाथ क्यों पकड़ना चाहिए?"]],
+  [/बरखा|मेघा|rain/,["बरखा यानी बारिश। बादल गरजते हैं, बिजली चमकती है और पानी बरसता है। बारिश में पेड़-पौधे हरे हो जाते हैं और मोर नाचता है।","Barkha means rain. Clouds thunder, lightning flashes and water falls. Trees turn green and the peacock dances.","Barkha matlab baarish. Baadal garajte hain, bijli chamakti hai aur paani barasta hai. Ped hare ho jaate hain, mor naachta hai."],
+   ["बरखा","बादल","बिजली","मोर"],["बारिश की आवाज़ मुँह से निकालो — टिप-टिप, टिप-टिप।","Make rain sounds — tip-tip, tip-tip.","Baarish ki awaaz nikalo — tip-tip, tip-tip."],
+   ["बरखा का मतलब क्या है?","बारिश में मोर क्या करता है?"]],
+  [/होली|holi/,["होली रंगों का त्योहार है। बच्चे पिचकारी से रंग खेलते हैं और गुझिया खाते हैं। रंग आँखों में न जाए, इसका ध्यान रखना चाहिए।","Holi is the festival of colours. Children play with pichkaris and eat gujiya. Keep colours away from eyes.","Holi rangon ka tyohaar hai. Bachche pichkari se rang khelte hain aur gujhiya khate hain. Rang aankhon mein na jaye."],
+   ["होली","रंग","पिचकारी","गुझिया"],["अपने पसंद के तीन रंगों के नाम बोलो।","Say three colours you like.","Apne pasand ke teen rangon ke naam bolo."],
+   ["होली किसका त्योहार है?","होली खेलते समय किस बात का ध्यान रखें?"]],
+  [/पेड़|tree|जन्मदिवस/,["जन्मदिन पर पेड़ लगाना सबसे अच्छा उपहार है। पेड़ हमें छाया, फल और साफ़ हवा देते हैं। लगाए पेड़ को रोज़ पानी देना चाहिए।","Planting a tree on a birthday is the best gift. Trees give shade, fruits and clean air. Water your tree daily.","Janmdin par ped lagana sabse achha uphaar hai. Ped chhaaya, fal aur saaf hawa dete hain. Ped ko roz paani dena chahiye."],
+   ["पेड़","छाया","फल","हवा"],["एक पेड़ का चित्र बनाओ और उसमें फल बनाकर गिनो।","Draw a tree and count the fruits you draw.","Ek ped ki drawing banao aur fal gino."],
+   ["पेड़ हमें क्या देते हैं?","लगाए हुए पेड़ की देखभाल कैसे करें?"]],
+  [/हवा|air/,["हवा हमें दिखती नहीं, पर महसूस होती है। हवा से पतंग उड़ती है और पेड़ हिलते हैं। साफ़ हवा में साँस लेना सेहत के लिए अच्छा है।","We cannot see air, but we feel it. Air flies kites and moves trees. Clean air is good for health.","Hawa dikhti nahi, par mehsoos hoti hai. Hawa se patang udti hai aur ped hilte hain. Saaf hawa sehat ke liye achhi hai."],
+   ["हवा","पतंग","साँस","पेड़"],["मुँह से फूँक मारकर कागज़ हिलाओ — यही हवा है।","Blow and move a paper — that is air.","Moonh se phoonk maarkar kaagaz hilao — yahi hawa hai."],
+   ["हवा दिखती क्यों नहीं?","हवा से पतंग कैसे उड़ती है?"]],
+  [/चाँद|moon/,["चाँद रात को आसमान में चमकता है। चाँद कभी गोल, कभी आधा दिखता है। चाँद की रोशनी ठंडी और प्यारी लगती है।","The moon shines in the night sky. Sometimes it looks round, sometimes half. Its light feels cool and lovely.","Chaand raat ko aasmaan mein chamakta hai. Chaand kabhi gol, kabhi aadha dikhta hai. Uski roshni thandi lagti hai."],
+   ["चाँद","रात","आसमान","तारे"],["गोल चाँद और आधा चाँद बनाकर दिखाओ।","Draw a full moon and a half moon.","Gol chaand aur aadha chaand banakar dikhao."],
+   ["चाँद कब दिखता है?","चाँद के आकार कैसे बदलते हैं?"]],
+  [/रानी भी/,["रानी भी सबके साथ खेलना चाहती है। लड़का हो या लड़की, सब बच्चे बराबर हैं और सबको खेलने का हक़ है।","Rani also wants to play with everyone. Boy or girl, all children are equal and everyone can play.","Rani bhi sabke saath khelna chahti hai. Ladka ho ya ladki, sab bachche barabar hain."],
+   ["रानी","खेल","बराबर","साथ"],["सब दोस्तों को साथ खेलने के लिए बुलाओ और नाम बोलो।","Call all friends to play together and say their names.","Sab doston ko saath khelne bulao aur naam bolo."],
+   ["रानी क्या चाहती है?","खेल में सबको शामिल क्यों करना चाहिए?"]],
+  [/दुनिया|world/,["यह दुनिया बहुत प्यारी है — पेड़, नदी, पहाड़, जानवर और लोग। हमें दुनिया की हर चीज़ से प्यार करना चाहिए।","This world is lovely — trees, rivers, mountains, animals and people. We should love everything in it.","Ye duniya bahut pyaari hai — ped, nadi, pahaad, jaanwar aur log. Humein sabse pyaar karna chahiye."],
+   ["दुनिया","नदी","पहाड़","जानवर"],["दुनिया की चार प्यारी चीज़ों के नाम बोलो।","Say four lovely things in the world.","Duniya ki chaar pyaari cheezon ke naam bolo."],
+   ["दुनिया में क्या-क्या प्यारा है?","हमें जानवरों से कैसा व्यवहार करना चाहिए?"]]
+ ];
+ const E=[
+  [/hands/,["We have two little hands. We clap, wave and hold things with our hands. Wash your hands before eating.","We have two little hands. We clap, wave and hold things with our hands. Wash your hands before eating.","Hamare do chhote haath hain. Hum taali bajate hain, haath hilate hain. Khane se pehle haath dhoyein."],
+   ["hand","clap","wave","wash"],["Clap five times and count — 1, 2, 3, 4, 5.","Clap five times and count — 1, 2, 3, 4, 5.","Paanch baar taali bajao aur gino — 1, 2, 3, 4, 5."],
+   ["How many hands do you have?","What do you do with your hands?"]],
+  [/greeting/,["We say Hello and Good morning when we meet someone. We say Thank you and Please to be polite.","We say Hello and Good morning when we meet someone. We say Thank you and Please to be polite.","Milne par Hello aur Good morning bolte hain. Thank you aur Please bolna achhi aadat hai."],
+   ["hello","good morning","thank you","please"],["Say Good morning to your teacher and Hello to your friend.","Say Good morning to your teacher and Hello to your friend.","Teacher ko Good morning aur dost ko Hello bolo."],
+   ["What do you say in the morning?","When do you say Thank you?"]],
+  [/cap-seller|monkey/,["A cap-seller slept under a tree. Monkeys took his caps and wore them. He threw his cap down, and the monkeys copied him and threw all caps down.","A cap-seller slept under a tree. Monkeys took his caps and wore them. He threw his cap down, and the monkeys copied him.","Topi wala ped ke neeche so gaya. Bandaron ne topiyan pehen li. Usne apni topi phenki, bandaron ne bhi saari topiyan phenk di."],
+   ["cap","monkey","tree","copy"],["Act like a monkey and copy your friend's actions.","Act like a monkey and copy your friend's actions.","Bandar ki acting karo aur dost ki nakal karo."],
+   ["Who took the caps?","How did the cap-seller get his caps back?"]],
+  [/farm/,["On a farm we see cows, hens, ducks and goats. The farmer grows crops and feeds the animals.","On a farm we see cows, hens, ducks and goats. The farmer grows crops and feeds the animals.","Khet par gaay, murgi, batakh aur bakri hoti hain. Kisaan fasal ugata hai."],
+   ["cow","hen","duck","farmer"],["Make sounds of cow, hen and duck one by one.","Make sounds of cow, hen and duck one by one.","Gaay, murgi aur batakh ki awaaz ek-ek karke nikalo."],
+   ["Which animals are on a farm?","What does a farmer do?"]],
+  [/food/,["We eat rice, roti, dal, sabzi, fruits and milk. Good food makes us strong and healthy. Wash fruits before eating.","We eat rice, roti, dal, sabzi, fruits and milk. Good food makes us strong and healthy.","Hum chaawal, roti, daal, sabzi, fal aur doodh khate hain. Achha khana humein mazboot banata hai."],
+   ["rice","roti","milk","fruit"],["Say the names of three foods you ate today.","Say the names of three foods you ate today.","Aaj khaye teen khanon ke naam bolo."],
+   ["What food makes us strong?","Why should we wash fruits?"]],
+  [/season/,["There are four seasons — summer is hot, rainy brings rain, winter is cold and spring has flowers.","There are four seasons — summer is hot, rainy brings rain, winter is cold and spring has flowers.","Chaar mausam hote hain — garmi, barsaat, sardi aur basant."],
+   ["summer","rainy","winter","spring"],["Act shivering in winter and fanning in summer.","Act shivering in winter and fanning in summer.","Sardi mein kaanpne aur garmi mein pankha karne ki acting karo."],
+   ["Which season is hot?","In which season does it rain?"]],
+  [/rainbow/,["After rain, a rainbow comes in the sky. It has seven colours — red, orange, yellow, green, blue, indigo and violet.","After rain, a rainbow comes in the sky. It has seven colours.","Baarish ke baad aasmaan mein indradhanush aata hai. Usmein saat rang hote hain."],
+   ["rainbow","red","green","blue"],["Draw a rainbow and colour it.","Draw a rainbow and colour it.","Indradhanush banao aur rang bharo."],
+   ["When does a rainbow come?","How many colours are in a rainbow?"]],
+  [/picture/,["Look at the picture carefully. Name the people, animals and things you see. Pictures tell a story without words.","Look at the picture carefully. Name the people, animals and things you see.","Tasveer dhyaan se dekho. Usmein dikhne wale log, jaanwar aur cheezon ke naam bolo."],
+   ["picture","look","name","story"],["Look around and name five things you see.","Look around and name five things you see.","Aas-paas dekho aur paanch cheezon ke naam bolo."],
+   ["What do you see in the picture?","How does a picture tell a story?"]]
+ ];
+ const M=[
+  [/furry cat|बिल्ली/,["बिल्ली कहाँ छिपी है? ऊपर, नीचे, पीछे या आगे — जगह बताने वाले शब्द सीखो: ऊपर-नीचे, आगे-पीछे, अंदर-बाहर।","Where is the cat hiding? Learn position words: up-down, front-back, inside-outside.","Billi kahan chhipi hai? Jagah wale shabd seekho: upar-neeche, aage-peechhe, andar-baahar."],
+   ["ऊपर","नीचे","आगे","पीछे"],["किताब मेज़ के ऊपर, फिर नीचे रखकर बोलो।","Put your book on, then under the table and say it.","Kitaab mez ke upar, phir neeche rakhkar bolo."],
+   ["बिल्ली मेज़ के ऊपर है या नीचे?","तुम्हारा बस्ता कहाँ है — आगे या पीछे?"]],
+  [/long|round|लंबा|गोल/,["कुछ चीज़ें लंबी होती हैं जैसे पेंसिल, कुछ गोल होती हैं जैसे गेंद। लंबी चीज़ लुढ़कती नहीं, गोल चीज़ लुढ़कती है।","Some things are long like a pencil, some are round like a ball. Round things roll.","Kuch cheezein lambi hoti hain jaise pencil, kuch gol jaise gend. Gol cheez ludhakti hai."],
+   ["लंबा","गोल","गेंद","पेंसिल"],["गेंद लुढ़काओ और पेंसिल लुढ़काकर देखो — कौन लुढ़कता है?","Roll a ball and a pencil — which one rolls?","Gend aur pencil ludhakakar dekho — kaun ludhakta hai?"],
+   ["गेंद गोल है या लंबी?","कौन-सी चीज़ लुढ़कती है?"]],
+  [/mango|आम की दावत/,["आम गिनो — 1, 2, 3… 9 तक। हर आम पर उंगली रखकर गिनो ताकि कोई आम दो बार न गिना जाए।","Count mangoes 1 to 9. Touch each mango while counting.","Aam gino — 1 se 9 tak. Har aam par ungli rakhkar gino."],
+   ["1","2","3","गिनती"],["अपनी उंगलियाँ गिनो — एक हाथ में कितनी हैं?","Count your fingers on one hand.","Ek haath ki ungliyan gino — kitni hain?"],
+   ["5 के बाद कौन-सी संख्या आती है?","3 आम और 2 आम कुल कितने हुए?"]],
+  [/making 10|10 बनाओ/,["10 बनाने के लिए जोड़ो — 7 और 3 मिलकर 10, 6 और 4 मिलकर 10। 10 के बाद 11, 12… 20 तक गिनती आती है।","Make 10 by adding — 7+3=10, 6+4=10. After 10 comes 11 to 20.","10 banane ke liye jodo — 7+3=10, 6+4=10. 10 ke baad 11 se 20 tak."],
+   ["7+3=10","6+4=10","11","20"],["दोनों हाथों की उंगलियाँ गिनकर 10 बनाओ।","Count fingers of both hands to make 10.","Dono haathon ki ungliyan ginkar 10 banao."],
+   ["8 में कितना जोड़ें कि 10 हो जाए?","10 के बाद कौन-सी संख्या आती है?"]],
+  [/how many|कितने हैं/,["कितने हैं — गिनकर बताओ। ज़्यादा और कम भी पहचानो: 5 आम, 3 आम से ज़्यादा हैं।","How many? Count and tell. Also learn more and less: 5 is more than 3.","Kitne hain — ginkar batao. Zyada aur kam bhi pehchano: 5, 3 se zyada hai."],
+   ["ज़्यादा","कम","गिनती","कुल"],["कॉपी में 4 गोले और 6 गोले बनाओ — कौन ज़्यादा है?","Draw 4 circles and 6 circles — which is more?","4 gole aur 6 gole banao — kaun zyada hai?"],
+   ["6 और 4 में कौन ज़्यादा है?","तुम्हारे पास कितनी पेंसिल हैं?"]],
+  [/vegetable|सब्ज़ी का खेत/,["सब्ज़ी के खेत में गाजर, मूली, टमाटर उगते हैं। सब्ज़ियाँ गिनो और रंग के हिसाब से छाँटो — लाल टमाटर, नारंगी गाजर।","Carrots, radish and tomatoes grow in the vegetable farm. Count and sort by colour.","Sabzi ke khet mein gaajar, mooli, tamaatar ugte hain. Sabziyan gino aur rang se chhaanto."],
+   ["गाजर","टमाटर","मूली","खेत"],["तीन सब्ज़ियों के नाम और रंग बोलो।","Say three vegetables and their colours.","Teen sabziyon ke naam aur rang bolo."],
+   ["गाजर का रंग क्या है?","खेत में कौन-सी सब्ज़ियाँ उगती हैं?"]],
+  [/family|परिवार/,["लीना के परिवार में कितने लोग हैं — गिनो। दादा सबसे बड़े, बच्चा सबसे छोटा। बड़ा-छोटा और लंबा-नाटा पहचानो।","Count people in Lina's family. Grandfather is eldest, baby is youngest. Learn big-small, tall-short.","Leena ke parivaar mein kitne log hain — gino. Bada-chhota aur lamba-naata pehchano."],
+   ["बड़ा","छोटा","लंबा","नाटा"],["घर में सबसे लंबे और सबसे छोटे सदस्य का नाम बोलो।","Name the tallest and shortest person at home.","Ghar ke sabse lambe aur sabse chhote member ka naam bolo."],
+   ["परिवार में सबसे बड़ा कौन है?","तुमसे लंबा कौन है?"]],
+  [/fun with numbers|21|संख्याओं/,["21 से 99 तक संख्याएँ दहाई से बनती हैं — 2 दहाई और 1 इकाई मिलकर 21। 10-10 के समूह बनाकर गिनना आसान होता है।","Numbers 21-99 are made of tens and ones — 2 tens and 1 one make 21.","21 se 99 tak sankhyayein dahai se banti hain — 2 dahai aur 1 ikai = 21."],
+   ["दहाई","इकाई","21","99"],["10-10 करके 30 तक गिनो — 10, 20, 30।","Count in tens to 30 — 10, 20, 30.","10-10 karke 30 tak gino — 10, 20, 30."],
+   ["35 में कितनी दहाई हैं?","40 के बाद 10 जोड़ने पर क्या आएगा?"]],
+  [/pattern|पैटर्न|utsav/,["पैटर्न मतलब दोहराव — लाल, नीला, लाल, नीला… आगे क्या आएगा? त्योहार की सजावट में भी पैटर्न बनता है।","A pattern repeats — red, blue, red, blue… what comes next?","Pattern matlab dohraav — laal, neela, laal, neela… aage kya aayega?"],
+   ["पैटर्न","दोहराव","आगे","क्रम"],["ताली, चुटकी, ताली, चुटकी — आगे क्या? करके दिखाओ।","Clap, snap, clap, snap — what next? Show it.","Taali, chutki, taali, chutki — aage kya? Karke dikhao."],
+   ["1, 2, 1, 2 के बाद क्या आएगा?","गोल, चौकोर, गोल के बाद क्या आएगा?"]],
+  [/spend my day|मेरा दिन/,["दिन का समय — सुबह, दोपहर, शाम, रात। घड़ी में छोटी सुई घंटा बताती है। उठने, स्कूल और सोने का समय पहचानो।","Time of day — morning, afternoon, evening, night. The short hand shows the hour.","Din ka samay — subah, dopahar, shaam, raat. Ghadi ki chhoti sui ghanta batati hai."],
+   ["सुबह","दोपहर","शाम","रात"],["बताओ तुम सुबह कितने बजे उठते हो और रात को कब सोते हो।","Tell when you wake up and when you sleep.","Batao tum subah kab uthte ho aur raat ko kab sote ho."],
+   ["दोपहर के बाद क्या आता है?","घड़ी की छोटी सुई क्या बताती है?"]],
+  [/how many times|कितनी बार/,["कितनी बार — दोहराकर जोड़ना। 2 को 3 बार जोड़ो: 2+2+2=6। यही गुणा की शुरुआत है।","How many times — repeated addition. 2 added 3 times: 2+2+2=6.","Kitni baar — dohraakar jodna. 2 ko 3 baar jodo: 2+2+2=6."],
+   ["2+2+2=6","बार","जोड़","कुल"],["3 को 2 बार जोड़कर बताओ — 3+3 कितना हुआ?","Add 3 two times — 3+3 is how much?","3 ko 2 baar jodkar batao — 3+3 kitna hua?"],
+   ["2+2+2 कितना होता है?","5 को 2 बार जोड़ने पर क्या आएगा?"]],
+  [/spend|खर्च|रुपये/,["पैसे गिनो — 1, 2, 5, 10 रुपये के सिक्के। 10 रुपये में 5 रुपये की चीज़ लो तो 5 रुपये बचते हैं।","Count money — 1, 2, 5, 10 rupee coins. Buy a 5 rupee thing from 10, 5 rupees remain.","Paise gino — 1, 2, 5, 10 rupaye ke sikke. 10 mein se 5 kharch to 5 bache."],
+   ["रुपया","सिक्का","बचा","खर्च"],["10 रुपये में से 2 रुपये की टॉफ़ी लो — कितने बचे?","Buy a 2 rupee toffee from 10 rupees — how much is left?","10 rupaye mein se 2 ki toffee lo — kitne bache?"],
+   ["5 और 5 रुपये कुल कितने हुए?","10 में से 3 खर्च हुए तो कितने बचे?"]],
+  [/toys|खिलौने/,["खिलौने गिनो और छाँटो — गेंद गोल, ब्लॉक चौकोर। कौन-से खिलौने ज़्यादा हैं, कौन-से कम?","Count and sort toys — ball is round, block is square. Which toys are more?","Khilone gino aur chhaanto — gend gol, block chaukor. Kaun se khilone zyada hain?"],
+   ["गेंद","ब्लॉक","गोल","चौकोर"],["अपने खिलौने गिनो और सबसे पसंदीदा का नाम बोलो।","Count your toys and name your favourite.","Apne khilone gino aur sabse pasandeeda ka naam bolo."],
+   ["गेंद का आकार कैसा है?","तुम्हारे पास कुल कितने खिलौने हैं?"]]
+ ];
+ const C=[
+  [/parts|भाग/,["कंप्यूटर के भाग देखो — Monitor पर तस्वीर दिखती है, Keyboard से अक्षर लिखते हैं, Mouse से तीर हिलाते हैं और CPU कंप्यूटर का दिमाग़ है।","See computer parts — Monitor shows pictures, Keyboard types letters, Mouse moves the arrow, CPU is the brain.","Computer ke parts dekho — Monitor par tasveer dikhti hai, Keyboard se akshar likhte hain, Mouse se teer hilate hain, CPU computer ka dimaag hai."],
+   ["Monitor","Keyboard","Mouse","CPU"],["हर भाग की ओर उंगली दिखाकर नाम बोलो — Monitor, Keyboard, Mouse, CPU।","Point to each part and say its name.","Har part ki taraf ungli dikhakar naam bolo."],
+   ["तस्वीर किस भाग पर दिखती है?","अक्षर किससे लिखते हैं?","Mouse से क्या हिलता है?"]],
+  [/mouse|keyboard|माउस|कीबोर्ड/,["Mouse पकड़कर तीर हिलाओ और click करो। Keyboard पर A, B, C अक्षर और 1, 2, 3 अंक होते हैं — दबाने से अक्षर screen पर आता है।","Hold the mouse, move the arrow and click. Keyboard has A, B, C and 1, 2, 3 keys.","Mouse pakadkar teer hilao aur click karo. Keyboard par A, B, C aur 1, 2, 3 hote hain."],
+   ["Mouse","Click","Keyboard","A B C"],["Keyboard पर अपने नाम का पहला अक्षर ढूँढो।","Find the first letter of your name on the keyboard.","Keyboard par apne naam ka pehla akshar dhoondho."],
+   ["Click किससे करते हैं?","Keyboard पर कौन-से अक्षर होते हैं?"]],
+  [/paint|drawing|पेंट|ड्रॉइंग/,["Paint में mouse से चित्र बनाते हैं और रंग भरते हैं। Brush से रेखा, Bucket से रंग और Eraser से मिटाते हैं।","In Paint we draw and colour with the mouse. Brush draws, Bucket fills colour, Eraser rubs.","Paint mein mouse se drawing banate hain. Brush se line, Bucket se rang, Eraser se mitaate hain."],
+   ["Paint","Brush","रंग","Eraser"],["Paint में एक गोल सूरज बनाकर पीला रंग भरो।","Draw a round sun in Paint and fill yellow colour.","Paint mein gol sooraj banakar peela rang bharo."],
+   ["रंग किससे भरते हैं?","गलती किससे मिटाते हैं?"]],
+  [/habits|आदत/,["कंप्यूटर की अच्छी आदतें — सीधे बैठो, screen से दूर रहो, खाने-पीने की चीज़ पास न रखो और बड़ों से पूछकर चलाओ।","Good computer habits — sit straight, stay away from screen, keep food away, ask elders first.","Computer ki achhi aadatein — seedhe baitho, screen se door raho, khana paas na rakho."],
+   ["सीधे बैठो","दूर रहो","पूछकर चलाओ"],["कंप्यूटर के सामने सीधे बैठकर दिखाओ।","Sit straight in front of the computer and show.","Computer ke saamne seedhe baithkar dikhao."],
+   ["कंप्यूटर के पास खाना क्यों नहीं रखना चाहिए?","कंप्यूटर चलाने से पहले किससे पूछना चाहिए?"]]
+ ];
+ const list=subject==="Hindi"?H:subject==="English"?E:subject==="Maths"?M:C;
+ const hit=list.find(e=>e[0].test(text));
+ if(!hit)return null;
+ const story=T(hit[1][0],hit[1][1],hit[1][2]);
+ const activity=T(hit[3][0],hit[3][1],hit[3][2]);
+ return{matched:true,paras:[story],about:story,
+  defs:hit[2].map(w=>[w,T("इस अध्याय का शब्द — बोलकर याद करो","A word from this chapter — say it aloud","Is chapter ka shabd — bolkar yaad karo")]),
+  points:[story,activity],
+  formulas:[],examples:[[T("Activity","Activity","Activity"),activity]],
+  qa:hit[4].map(q=>[q,""]),mistakes:[],
+  mcq:[],revision:revisionFor(subject,title,true),
+  practice:hit[4]};
+}
 function detailedNotes(cls,subject,ch){
  const title=ch.en,hi=ch.hi,text=(title+" "+hi).toLowerCase();
+ if(classNum(cls)===1&&["Hindi","English","Maths","Computer"].includes(subject)){
+  const c1=class1Notes(subject,ch); if(c1)return c1;
+ }
  const topics=(window.MTI_NOTE_TOPICS||[]).filter(t=>!t.s||t.s.includes(subject));
  const scored=[];
  for(const t of topics){
-  try{const m=text.match(new RegExp(t.k,"i"));if(m)scored.push({t,len:(t.k||"").length})}catch(e){}
+  try{const m=text.match(new RegExp(t.k,"i"));if(m)scored.push({t,len:t.k==="."?0:m[0].length})}catch(e){}
  }
  scored.sort((a,b)=>b.len-a.len);
  const n=classNum(cls);
- const picked=scored.slice(0,n<=5?1:2).map(x=>x.t);
+ const picked=scored.filter((x,i)=>i===0||x.len>=4).slice(0,n<=5?1:2).map(x=>x.t);
  const junior=n<=5;
  if(picked.length){
   const loc=t=>t[lang]||t.hg||t;
@@ -478,6 +700,7 @@ function render(){
     to dikhne wala section bhi turant usi page ka karo — blank nahi. */
  if(curPage!==startPage){render();return}
  observeReveals();
+ setTimeout(()=>$$(".page.on .reveal:not(.in)").forEach(el=>el.classList.add("in")),650);
 }
 function pageHead(t,sub){return`<div class="page-head"><h1>${t}</h1><p class="sub">${sub}</p></div>`}
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2800)}
@@ -541,9 +764,11 @@ async function refreshAdmission(force){
       render();
      }
     }
+    refreshMyFee();
     return;
    }
-   /* Admin ne approve wapas liya / reject kiya to app turant band. */
+   if(myFee){myFee=null;store.set("myFee",null)}
+   /* Admin ne approve wapas liya / reject / remove kiya to app turant band. */
    if(profile&&(statusChanged||detailChanged)){
     profile=null;store.set("profile",null);
    }
@@ -567,6 +792,18 @@ function renderAdmission(){
    <p>${L("सर approve करेंगे, तब app खुलेगा। थोड़ी देर बाद फिर check करो।","Sir will approve it, then the app will open. Check again after some time.","Sir approve karenge, tab app khulega. Thodi der baad phir check karo.")}</p>
    <p class="muted"><strong>${esc(admission.name||"")}</strong> · ${esc(classLabel(admission.cls||""))} · ${esc(admission.board||"")}</p></div>
    <button class="btn primary wide" onclick="refreshAdmission()">${L("Status check करो","Check status","Status check karo")}</button>
+   <button class="login-admin-link" onclick="showPage('admin')">Admin login</button>
+  </div></div>`;
+  return;
+ }
+ if(status==="removed"){
+  el.innerHTML=`<div class="login-wrap"><div class="login-card">
+   <img class="login-logo-wide" src="logo.png" alt="Mohit Teaching Institute">
+   <div class="adm-status rejected"><span class="adm-dot"></span>
+   <h2>${L("सर ने तुम्हें हटा दिया है","Sir has removed you","Sir ne tumhe hata diya hai")}</h2>
+   <p>${L("तुम्हारा app बंद कर दिया गया है। बात करनी हो तो सर से tuition पर मिलो।","Your app access has been closed. To talk about it, meet sir at the tuition.","Tumhara app band kar diya gaya hai. Baat karni ho to sir se tuition par milo.")}</p>
+   ${admission.note?`<p class="muted">${esc(admission.note)}</p>`:""}</div>
+   <button class="btn primary wide" onclick="startNewAccount()">${L("दूसरा account बनाओ","Create another account","Dusra account banao")}</button>
    <button class="login-admin-link" onclick="showPage('admin')">Admin login</button>
   </div></div>`;
   return;
@@ -689,12 +926,14 @@ function renderDashboard(){
  ${ann.length?ann.map(announceCard).join(""):`<div class="empty reveal"><strong>${L("अभी कोई सूचना नहीं है","No update yet","Abhi koi suchna nahi hai")}</strong><p>${L("छुट्टी या कोई सूचना होगी तो यहाँ दिखेगी।","Holiday or other updates will appear here.","Chutti ya koi suchna hogi to yahan dikhegi.")}</p></div>`}
  <div class="grid2" style="margin-top:16px">
   <article class="info-card reveal"><h3>${L("आने वाले टेस्ट","Upcoming tests","Aane wale test")}</h3>
-  ${tests.length?tests.slice(0,3).map(t=>`<p><strong>${esc(t.title)}</strong><br><small class="muted">${esc(t.subject)} · ${fmtDate(t.scheduled_at)}</small></p>`).join(""):`<p class="muted">${L("सर ने अभी कोई टेस्ट नहीं लगाया।","Sir has not set any test yet.","Sir ne abhi koi test nahi lagaya.")}</p>`}
+  ${tests.length?tests.slice(0,3).map(t=>`<p><strong>${esc(t.title)}</strong><br><small class="muted">${testScopeLabel(t)} · ${fmtDate(t.scheduled_at)}</small></p>`).join(""):`<p class="muted">${L("सर ने अभी कोई टेस्ट नहीं लगाया।","Sir has not set any test yet.","Sir ne abhi koi test nahi lagaya.")}</p>`}
   <button class="btn outline" onclick="showPage('tests')">${L("टेस्ट खोलो","Open tests","Test kholo")}</button></article>
   <article class="info-card reveal"><h3>${L("मेरे नोट्स","My notes","Mere notes")}</h3>
-  <p class="muted">${notes.length} PDF · ${subjectsOf(profile.cls,profile.board).length} ${L("विषय","subjects","subjects")}</p>
+  <p class="muted">${notes.length} ${L("अपलोड किए PDF","uploaded PDFs","uploaded PDFs")} · ${subjectsOf(profile.cls,profile.board).length} ${L("विषय","subjects","subjects")}<br>${L("अध्याय के नोट्स नोट्स वाले हिस्से में हैं।","Chapter notes are in the Notes section.","Chapter ke notes Notes wale hisse mein hain.")}</p>
   <button class="btn outline" onclick="showPage('notes')">${L("नोट्स खोलो","Open notes","Notes kholo")}</button></article>
- </div>`;
+ </div>
+ <div style="margin-top:16px">${feeCardHTML()}</div>`;
+ refreshMyFee();
 }
 
 function renderNotes(){
@@ -730,10 +969,8 @@ function renderNotes(){
    :cn<=8?L("Middle School (Class 6-8)","Middle School (Class 6-8)","Middle School (Class 6-8)")
    :L("Secondary (Class 9-10)","Secondary (Class 9-10)","Secondary (Class 9-10)");
   const subjectBtn=s=>{const n=chaptersFor(profile.cls,s,profile.board).length;const b=bookFor(profile.cls,s,profile.board);const main=vedantuMain.includes(s);const url=syllabusPdfUrl(s);
-   const inner=`<strong>${esc(subName(s))} <span class="pdf-badge">PDF</span></strong><small>${n} ${L("अध्याय","chapters","chapters")}${b?" · "+esc(b):""}</small><small class="pdf-hint">${url?L("दबाओ — official syllabus PDF खुलेगा","Tap — official syllabus PDF will open","Dabao — official syllabus PDF khulega"):L("दबाओ — syllabus PDF खुलेगा","Tap — syllabus PDF will open","Dabao — syllabus PDF khulega")}</small>${vedantuMain.length?`<span class="syllabus-tag">${main?L("मुख्य विषय","Main subject","Main subject"):L("अतिरिक्त विषय","Extra subject","Extra subject")}</span>`:""}`;
-   return url
-    ?`<a class="syllabus-subject ${notesSubject===s?"on":""}" href="${url}" target="_blank" rel="noopener" onclick="selectSyllabusSubject('${s}')" aria-label="${esc(subName(s))} PDF">${inner}</a>`
-    :`<button type="button" class="syllabus-subject ${notesSubject===s?"on":""}" onclick="openSyllabusPDF('${s}')" aria-label="${esc(subName(s))} PDF">${inner}</button>`};
+   const inner=`<strong>${esc(subName(s))} <span class="pdf-badge">PDF</span></strong><small>${n} ${L("अध्याय","chapters","chapters")}${b?" · "+esc(b):""}</small><small class="pdf-hint">${url?L("दबाओ — syllabus PDF browser में खुलेगा","Tap — syllabus PDF will open in the browser","Dabao — syllabus PDF browser mein khulega"):L("दबाओ — syllabus PDF browser में खुलेगा","Tap — syllabus PDF will open in the browser","Dabao — syllabus PDF browser mein khulega")}</small>${vedantuMain.length?`<span class="syllabus-tag">${main?L("मुख्य विषय","Main subject","Main subject"):L("अतिरिक्त विषय","Extra subject","Extra subject")}</span>`:""}`;
+   return url?`<a class="syllabus-subject ${notesSubject===s?"on":""}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="toast(L('Syllabus PDF browser mein khul raha hai…','Syllabus PDF is opening in the browser…','Syllabus PDF browser mein khul raha hai…'))" aria-label="${esc(subName(s))} PDF">${inner}</a>`:`<button type="button" class="syllabus-subject ${notesSubject===s?"on":""}" onclick="openSyllabusPDF('${s}')" aria-label="${esc(subName(s))} PDF">${inner}</button>`};
   body=`<div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(profile.board)} ${L("पाठ्यक्रम","Syllabus","Syllabus")} ${esc(SYL.session||"2026-27")}</strong><small>${esc(classLabel(profile.cls))} · ${stage} · ${subs.length} ${L("विषय","subjects","subjects")} · ${total} ${L("अध्याय","chapters","chapters")}</small></div></div>
   ${officialSyllabusLink()}<div class="syllabus-subjects">${ordered.map(subjectBtn).join("")}</div>
   <h3 class="syllabus-head">${esc(subName(notesSubject))}${book?" · "+esc(book):""}</h3>
@@ -743,18 +980,18 @@ function renderNotes(){
    </div>`).join(""):`<div class="empty"><strong>${L("इस विषय का पाठ्यक्रम अभी नहीं है","No syllabus for this subject yet","Is subject ka syllabus abhi nahi hai")}</strong></div>`}
   </div>
   <p class="source-note">${profile.board==="UP Board"
-   ?L("Class 9-10 का syllabus official UPMSP website (upmsp.edu.in) के Board Syllabus page से लिया गया है। किसी विषय पर दबाओ, उसका official PDF खुलेगा।","The Class 9-10 syllabus is taken from the official UPMSP website (upmsp.edu.in) Board Syllabus page. Tap any subject to open its official PDF.","Class 9-10 ka syllabus official UPMSP website (upmsp.edu.in) ke Board Syllabus page se liya gaya hai. Kisi subject par dabao, uska official PDF khulega.")
-   :L("CBSE Class 3-10 के विषयों का क्रम Vedantu के class-wise, subject-wise structure से मिलाया गया है; अध्याय CBSE Academic और NCERT किताबों पर आधारित हैं। Class 9-10 में विषय दबाने से official CBSE syllabus PDF खुलेगा; बाकी class में syllabus की PDF sheet खुलेगी। PG, LKG, UKG और Class 1-2 का पाठ्यक्रम institute का pre-primary/primary plan है।","For CBSE Classes 3-10, the subject order follows the class-wise, subject-wise structure used by Vedantu; chapters are based on CBSE Academic and NCERT textbooks. In Classes 9-10, tapping a subject opens the official CBSE syllabus PDF; in other classes it opens a syllabus PDF sheet. PG, LKG, UKG and Classes 1-2 follow the institute pre-primary/primary plan.","CBSE Class 3-10 ke subjects ka order Vedantu ke class-wise, subject-wise structure se milaya gaya hai; chapter CBSE Academic aur NCERT book par based hain. Class 9-10 mein subject dabane se official CBSE syllabus PDF khulega; baaki class mein syllabus ki PDF sheet khulegi. PG, LKG, UKG aur Class 1-2 ka syllabus institute ka pre-primary/primary plan hai.")}</p>`;
+   ?L("Class 9-10 का syllabus official UPMSP website (upmsp.edu.in) के Board Syllabus page से लिया गया है। किसी विषय पर दबाओ, उसका syllabus PDF सीधा खुलेगा।","The Class 9-10 syllabus is taken from the official UPMSP website (upmsp.edu.in) Board Syllabus page. Tap any subject to open its syllabus PDF directly.","Class 9-10 ka syllabus official UPMSP website (upmsp.edu.in) ke Board Syllabus page se liya gaya hai. Kisi subject par dabao, uska syllabus PDF seedha khulega.")
+   :L("CBSE Class 3-10 के विषयों का क्रम Vedantu के class-wise, subject-wise structure से मिलाया गया है; अध्याय CBSE Academic और NCERT किताबों पर आधारित हैं। किसी भी विषय पर दबाने से उसका syllabus PDF सीधा खुलेगा। PG, LKG, UKG और Class 1-2 का पाठ्यक्रम institute का pre-primary/primary plan है।","For CBSE Classes 3-10, the subject order follows the class-wise, subject-wise structure used by Vedantu; chapters are based on CBSE Academic and NCERT textbooks. Tapping any subject opens its syllabus PDF directly. PG, LKG, UKG and Classes 1-2 follow the institute pre-primary/primary plan.","CBSE Class 3-10 ke subjects ka order Vedantu ke class-wise, subject-wise structure se milaya gaya hai; chapter CBSE Academic aur NCERT book par based hain. Kisi bhi subject par dabane se uska syllabus PDF seedha khulega. PG, LKG, UKG aur Class 1-2 ka syllabus institute ka pre-primary/primary plan hai.")}</p>`;
  }else{
   body=`<div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(subName(notesSubject))}</strong><small>${esc(book||profile.board)} · ${esc(classLabel(profile.cls))}</small></div></div>
   ${chapters.length?chapters.map((ch,i)=>{const pdf=noteForChapter(notesSubject,ch.en);return`
    <div class="chapter-row"><span class="num">${i+1}</span>
-    <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong><small>${classNum(profile.cls)<=0?(pdf?L("Activity नोट्स + PDF","Activity notes + PDF","Activity notes + PDF"):L("Activity नोट्स","Activity notes","Activity notes")):(pdf?L("पूरे नोट्स + PDF","Full notes + PDF","Poore notes + PDF"):L("पूरे नोट्स","Full notes","Poore notes"))}</small></div>
+    <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong><small>${classNum(profile.cls)<=0?(pdf?L("Activity नोट्स तैयार हैं + सर का PDF","Activity notes ready + sir's PDF","Activity notes taiyaar hain + sir ka PDF"):L("Activity नोट्स तैयार हैं — पढ़ो दबाओ","Activity notes ready — tap Read","Activity notes taiyaar hain — Padho dabao")):(pdf?L("नोट्स तैयार हैं + सर का PDF","Notes ready + sir's PDF","Notes taiyaar hain + sir ka PDF"):L("नोट्स तैयार हैं — explanation, example, practice","Notes ready — explanation, examples, practice","Notes taiyaar hain — explanation, example, practice"))}</small></div>
     <button class="btn outline small" onclick="openChapter(${i})">${L("पढ़ो","Read","Padho")}</button>
     ${pdf?`<a class="btn primary small" href="${esc(pdf.file_url)}" target="_blank" rel="noopener" download>PDF</a>`:""}
    </div>`}).join(""):`<div class="empty"><strong>${L("इस विषय के अध्याय अभी नहीं हैं","No chapters for this subject yet","Is subject ke chapter abhi nahi hain")}</strong></div>`}
   </div>
-  <p class="source-note">${classNum(profile.cls)<=0?L("छोटी कक्षा के नोट्स activity वाले हैं — तस्वीर देखना, बोलना, tracing और छोटी practice। बड़े सवाल नहीं हैं।","Early-class notes are activity notes — looking at pictures, speaking, tracing and short practice. There are no big questions.","Chhoti class ke notes activity wale hain — tasveer dekhna, bolna, tracing aur chhoti practice. Bade sawal nahi hain."):L("हर अध्याय के पूरे नोट्स अपने शब्दों में हैं — परिभाषा, उदाहरण, सूत्र और revision के साथ। किताब की copy नहीं है। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","Every chapter has full notes in our own words — definitions, examples, formulas and revision. Not a copy of the book. When sir uploads a PDF, it will appear with the chapter.","Har chapter ke poore notes apne shabdon mein hain — definition, example, formula, revision ke saath. Book ki copy nahi hai. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>`;
+  <p class="source-note">${classNum(profile.cls)<=0?L("छोटी कक्षा के नोट्स activity वाले हैं — तस्वीर देखना, बोलना, tracing और छोटी practice। बड़े सवाल नहीं हैं।","Early-class notes are activity notes — looking at pictures, speaking, tracing and short practice. There are no big questions.","Chhoti class ke notes activity wale hain — tasveer dekhna, bolna, tracing aur chhoti practice. Bade sawal nahi hain."):L("हर अध्याय के नोट्स अपने शब्दों में हैं — परिभाषा, उदाहरण, सूत्र और revision के साथ। किताब की copy नहीं है। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","Every chapter has notes in our own words — definitions, examples, formulas and revision. Not a copy of the book. When sir uploads a PDF, it will appear with the chapter.","Har chapter ke notes apne shabdon mein hain — definition, example, formula, revision ke saath. Book ki copy nahi hai. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>`;
  }
  const isSyl=notesTab==="syllabus";
  $("#page-notes").innerHTML=pageHead(isSyl?L("पाठ्यक्रम","Syllabus","Syllabus"):L("नोट्स","Notes","Notes"),
@@ -782,46 +1019,121 @@ function syllabusPdfUrl(subject){
  return "";
 }
 function officialSyllabusLink(){
- const url=syllabusPdfUrl(notesSubject);
- if(!url)return `<p class="syllabus-pdf-note">${L("किसी विषय पर दबाओ — उसका syllabus PDF खुलेगा।","Tap any subject — its syllabus PDF will open.","Kisi subject par dabao — uska syllabus PDF khulega.")}</p>`;
- const boardName=profile.board==="UP Board"?"UPMSP":"CBSE";
- return `<p style="margin:12px 0"><a class="btn primary" href="${url}" target="_blank" rel="noopener">${L(`Official ${boardName} Syllabus PDF खोलो`,`Open official ${boardName} syllabus PDF`,`Official ${boardName} Syllabus PDF kholo`)} · ${esc(subName(notesSubject))}</a></p>`;
+ return `<p class="syllabus-pdf-note">${L("किसी विषय पर दबाओ — उसका syllabus PDF सीधा खुलेगा।","Tap any subject — its syllabus PDF will open directly.","Kisi subject par dabao — uska syllabus PDF seedha khulega.")}</p>`;
 }
-/* Subject click = syllabus PDF open. Official PDF jahan hai wahan wahi,
-   baaki class/board mein app ke syllabus ki saaf PDF sheet (Save/Print). */
-function selectSyllabusSubject(subject){
- notesSubject=subject;
- /* Asli link apna kaam karega (PDF naye tab mein). Chapter list
-    thodi der baad taaza karo, taaki click ruke nahi. */
- setTimeout(()=>{if(curPage==="notes"&&notesTab==="syllabus"){renderNotes();observeReveals()}},800);
-}
-/* Subject click = syllabus PDF open. Official PDF asli link se khulta hai;
-   baaki class/board mein syllabus sheet app ke andar hi khulti hai
-   (pehle naya blank page khulta tha jo phone par blank reh jata tha).
-   Sheet par PDF Save/Print button hai. */
+/* Subject click = seedha asli PDF open (print sheet nahi).
+   Har class/board/subject ke liye app khud syllabus ka PDF bana kar
+   browser ke PDF viewer mein kholta hai — bahari site ke PDF par
+   nirbhar nahi, isliye phone par blank/print screen nahi aata. */
 function openSyllabusPDF(subject){
  notesSubject=subject;
- renderNotes();observeReveals();
+ try{
+  const official=syllabusPdfUrl(subject);
+  if(official){const w=window.open(official,"_blank","noopener,noreferrer");toast(w?L("Syllabus PDF browser में खुल गया","Syllabus PDF opened in the browser","Syllabus PDF browser mein khul gaya"):L("PDF नहीं खुला — browser popup allow करो","PDF did not open — allow browser popups","PDF nahi khula — browser popup allow karo"));return}
+  const blob=makeSyllabusPdf(subject);
+  const url=URL.createObjectURL(blob);
+  const win=window.open(url,"_blank");
+  if(!win){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";document.body.appendChild(a);a.click();a.remove()}
+  toast(L("Syllabus PDF browser में खुल गया","Syllabus PDF opened in the browser","Syllabus PDF browser mein khul gaya"));
+  setTimeout(()=>URL.revokeObjectURL(url),300000);
+ }catch(e){
+  toast(L("PDF नहीं खुला, फिर दबाओ","PDF did not open, tap again","PDF nahi khula, phir dabao"));
+ }
+ setTimeout(()=>{if(curPage==="notes"&&notesTab==="syllabus"){renderNotes();observeReveals()}},400);
+}
+function makeSyllabusPdf(subject){
  const chapters=chaptersFor(profile.cls,subject,profile.board);
  const book=bookFor(profile.cls,subject,profile.board);
- const rows=chapters.map((ch,i)=>`<div class="syl-sheet-row"><span class="syl-sheet-no">${i+1}</span><span><small>${chapterLabel(i+1)}</small><strong>${esc(chapterTitle(ch))}</strong></span></div>`).join("");
- openModal(`<div class="syl-sheet">
-  <small class="syl-sheet-brand">Mohit Teaching Institute · ${esc(SYL.session||"2026-27")}</small>
-  <h2>${esc(subName(subject))} ${L("पाठ्यक्रम","Syllabus","Syllabus")}</h2>
-  <p class="muted">${esc(profile.board)} · ${esc(classLabel(profile.cls))}${book?" · "+esc(book):""} · ${chapters.length} ${L("अध्याय","chapters","chapters")}</p>
-  <div class="syl-sheet-list">${rows||`<p>${L("इस विषय का पाठ्यक्रम अभी नहीं है।","No syllabus for this subject yet.","Is subject ka syllabus abhi nahi hai.")}</p>`}</div>
-  <p class="muted syl-sheet-foot">${L("नीचे वाले button से इस syllabus को PDF में save कर सकते हो।","Use the button below to save this syllabus as a PDF.","Neeche wale button se is syllabus ko PDF mein save kar sakte ho.")}</p>
-  <div class="btn-row syl-sheet-actions">
-   <button class="btn outline grow" onclick="closeModal()">${L("बंद करो","Close","Band karo")}</button>
-   <button class="btn primary grow" onclick="printSyllabusSheet()">${L("PDF Save / Print करो","Save / Print PDF","PDF Save / Print karo")}</button>
-  </div>
- </div>`);
+ const official=syllabusPdfUrl(subject);
+ const W=1240,H=1754,M=90; /* A4 @150dpi */
+ const pages=[];let cv,ctx,y;
+ const wrap=(text,maxW)=>{const words=String(text).split(/\s+/);const lines=[];let line="";
+  for(const w of words){const t=line?line+" "+w:w;if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w}else line=t}
+  if(line)lines.push(line);return lines};
+ const newPage=(first)=>{
+  cv=document.createElement("canvas");cv.width=W;cv.height=H;ctx=cv.getContext("2d");
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#03122e";ctx.fillRect(0,0,W,first?250:120);
+  ctx.fillStyle="#f5b921";ctx.fillRect(0,first?250:120,W,10);
+  ctx.fillStyle="#ffffff";ctx.textBaseline="top";
+  if(first){
+   ctx.font="700 34px system-ui,sans-serif";
+   ctx.fillText("MOHIT TEACHING INSTITUTE",M,48);
+   ctx.font="800 58px system-ui,sans-serif";
+   wrap(`${subName(subject)} ${L("पाठ्यक्रम","Syllabus","Syllabus")}`,W-M*2).slice(0,2)
+    .forEach((ln,i)=>ctx.fillText(ln,M,102+i*66));
+   y=310;
+   ctx.fillStyle="#33415c";ctx.font="600 36px system-ui,sans-serif";
+   const meta=`${profile.board} · ${classLabel(profile.cls)}${book?" · "+book:""} · ${SYL.session||"2026-27"} · ${chapters.length} ${L("अध्याय","chapters","chapters")}`;
+   wrap(meta,W-M*2).forEach(ln=>{ctx.fillText(ln,M,y);y+=48});
+   y+=26;
+  }else{
+   ctx.font="700 34px system-ui,sans-serif";
+   ctx.fillText(`${subName(subject)} ${L("पाठ्यक्रम","Syllabus","Syllabus")} · ${classLabel(profile.cls)}`,M,42);
+   y=180;
+  }
+  pages.push(cv);
+ };
+ newPage(true);
+ if(!chapters.length){
+  ctx.fillStyle="#33415c";ctx.font="600 40px system-ui,sans-serif";
+  wrap(L("इस विषय का पाठ्यक्रम अभी नहीं है।","No syllabus for this subject yet.","Is subject ka syllabus abhi nahi hai."),W-M*2)
+   .forEach(ln=>{ctx.fillText(ln,M,y);y+=54});
+ }
+ chapters.forEach((ch,i)=>{
+  ctx.font="700 38px system-ui,sans-serif";
+  const titleLines=wrap(chapterTitle(ch),W-M*2-110);
+  const need=titleLines.length*50+44;
+  if(y+need>H-140)newPage(false);
+  ctx.fillStyle="#e8f0ff";
+  ctx.beginPath();ctx.roundRect(M,y,72,72,18);ctx.fill();
+  ctx.fillStyle="#0b3d91";ctx.font="800 36px system-ui,sans-serif";ctx.textAlign="center";
+  ctx.fillText(String(i+1),M+36,y+16);ctx.textAlign="left";
+  ctx.fillStyle="#2f6fed";ctx.font="800 27px system-ui,sans-serif";
+  ctx.fillText(chapterLabel(i+1).toUpperCase(),M+104,y);
+  ctx.fillStyle="#101828";ctx.font="700 40px system-ui,sans-serif";
+  titleLines.forEach((ln,j)=>ctx.fillText(ln,M+104,y+38+j*50));
+  y+=need;
+  ctx.strokeStyle="#dbe3f0";ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(M,y-16);ctx.lineTo(W-M,y-16);ctx.stroke();
+ });
+ if(official){
+  if(y+150>H-140)newPage(false);
+  ctx.fillStyle="#33415c";ctx.font="600 30px system-ui,sans-serif";
+  wrap(`${L("आधिकारिक PDF","Official PDF","Official PDF")}: ${official}`,W-M*2)
+   .forEach(ln=>{ctx.fillText(ln,M,y);y+=42});
+ }
+ pages.forEach((p,i)=>{
+  const c=p.getContext("2d");c.fillStyle="#7a8699";c.font="600 28px system-ui,sans-serif";
+  c.fillText(`Mohit Teaching Institute · ${i+1} / ${pages.length}`,M,H-78);
+ });
+ return imagesToPdf(pages.map(p=>p.toDataURL("image/jpeg",0.92)),W,H);
 }
-function printSyllabusSheet(){
- document.body.classList.add("printing-syllabus");
- const done=()=>{document.body.classList.remove("printing-syllabus");window.removeEventListener("afterprint",done)};
- window.addEventListener("afterprint",done);
- setTimeout(()=>{try{window.print()}catch(e){}setTimeout(done,1500)},60);
+/* Canvas pages (JPEG) ko asli multi-page PDF mein bandho. */
+function imagesToPdf(dataUrls,W,H){
+ const enc=new TextEncoder();const chunks=[];let len=0;const offsets=[];
+ const push=b=>{chunks.push(b);len+=b.length};
+ const pushText=t=>push(enc.encode(t));
+ const jpegs=dataUrls.map(u=>{
+  const bin=atob(u.split(",")[1]);const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return bytes});
+ const pageIds=jpegs.map((_,i)=>3+i*3);
+ pushText("%PDF-1.4\n");
+ const obj=(id,body)=>{offsets[id]=len;pushText(`${id} 0 obj\n`);body();pushText("\nendobj\n")};
+ obj(1,()=>pushText("<< /Type /Catalog /Pages 2 0 R >>"));
+ obj(2,()=>pushText(`<< /Type /Pages /Kids [${pageIds.map(id=>id+" 0 R").join(" ")}] /Count ${pageIds.length} >>`));
+ jpegs.forEach((jpg,i)=>{
+  const pid=pageIds[i],cid=pid+1,iid=pid+2;
+  obj(pid,()=>pushText(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im${i} ${iid} 0 R >> >> /Contents ${cid} 0 R >>`));
+  const content=`q 595 0 0 842 0 0 cm /Im${i} Do Q`;
+  obj(cid,()=>{pushText(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`)});
+  obj(iid,()=>{pushText(`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);push(jpg);pushText("\nendstream")});
+ });
+ const xref=len;const count=3+jpegs.length*3;
+ pushText(`xref\n0 ${count}\n0000000000 65535 f \n`);
+ for(let id=1;id<count;id++)pushText(String(offsets[id]).padStart(10,"0")+" 00000 n \n");
+ pushText(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+ return new Blob(chunks,{type:"application/pdf"});
 }
 
 /* Revision-notes format (Vedantu-style structure, apne shabdon mein — copy nahi):
@@ -834,13 +1146,30 @@ function revSection(num,hi,en,hg,body){
 /* PG/LKG/UKG activity notes — chhoti class ke level ke:
    tasveer dekhna, bolna, tracing, picture matching, chhoti activity.
    Bade sawal, paribhasha, kavi-bhaav, MCQ yahan nahi hain. */
+
+/* PG asli tasveer (apni banayi SVG drawing) — emoji nahi */
+function earlyPic(kind){
+ const c='viewBox="0 0 120 100" role="img" aria-label="picture" style="width:92px;height:76px"';
+ if(kind==="anaar")return`<svg ${c}><circle cx="60" cy="58" r="34" fill="#c62828"/><path d="M48 28 L54 12 L62 24 L70 12 L74 30 Z" fill="#8e1414"/><circle cx="48" cy="50" r="5" fill="#ef9a9a"/><circle cx="66" cy="62" r="5" fill="#ef9a9a"/><circle cx="56" cy="72" r="5" fill="#ffcdd2"/></svg>`;
+ if(kind==="aam")return`<svg ${c}><path d="M60 22 C92 22 100 52 88 74 C76 94 40 94 30 72 C20 50 32 22 60 22Z" fill="#f9a825"/><path d="M60 22 C58 12 64 6 74 6 C72 16 66 22 60 22Z" fill="#43a047"/><ellipse cx="48" cy="48" rx="12" ry="18" fill="#ffca28"/></svg>`;
+ if(kind==="imli")return`<svg ${c}><path d="M30 78 C34 48 58 24 92 16 C96 34 78 66 44 84 C36 88 28 86 30 78Z" fill="#6d4c41"/><path d="M40 74 C48 52 66 34 88 24" stroke="#8d6e63" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M88 18 C92 8 102 6 108 10 C104 18 96 22 88 18Z" fill="#43a047"/></svg>`;
+ if(kind==="seb")return`<svg ${c}><path d="M60 34 C44 20 18 34 22 60 C26 84 46 94 60 88 C74 94 94 84 98 60 C102 34 76 20 60 34Z" fill="#d32f2f"/><path d="M60 32 C60 20 66 14 74 12" stroke="#5d4037" stroke-width="5" fill="none"/><path d="M74 14 C84 4 98 8 100 10 C94 22 82 24 74 14Z" fill="#43a047"/></svg>`;
+ if(kind==="kutta")return`<svg ${c}><ellipse cx="58" cy="62" rx="34" ry="24" fill="#a1887f"/><circle cx="92" cy="44" r="20" fill="#bcaaa4"/><path d="M80 30 L72 12 L92 22Z" fill="#8d6e63"/><circle cx="98" cy="42" r="3.5" fill="#263238"/><ellipse cx="108" cy="52" rx="7" ry="5" fill="#4e342e"/><path d="M26 54 C14 48 10 36 16 28" stroke="#8d6e63" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M42 82 V94 M74 82 V94" stroke="#8d6e63" stroke-width="7" stroke-linecap="round"/></svg>`;
+ if(kind==="billi")return`<svg ${c}><ellipse cx="56" cy="64" rx="32" ry="22" fill="#ffb74d"/><circle cx="90" cy="46" r="19" fill="#ffcc80"/><path d="M76 34 L72 16 L88 26Z M100 32 L106 16 L92 26Z" fill="#fb8c00"/><circle cx="84" cy="44" r="3" fill="#263238"/><circle cx="96" cy="44" r="3" fill="#263238"/><path d="M26 56 C12 52 8 38 16 30" stroke="#fb8c00" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`;
+ if(kind==="haathi")return`<svg ${c}><ellipse cx="54" cy="56" rx="36" ry="27" fill="#90a4ae"/><circle cx="90" cy="46" r="21" fill="#b0bec5"/><path d="M104 54 C112 66 110 80 102 88" stroke="#90a4ae" stroke-width="10" fill="none" stroke-linecap="round"/><ellipse cx="82" cy="44" rx="11" ry="15" fill="#78909c"/><circle cx="94" cy="42" r="3" fill="#263238"/><path d="M36 78 V94 M68 78 V94" stroke="#78909c" stroke-width="9" stroke-linecap="round"/></svg>`;
+ if(kind==="ghar")return`<svg ${c}><path d="M18 52 L60 18 L102 52Z" fill="#c62828"/><rect x="30" y="52" width="60" height="40" fill="#ffe0b2"/><rect x="52" y="66" width="16" height="26" fill="#6d4c41"/><rect x="36" y="60" width="12" height="12" fill="#81d4fa"/><rect x="74" y="60" width="12" height="12" fill="#81d4fa"/></svg>`;
+ if(kind==="taara")return`<svg ${c}><path d="M60 8 L72 40 L106 42 L79 63 L88 96 L60 76 L32 96 L41 63 L14 42 L48 40Z" fill="#fbc02d" stroke="#f57f17" stroke-width="3"/></svg>`;
+ if(kind==="chaand")return`<svg ${c}><path d="M82 12 A42 42 0 1 0 82 88 A34 34 0 1 1 82 12Z" fill="#fdd835"/></svg>`;
+ if(kind==="machhli")return`<svg ${c}><path d="M14 52 C36 26 74 26 96 52 C74 78 36 78 14 52Z" fill="#29b6f6"/><path d="M92 52 L112 32 V72Z" fill="#0288d1"/><circle cx="36" cy="46" r="4.5" fill="#263238"/><path d="M52 34 C58 46 58 58 52 70" stroke="#0288d1" stroke-width="4" fill="none"/></svg>`;
+ return`<svg ${c}><circle cx="60" cy="50" r="34" fill="#ffe082"/></svg>`;
+}
 function earlyNotesHTML(subject,ch,index){
  const title=chapterTitle(ch), text=(ch.en+" "+ch.hi).toLowerCase();
  const T=(hi,en,hg)=>L(hi,en,hg);
  let cards=null,trace="",activity="";
- const C=(big,hi,en,hg)=>({big,label:T(hi,en,hg)});
+ const C=(big,hi,en,hg,pic)=>({big,label:T(hi,en,hg),pic});
  if(subject==="Hindi"){
-  if(/swar|स्वर/.test(text)&&!/vyanjan|व्यंजन/.test(text)){cards=[C("अ","अ — अनार","a — Anaar (pomegranate)","a — Anaar"),C("आ","आ — आम","aa — Aam (mango)","aa — Aam"),C("इ","इ — इमली","i — Imli (tamarind)","i — Imli")];trace="अ आ इ ई"}
+  if(/swar|स्वर/.test(text)&&!/vyanjan|व्यंजन/.test(text)){cards=[C("अ","अ — अनार","a — Anaar (pomegranate)","a — Anaar","anaar"),C("आ","आ — आम","aa — Aam (mango)","aa — Aam","aam"),C("इ","इ — इमली","i — Imli (tamarind)","i — Imli","imli")];trace="अ आ इ ई"}
   else if(/vyanjan|व्यंजन|swar aur|स्वर और/.test(text)){cards=[C("क","क — कबूतर","ka — Kabootar (pigeon)","ka — Kabootar"),C("ख","ख — खरगोश","kha — Khargosh (rabbit)","kha — Khargosh"),C("ग","ग — गाय","ga — Gaay (cow)","ga — Gaay")];trace="क ख ग"}
   else if(/matra|मात्रा/.test(text)){cards=[C("का","का — काला","kaa — Kaalaa (black)","kaa — Kaalaa"),C("कि","कि — किताब","ki — Kitaab (book)","ki — Kitaab"),C("की","की — कील","kee — Keel (nail)","kee — Keel")];trace="का कि की"}
   else if(/rang|रंग|colour/.test(text)){cards=[C("🔴","लाल रंग","Red colour","Laal rang"),C("🔵","नीला रंग","Blue colour","Neela rang"),C("🟡","पीला रंग","Yellow colour","Peela rang")];trace="○ □ △"}
@@ -883,12 +1212,12 @@ function earlyNotesHTML(subject,ch,index){
  return`<p class="rev-badge">${T("छोटी कक्षा Activity Notes — देखो, बोलो, बनाओ","Early-class Activity Notes — look, say, make","Chhoti class Activity Notes — dekho, bolo, banao")}</p>
  ${sec("आज क्या सीखेंगे","What we will learn today","Aaj kya seekhenge",
   `<p class="note-about">${T(`आज हम सिर्फ़ एक बात सीखेंगे — ${esc(title)}। तस्वीर देखो और मेरे साथ बोलो।`,`Today we will learn just one thing — ${esc(title)}. Look at the pictures and say it with me.`,`Aaj hum sirf ek baat seekhenge — ${esc(title)}. Tasveer dekho aur mere saath bolo.`)}</p>
-   <div class="early-cards">${cards.map(c=>`<div class="early-card"><span class="early-big">${esc(c.big)}</span><strong>${esc(c.label)}</strong></div>`).join("")}</div>`)}
+   <div class="early-cards">${cards.map(c=>`<div class="early-card">${c.pic?earlyPic(c.pic):`<span class="early-big">${esc(c.big)}</span>`}<strong>${esc(c.label)}</strong></div>`).join("")}</div>`)}
  ${sec("उंगली से tracing करो","Trace with your finger","Ungli se tracing karo",
   `<div class="early-trace" aria-label="${esc(trace)}">${esc(trace)}</div>
    <p>${T("पहले हवा में उंगली से बनाओ, फिर कॉपी में धीरे-धीरे लिखो या बनाओ।","First make it in the air with your finger, then slowly write or draw it in your copy.","Pehle hawa mein ungli se banao, phir copy mein dheere-dheere likho ya banao.")}</p>`)}
  ${sec("तस्वीर मिलाओ","Match the picture","Tasveer milao",
-  `<div class="early-match">${cards.map((c,i)=>`<div class="early-match-row"><span class="early-big small">${esc(c.big)}</span><span class="early-line" aria-hidden="true"></span><strong>${esc(matchOrder[i].label)}</strong></div>`).join("")}</div>
+  `<div class="early-match">${cards.map((c,i)=>`<div class="early-match-row">${c.pic?earlyPic(c.pic):`<span class="early-big small">${esc(c.big)}</span>`}<span class="early-line" aria-hidden="true"></span><strong>${esc(matchOrder[i].label)}</strong></div>`).join("")}</div>
    <p>${T("बाईं तस्वीर को सही नाम से उंगली से मिलाओ।","Join each picture on the left to its correct name with your finger.","Baayein tasveer ko sahi naam se ungli se milao.")}</p>`)}
  ${sec("बोलकर practice करो","Say it aloud","Bolkar practice karo",
   `<ul class="check-list">${cards.map(c=>`<li><label><input type="checkbox"> ${T("मेरे साथ बोलो","Say with me","Mere saath bolo")}: <strong>${esc(c.label)}</strong></label></li>`).join("")}</ul>`)}
@@ -933,9 +1262,11 @@ function revisionNotesHTML(subject,ch,index,notes){
   </div>
   ${revision.length?`<ul class="check-list">${revision.map(x=>`<li><label><input type="checkbox"> ${esc(x)}</label></li>`).join("")}</ul>`:""}`;
  const quick=sec("झटपट दोहराव — परीक्षा से पहले यही पढ़ो","Quick revision — read this before the exam","Jhatpat revision — exam se pehle yahi padho",quickBody);
- return`<p class="rev-badge">${L("Revision Notes — पूरे नोट्स, अपने शब्दों में","Revision Notes — full notes in our own words","Revision Notes — poore notes, apne shabdon mein")}</p>${learn}${overview}${concepts}${definitions}${formulaSec}${diagram}${exampleSec}${questions}${mcqSec}${mistakeSec}${quick}`;
+ return`<p class="rev-badge">${L("Revision Notes — अपने शब्दों में","Revision Notes — in our own words","Revision Notes — apne shabdon mein")}</p>${learn}${overview}${concepts}${definitions}${formulaSec}${diagram}${exampleSec}${questions}${mcqSec}${mistakeSec}${quick}`;
 }
-function openChapter(i){notesChapter={subject:notesSubject,index:i};showPage("reader")}
+function openChapter(i){notesChapter={subject:notesSubject,index:i};showPage("reader");
+ const el=$("#page-reader");if(el&&!el.textContent.trim()){toast(L("अध्याय नहीं खुला, फिर दबाओ","Chapter did not open, tap again","Chapter nahi khula, phir dabao"));showPage("notes");return}
+ window.scrollTo({top:0});const h=$("#page-reader h1");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}}
 function renderReader(){
  if(!profile||!notesChapter){curPage="notes";renderNotes();return}
  const {subject,index}=notesChapter;
@@ -969,12 +1300,12 @@ function renderTests(){
  $("#page-tests").innerHTML=pageHead(L("टेस्ट","Test","Test"),
   L("सिर्फ सर के लगाए टेस्ट यहाँ दिखेंगे।","Only tests set by sir will appear here.","Sirf sir ke lagaye test yahan dikhenge."))+
  (tests.length?`<div class="stack">${tests.map(t=>{
-   const done=userAttempts().some(a=>a.testId===t.id);
+   const done=userAttempts().some(a=>String(a.testId)===String(t.id));
    const qn=Array.isArray(t.questions)?t.questions.length:0;
-   return`<article class="test-card2 reveal"><span class="badge ${t.status==="available"?"green":"amber"}">${t.status==="available"?L("शुरू कर सकते हो","You can start","Shuru kar sakte ho"):L("आने वाला है","Coming soon","Aane wala hai")}</span>
-   <h3>${esc(t.title)}</h3><p class="muted">${esc(subName(t.subject))} · ${qn} ${L("सवाल","questions","sawal")} · ${t.duration_minutes||30} min${t.scheduled_at?" · "+fmtDate(t.scheduled_at):""}</p>
+   return`<article class="test-card2 reveal"><span class="badge ${done?"amber":t.status==="available"?"green":"amber"}">${done?L("Submit हो गया","Submitted","Submit ho gaya"):t.status==="available"?L("शुरू कर सकते हो","You can start","Shuru kar sakte ho"):L("आने वाला है","Coming soon","Aane wala hai")}</span>
+   <h3>${esc(t.title)}</h3><p class="muted">${testScopeLabel(t)}<br>${qn} ${L("सवाल","questions","sawal")} · ${t.duration_minutes||30} min${t.scheduled_at?" · "+fmtDate(t.scheduled_at):""}</p>
    ${t.syllabus?`<p>${esc(t.syllabus)}</p>`:""}
-   ${t.status==="available"&&qn?`<button class="btn primary wide" onclick="startExam('${t.id}')">${done?L("फिर से दो","Take again","Phir se do"):L("टेस्ट शुरू करो","Start test","Test shuru karo")}</button>`
+   ${done?`<button class="btn outline wide" disabled>${L("Submit हो गया — दोबारा नहीं दे सकते","Submitted — you cannot take it again","Submit ho gaya — dobara nahi de sakte")}</button>`:t.status==="available"&&qn?`<button class="btn primary wide" onclick="startExam('${t.id}')">${L("टेस्ट शुरू करो","Start test","Test shuru karo")}</button>`
     :`<button class="btn outline wide" disabled>${L("अभी शुरू नहीं हुआ","Not started yet","Abhi shuru nahi hua")}</button>`}
    </article>`}).join("")}</div>`
  :`<div class="empty reveal"><strong>${L("सर ने अभी कोई टेस्ट नहीं लगाया","Sir has not set any test yet","Sir ne abhi koi test nahi lagaya")}</strong><p>${L("टेस्ट लगेगा तो यहाँ दिखेगा।","When a test is set, it will appear here.","Test lagega to yahan dikhega.")}</p></div>`);
@@ -987,6 +1318,7 @@ function normQuestions(t){
 function saveExamDraft(){if(!exam||!profile)return;store.set("examDraft",{testId:String(exam.test.id),name:profile.name,cls:profile.cls,board:profile.board,answers:exam.answers,current:exam.current,seconds:exam.seconds,savedAt:Date.now()})}
 function startExam(id){
  const t=myTests().find(x=>String(x.id)===String(id));if(!t)return;
+ if(userAttempts().some(a=>String(a.testId)===String(t.id))){toast(L("ये टेस्ट submit हो चुका है, दोबारा नहीं दे सकते","This test is already submitted, you cannot take it again","Ye test submit ho chuka hai, dobara nahi de sakte"));return}
  const qs=normQuestions(t);if(!qs.length){toast(L("इस टेस्ट में सवाल नहीं हैं","This test has no questions","Is test mein sawal nahi hain"));return}
  const draft=store.get("examDraft",null);
  const restore=draft&&String(draft.testId)===String(t.id)&&profile&&draft.name===profile.name&&draft.cls===profile.cls&&draft.board===profile.board&&Array.isArray(draft.answers)&&draft.answers.length===qs.length;
@@ -1033,6 +1365,7 @@ function confirmSubmit(){
 }
 function submitExam(auto){
  if(!exam)return;
+ if(userAttempts().some(a=>String(a.testId)===String(exam.test.id))){store.set("examDraft",null);stopExam();curPage="results";render();return}
  const qs=exam.questions;
  const score=qs.reduce((s,q,i)=>s+(exam.answers[i]===q.answer?1:0),0);
  attempts.unshift({testId:exam.test.id,title:exam.test.title,subject:exam.test.subject,
@@ -1104,12 +1437,12 @@ function renderProfile(){
 function adminAuthed(){return sessionStorage.getItem("mti-admin")==="1"}
 async function adminLogout(){try{await window.MTI_BACKEND.signOut()}catch(e){}
  sessionStorage.removeItem("mti-admin");curPage=studentHomePage();render()}
-function adminGo(tab){adminTab=tab;renderAdmin();observeReveals()}
+function adminGo(tab){adminTab=tab;if(tab==="fees"||tab==="admissions"){loadAdmissions();loadFees()}renderAdmin();observeReveals()}
 function classOptions(sel){return CLASSES.map(c=>`<option ${sel===c?"selected":""}>${c}</option>`).join("")}
 function boardOptions(sel){return BOARDS.map(b=>`<option ${sel===b?"selected":""}>${b}</option>`).join("")}
 const ALL_SUBJECTS=["Hindi","English","Maths","Science","Social Science","Sanskrit","EVS","Computer","GK","Drawing","Rhymes"];
 function subjectOptions(){return ALL_SUBJECTS.map(x=>`<option value="${x}">${subName(x)}</option>`).join("")}
-function statusLabel(st){return st==="pending"?L("लंबित","Pending","Pending"):st==="approved"?L("स्वीकृत","Approved","Approved"):st==="rejected"?L("अस्वीकृत","Rejected","Rejected"):st==="available"?L("लाइव","Live","Live"):st==="upcoming"?L("आने वाला","Upcoming","Upcoming"):st==="draft"?L("ड्राफ्ट","Draft","Draft"):st}
+function statusLabel(st){return st==="pending"?L("लंबित","Pending","Pending"):st==="approved"?L("स्वीकृत","Approved","Approved"):st==="rejected"?L("अस्वीकृत","Rejected","Rejected"):st==="available"?L("लाइव","Live","Live"):st==="upcoming"?L("आने वाला","Upcoming","Upcoming"):st==="draft"?L("ड्राफ्ट","Draft","Draft"):st==="removed"?L("हटाया गया","Removed","Hataya gaya"):st}
 function renderAdmin(){
  const page=$("#page-admin");
  if(!adminAuthed()){
@@ -1133,17 +1466,17 @@ function renderAdmin(){
    try{
     const {profile:p}=await window.MTI_BACKEND.signIn($("#adminEmail").value.trim(),$("#adminPass").value);
     if(!p||p.role!=="admin"){await window.MTI_BACKEND.signOut();err.textContent=L("यह ईमेल एडमिन का नहीं है। केवल संस्थान एडमिन लॉगिन कर सकता है।","This email is not the admin. Only the institute admin can log in.","Ye email admin ka nahi hai. Sirf institute admin login kar sakta hai.");return}
-    sessionStorage.setItem("mti-admin","1");adminTab="overview";renderAdmin();refreshBackend();loadAdmissions();
+    sessionStorage.setItem("mti-admin","1");adminTab="overview";renderAdmin();refreshBackend();loadAdmissions();loadFees();
    }catch(ex){err.textContent=ex.message||L("लॉगिन नहीं हुआ। ईमेल/पासवर्ड जाँचो।","Login failed. Check the email/password.","Login nahi hua. Email/password check karo.")}});
   return;
  }
- const tabs=[["overview",L("डैशबोर्ड","Dashboard","Dashboard")],["admissions",L("एडमिशन","Admission","Admission")+(admissionRequests.filter(r=>r.status==="pending").length?" ("+admissionRequests.filter(r=>r.status==="pending").length+")":"")],["announce",L("सूचना / छुट्टी","Updates / Holidays","Suchna / Chutti")],["notes",L("नोट्स PDF","Notes PDF","Notes PDF")],["tests",L("टेस्ट बनाओ","Create Test","Test banao")]];
+ const tabs=[["overview",L("डैशबोर्ड","Dashboard","Dashboard")],["admissions",L("एडमिशन","Admission","Admission")+(admissionRequests.filter(r=>r.status==="pending").length?" ("+admissionRequests.filter(r=>r.status==="pending").length+")":"")],["fees",L("फ़ीस","Fees","Fees")],["announce",L("सूचना / छुट्टी","Updates / Holidays","Suchna / Chutti")],["notes",L("नोट्स PDF","Notes PDF","Notes PDF")],["tests",L("टेस्ट बनाओ","Create Test","Test banao")]];
  page.innerHTML=`<div class="admin-shell">
   <aside class="admin-side"><div class="admin-id"><img src="logo-mark.png" alt="" width="44" height="44"><div><strong>${L("मोहित सर","Mohit Sir","Mohit Sir")}</strong><small>${L("एडमिन पैनल","Admin Panel","Admin Panel")}</small></div><span class="admin-live">LIVE</span></div>
   <nav class="admin-nav">${tabs.map(([id,label])=>`<button class="${adminTab===id?"on":""}" onclick="adminGo('${id}')">${label}</button>`).join("")}</nav>
   <div class="admin-side-foot"><button onclick="showPage(studentHomePage())">${L("छात्र ऐप देखो","View student app","Student app dekho")}</button>
   <button onclick="adminLogout()">${L("लॉगआउट","Logout","Logout")}</button></div></aside>
-  <div class="admin-main">${({overview:adminOverview,admissions:adminAdmissionsView,announce:adminAnnounce,notes:adminNotes,tests:adminTestsView}[adminTab]||adminOverview)()}</div>
+  <div class="admin-main">${({overview:adminOverview,admissions:adminAdmissionsView,fees:adminFeesView,announce:adminAnnounce,notes:adminNotes,tests:adminTestsView}[adminTab]||adminOverview)()}</div>
  </div>`;
  bindAdminForms();
 }
@@ -1183,12 +1516,16 @@ function adminAdmissionsView(){
   ${r.status==="pending"?`<div class="btn-row" style="margin-top:10px">
    <button class="btn primary grow" onclick="decideAdmission('${r.id}','approved')">${L("स्वीकार करो","Approve","Approve karo")}</button>
    <button class="btn outline grow" onclick="decideAdmission('${r.id}','rejected')">${L("अस्वीकार करो","Reject","Reject karo")}</button></div>`:""}
+  ${r.status==="removed"
+   ?`<button class="btn primary wide" style="margin-top:10px" onclick="decideAdmission('${r.id}','approved')">${L("वापस approve करो — app फिर खुलेगा","Approve again — the app will reopen","Wapas approve karo — app phir khulega")}</button>`
+   :`<button class="btn danger wide" style="margin-top:10px" onclick="removeStudent('${r.id}')">${L("इस student को हटाओ (Remove)","Remove this student","Is student ko hatao (Remove)")}</button>`}
  </article>`;
  return adminHead(L("एडमिशन अनुरोध","Admission requests","Admission requests"),L("बच्चा form भरता है, तुम स्वीकार करोगे तब उसका ऐप खुलेगा।","The student fills the form; the app opens after you approve it.","Bachha form bharta hai, tum approve karoge tab uska app khulega."))+`
  <div class="kpi-row"><div class="kpi"><strong>${pend.length}</strong><small>${statusLabel("pending")}</small></div>
  <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="approved").length}</strong><small>${statusLabel("approved")}</small></div>
- <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="rejected").length}</strong><small>${statusLabel("rejected")}</small></div></div>
- <button class="btn outline wide" onclick="loadAdmissions()" style="margin-bottom:14px">${L("सूची ताज़ा करो","Refresh list","List refresh karo")}</button>
+ <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="rejected").length}</strong><small>${statusLabel("rejected")}</small></div>
+ <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="removed").length}</strong><small>${statusLabel("removed")}</small></div></div>
+ <button class="btn outline wide" onclick="loadAdmissions();loadFees()" style="margin-bottom:14px">${L("सूची ताज़ा करो","Refresh list","List refresh karo")}</button>
  ${pend.length?`<div class="stack">${pend.map(card).join("")}</div>`
   :`<div class="empty"><strong>${L("कोई लंबित अनुरोध नहीं है","No pending requests","Koi pending request nahi hai")}</strong><p>${L("नया बच्चा form भरेगा तो यहाँ दिखेगा।","A new student request will appear here.","Naya bachha form bharega to yahan dikhega.")}</p></div>`}
  ${done.length?`<div class="section-head"><h2>${L("पहले के फ़ैसले","Previous decisions","Pehle ke faisle")}</h2></div><div class="stack">${done.map(card).join("")}</div>`:""}`;
@@ -1230,6 +1567,82 @@ async function decideAdmission(id,status){
  }catch(e){toast(L("फ़ैसला सेव नहीं हुआ: ","Decision was not saved: ","Faisla save nahi hua: ")+(e.message||"error"))}
 }
 
+async function loadFees(){
+ const B=window.MTI_BACKEND;
+ if(!B||!B.enabled||!B.adminFees)return;
+ try{feeRecords=await B.adminFees()||[]}catch(e){}
+ if(curPage==="admin"&&(adminTab==="fees"||adminTab==="overview"))renderAdmin();
+}
+function adminFeesView(){
+ const students=admissionRequests.filter(r=>r.status==="approved");
+ const totalBaki=students.reduce((sum,r)=>sum+feeRemaining(feeOf(r.id)),0);
+ const bakiCount=students.filter(r=>feeRemaining(feeOf(r.id))>0).length;
+ const overdueCount=students.filter(r=>feeDueState(feeOf(r.id))==="overdue").length;
+ const noFeeCount=students.filter(r=>!feeOf(r.id)).length;
+ const card=r=>{
+  const f=feeOf(r.id);
+  return`<article class="admin-card">
+   <div class="admin-card-head"><h3>${esc(r.student_name)}</h3>${f?feeBadge(f):`<span class="badge grey">${L("फ़ीस नहीं डाली","No fees added","Fees nahi dali")}</span>`}</div>
+   <p class="muted">${esc(classLabel(r.class_name))} · ${esc(r.board)}${r.mobile?" · "+esc(r.mobile):""}</p>
+   ${f?`<p><strong>${L("बची है","Remaining","Bachi hai")}: ${fmtMoney(feeRemaining(f))}</strong>${f.due_date?` · ${L("आख़िरी तारीख़","Due date","Aakhri date")}: ${fmtDate(f.due_date)}`:""}</p>`:""}
+   <div class="form" style="margin-top:10px">
+    <div class="grid2">
+     <label>${L("कुल फ़ीस (₹)","Total fees (₹)","Kul fees (₹)")}<input id="feeTotal-${r.id}" type="number" min="0" step="any" inputmode="decimal" placeholder="1000" value="${f?esc(f.total_amount):""}" oninput="feePreview('${r.id}')"></label>
+     <label>${L("दे दी (₹)","Paid (₹)","De di (₹)")}<input id="feePaid-${r.id}" type="number" min="0" step="any" inputmode="decimal" placeholder="0" value="${f?esc(f.paid_amount):""}" oninput="feePreview('${r.id}')"></label>
+    </div>
+    <div class="grid2">
+     <label>${L("आख़िरी तारीख़ (कब तक देनी है)","Due date (pay by)","Aakhri date (kab tak deni hai)")}<input id="feeDue-${r.id}" type="date" value="${f&&f.due_date?esc(String(f.due_date).slice(0,10)):""}"></label>
+     <label>${L("नोट (चाहो तो)","Note (optional)","Note (chaho to)")}<input id="feeNote-${r.id}" maxlength="200" placeholder="${L("जैसे: हर महीने की 10 तारीख़","For example: 10th of every month","Jaise: har mahine ki 10 date")}" value="${f?esc(f.note||""):""}"></label>
+    </div>
+    <p class="fee-preview" id="feePrev-${r.id}">${f?L(`बची फ़ीस: ${fmtMoney(feeRemaining(f))}`,`Remaining fees: ${fmtMoney(feeRemaining(f))}`,`Bachi fees: ${fmtMoney(feeRemaining(f))}`):""}</p>
+    <button class="btn primary wide" onclick="saveFee('${r.id}')">${L("फ़ीस save करो — student को दिखेगी","Save fees — the student will see it","Fees save karo — student ko dikhegi")}</button>
+    <button class="btn danger wide" style="margin-top:10px" onclick="removeStudent('${r.id}')">${L("इस student को हटाओ (Remove)","Remove this student","Is student ko hatao (Remove)")}</button>
+   </div>
+  </article>`;
+ };
+ return adminHead(L("फ़ीस","Fees","Fees"),L("हर student की कुल फ़ीस, दे दी और आख़िरी तारीख़ लिखो — बची फ़ीस अपने आप निकलेगी और student के dashboard पर दिखेगी।","Write each student's total fees, paid amount and due date — the remaining amount is calculated automatically and shown on the student's dashboard.","Har student ki kul fees, de di aur aakhri date likho — bachi fees apne aap niklegi aur student ke dashboard par dikhegi."))+`
+ <div class="kpi-row">
+  <div class="kpi"><strong>${fmtMoney(totalBaki)}</strong><small>${L("कुल बची फ़ीस","Total remaining","Kul bachi fees")}</small></div>
+  <div class="kpi"><strong>${bakiCount}</strong><small>${L("student की फ़ीस बाकी","students with fees due","student ki fees baki")}</small></div>
+  <div class="kpi"><strong>${overdueCount}</strong><small>${L("तारीख़ निकल गई","due date passed","date nikal gayi")}</small></div>
+  <div class="kpi"><strong>${noFeeCount}</strong><small>${L("फ़ीस नहीं डाली","fees not added","fees nahi dali")}</small></div>
+ </div>
+ <button class="btn outline wide" onclick="loadAdmissions();loadFees()" style="margin-bottom:14px">${L("सूची ताज़ा करो","Refresh list","List refresh karo")}</button>
+ ${students.length?`<div class="stack">${students.map(card).join("")}</div>`
+  :`<div class="empty"><strong>${L("अभी कोई approved student नहीं है","No approved student yet","Abhi koi approved student nahi hai")}</strong><p>${L("Admission approve करोगे तो student यहाँ आएगा और उसकी फ़ीस डाल पाओगे।","Approve an admission and the student will appear here for fees.","Admission approve karoge to student yahan aayega aur uski fees daal paoge.")}</p></div>`}`;
+}
+function feePreview(id){
+ const total=parseFloat(document.getElementById("feeTotal-"+id).value)||0;
+ const paid=parseFloat(document.getElementById("feePaid-"+id).value)||0;
+ const el=document.getElementById("feePrev-"+id);
+ if(el)el.textContent=L(`बची फ़ीस: ${fmtMoney(Math.max(0,total-paid))}`,`Remaining fees: ${fmtMoney(Math.max(0,total-paid))}`,`Bachi fees: ${fmtMoney(Math.max(0,total-paid))}`);
+}
+async function saveFee(id){
+ const total=parseFloat(document.getElementById("feeTotal-"+id).value);
+ const paid=parseFloat(document.getElementById("feePaid-"+id).value)||0;
+ if(isNaN(total)||total<0){toast(L("कुल फ़ीस सही लिखो","Write the correct total fees","Kul fees sahi likho"));return}
+ if(paid<0){toast(L("दे दी रकम सही लिखो","Write the correct paid amount","De di rakam sahi likho"));return}
+ if(paid>total){toast(L("दे दी रकम कुल फ़ीस से ज़्यादा है — जाँच लो","Paid amount is more than total fees — please check","De di rakam kul fees se zyada hai — check kar lo"));return}
+ try{
+  await window.MTI_BACKEND.adminSaveFee(id,{
+   total_amount:total,paid_amount:paid,
+   due_date:document.getElementById("feeDue-"+id).value||null,
+   note:document.getElementById("feeNote-"+id).value.trim()||null});
+  toast(L("फ़ीस save हो गई — student के dashboard पर दिखेगी","Fees saved — it will show on the student's dashboard","Fees save ho gayi — student ke dashboard par dikhegi"));
+  await loadFees();
+ }catch(e){toast(L("फ़ीस save नहीं हुई — पहले supabase-fees-remove.sql चलाओ। ","Fees were not saved — first run supabase-fees-remove.sql. ","Fees save nahi hui — pehle supabase-fees-remove.sql chalao. ")+(e.message||""))}
+}
+async function removeStudent(id){
+ const r=admissionRequests.find(x=>x.id===id);
+ const name=r?r.student_name:"";
+ if(!confirm(L(`क्या ${name} को हटा दें? उसका app तुरंत बंद हो जाएगा। ग़लती हो तो बाद में वापस approve कर सकते हो।`,`Remove ${name}? Their app will close immediately. If it is a mistake, you can approve them again later.`,`Kya ${name} ko hata dein? Uska app turant band ho jayega. Galti ho to baad mein wapas approve kar sakte ho.`)))return;
+ try{
+  await window.MTI_BACKEND.adminRemoveStudent(id);
+  toast(L(`${name} हटा दिया — उसका app बंद हो जाएगा`,`${name} removed — their app will close`,`${name} hata diya — uska app band ho jayega`));
+  await loadAdmissions();await loadFees();
+ }catch(e){toast(L("हटाया नहीं गया — पहले supabase-fees-remove.sql चलाओ। ","Could not remove — first run supabase-fees-remove.sql. ","Hataya nahi gaya — pehle supabase-fees-remove.sql chalao. ")+(e.message||""))}
+}
+
 function adminOverview(){
  return adminHead(L("एडमिन डैशबोर्ड","Admin Dashboard","Admin Dashboard"),L("सूचना, नोट्स PDF और टेस्ट — सब यहीं से छात्र तक जाएगा।","Updates, notes PDFs and tests — everything reaches students from here.","Suchna, notes PDF aur test — sab yahin se student tak jayega."))+`
  <div class="kpi-row">
@@ -1238,9 +1651,11 @@ function adminOverview(){
   <div class="kpi"><strong>${notesFiles.length}</strong><small>${L("नोट्स PDF","Notes PDF","Notes PDF")}</small></div>
   <div class="kpi"><strong>${adminTests.length}</strong><small>${L("टेस्ट","Tests","Test")}</small></div>
   <div class="kpi"><strong>${adminTests.filter(t=>t.status==="available").length}</strong><small>${L("लाइव टेस्ट","Live tests","Live test")}</small></div>
+  <div class="kpi"><strong>${fmtMoney(admissionRequests.filter(r=>r.status==="approved").reduce((sum,r)=>sum+feeRemaining(feeOf(r.id)),0))}</strong><small>${L("कुल बची फ़ीस","Total fees remaining","Kul bachi fees")}</small></div>
  </div>
  <div class="grid2">
   <article class="admin-card"><h3>${L("एडमिशन अनुरोध","Admission requests","Admission requests")}</h3><p class="muted">${L("नए बच्चों को स्वीकार/अस्वीकार करो।","Approve or reject new students.","Naye bachhe approve/reject karo.")}</p><button class="btn primary" onclick="adminGo('admissions')">${L("एडमिशन देखो","View admissions","Admission dekho")}</button></article>
+  <article class="admin-card"><h3>${L("फ़ीस देखो / लिखो","View / add fees","Fees dekho / likho")}</h3><p class="muted">${L("किसकी कितनी फ़ीस बची है और आख़िरी तारीख़ कब है।","Whose fees remain and what the due date is.","Kiski kitni fees bachi hai aur aakhri date kab hai.")}</p><button class="btn primary" onclick="adminGo('fees')">${L("फ़ीस खोलो","Open fees","Fees kholo")}</button></article>
   <article class="admin-card"><h3>${L("छुट्टी / सूचना भेजो","Send holiday / update","Chutti / suchna bhejo")}</h3><p class="muted">${L("छात्र के डैशबोर्ड पर दिखेगी।","It will appear on the student dashboard.","Student ke dashboard par dikhegi.")}</p><button class="btn primary" onclick="adminGo('announce')">${L("सूचना लिखो","Write update","Suchna likho")}</button></article>
   <article class="admin-card"><h3>${L("नोट्स PDF अपलोड","Upload notes PDF","Notes PDF upload")}</h3><p class="muted">${L("क्लास, बोर्ड, विषय, अध्याय चुनकर PDF डालो।","Choose class, board, subject and chapter, then add the PDF.","Class, board, subject, chapter chunke PDF dalo.")}</p><button class="btn primary" onclick="adminGo('notes')">${L("PDF अपलोड करो","Upload PDF","PDF upload karo")}</button></article>
   <article class="admin-card"><h3>${L("अपना टेस्ट लगाओ","Set your test","Apna test lagao")}</h3><p class="muted">${L("सवाल तुम बनाओगे, वही छात्र को दिखेंगे।","You create the questions students will see.","Sawal tum banaoge, wahi student ko dikhenge.")}</p><button class="btn primary" onclick="adminGo('tests')">${L("टेस्ट बनाओ","Create test","Test banao")}</button></article>
@@ -1293,8 +1708,8 @@ function adminTestsView(){
  return adminHead(L("टेस्ट बनाओ","Create Test","Test banao"),L("सवाल तुम लिखोगे — ऐप अपने से कोई टेस्ट नहीं लगाएगा।","You write the questions — the app will not set any test by itself.","Sawal tum likhoge — app apne se koi test nahi lagayega."))+`
  <article class="admin-card"><form class="form" id="testForm">
   <label>${L("टेस्ट का नाम","Test name","Test ka naam")}<input id="testTitle" required maxlength="140" placeholder="${L("जैसे: Maths Weekly Test","For example: Maths Weekly Test","Jaise: Maths Weekly Test")}"></label>
-  <div class="grid2"><label>${L("क्लास","Class","Class")}<select id="testClass">${classOptions("Class 10")}</select></label>
-  <label>Board<select id="testBoard">${boardOptions()}</select></label></div>
+  <div class="grid2"><label>${L("क्लास","Class","Class")}<select id="testClass"><option value="All Classes">${L("सब क्लास","All classes","Sab class")}</option>${classOptions("Class 10")}</select></label>
+  <label>Board<select id="testBoard"><option value="Both Boards">${L("दोनों बोर्ड","Both boards","Dono board")}</option>${boardOptions()}</select></label></div>
   <div class="grid2"><label>${L("विषय","Subject","Subject")}<select id="testSubject">${subjectOptions()}</select></label>
   <label>${L("समय (मिनट)","Time (minutes)","Time (minute)")}<input id="testDuration" type="number" min="1" max="300" value="30" required></label></div>
   <label>${L("सिलेबस / अध्याय","Syllabus / chapter","Syllabus / chapter")}<input id="testSyllabus" maxlength="200" placeholder="${L("जैसे: अध्याय 1-2","For example: Chapter 1-2","Jaise: Chapter 1-2")}"></label>

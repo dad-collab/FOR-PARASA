@@ -11,21 +11,21 @@
 (function(){
 const CBSE={
 "PG":{
- Hindi:["स्वर (अ–अः)","व्यंजन (क–ज्ञ)","दो-तीन अक्षर वाले शब्द","मेरा परिवार","रंगों के नाम","फल और सब्ज़ी","जानवरों के नाम","कविताएँ"],
- English:["Capital Letters A–Z","Small Letters a–z","Phonics Sounds","Two and Three Letter Words","My Family","Colours and Shapes","Animals","Fruits and Vegetables","Rhymes"],
- Maths:["Numbers 1–50|संख्याएँ 1–50","Counting and Writing|गिनती और लिखना","Before, After and Between|पहले, बाद में, बीच में","Big–Small, More–Less|बड़ा–छोटा, ज़्यादा–कम","Shapes|आकार","Simple Addition|सरल जोड़","Simple Subtraction|सरल घटाव"],
+ Hindi:["Swar Picture Recognition (a, aa, i, ee)|स्वर पहचान — तस्वीर देखकर (अ, आ, इ, ई)","Colours in Pictures|रंगों की पहचान — तस्वीर से","My Family in Pictures|मेरा परिवार — तस्वीर से","Fruits and Vegetables|फल और सब्ज़ी की पहचान","Animals in Pictures|जानवरों की पहचान","Listen and Sing Rhymes|छोटी कविता सुनना और बोलना"],
+ English:["Capital Letters A–Z — Picture Letters","Colours and Shapes","My Family","Animals","Fruits and Vegetables","Rhymes — Listen and Sing"],
+ Maths:["Numbers 1–10 — Count and Say|संख्याएँ 1–10 — गिनो और बोलो","Big–Small, More–Less|बड़ा–छोटा, ज़्यादा–कम","Shapes and Colours|आकार और रंग","Count Objects in Pictures|तस्वीर में चीज़ें गिनना"],
  Drawing:["Colouring|रंग भरना","Tracing Lines and Shapes|रेखा व आकार ट्रेसिंग","Paper Folding|कागज़ मोड़ना","Clay Modelling|मिट्टी के खिलौने"],
  Rhymes:["Twinkle Twinkle","Johny Johny","मछली जल की रानी है","चंदा मामा","Counting Rhymes|गिनती कविता"]},
 "LKG":{
- Hindi:["स्वर पहचान (अ–अः)","व्यंजन पहचान (क–ज्ञ)","दो अक्षर वाले शब्द","अपना नाम लिखना","परिवार और स्कूल","रंग, फल और सब्ज़ी","जानवर और पक्षी","छोटी कविताएँ"],
- English:["Capital Letters A-Z","Small Letters a-z","Letter Sounds (Phonics)","Two-Letter Words","My Name and My Family","Colours, Fruits and Animals","Action Words","Rhymes and Songs"],
- Maths:["Numbers 1-50|संख्याएँ 1-50","Counting Objects|चीज़ें गिनना","Missing Numbers|बीच की संख्या","Big-Small, Long-Short|बड़ा-छोटा, लंबा-छोटा","Shapes and Colours|आकार और रंग","Before and After|पहले और बाद में","Simple Addition with Pictures|चित्र से सरल जोड़"],
+ Hindi:["Swar Recognition and Tracing (a–ah)|स्वर पहचान और ट्रेसिंग (अ–अः)","Vyanjan Recognition (ka–gya)|व्यंजन पहचान (क–ज्ञ)","Trace My Name|अपना नाम ट्रेस करना","परिवार और स्कूल","रंग, फल और सब्ज़ी","जानवर और पक्षी","छोटी कविताएँ"],
+ English:["Capital Letters A-Z","Small Letters a-z — Recognition","Letter Sounds (Phonics)","My Name and My Family","Colours, Fruits and Animals","Action Words","Rhymes and Songs"],
+ Maths:["Numbers 1-20|संख्याएँ 1-20","Counting Objects|चीज़ें गिनना","Missing Numbers|बीच की संख्या","Big-Small, Long-Short|बड़ा-छोटा, लंबा-छोटा","Shapes and Colours|आकार और रंग","Before and After|पहले और बाद में","Addition with Pictures up to 5|तस्वीर से 5 तक जोड़"],
  Drawing:["Colouring Pictures|चित्र में रंग भरना","Join the Dots|बिंदु जोड़ना","Tracing Shapes|आकार ट्रेस करना","Paper Craft|कागज़ की कला"],
  Rhymes:["Twinkle Twinkle Little Star","Baa Baa Black Sheep","मछली जल की रानी है","आलू कचालू बेटा","Counting Rhyme|गिनती कविता"]},
 "UKG":{
  Hindi:["स्वर और व्यंजन लिखना","मात्रा परिचय (आ, इ, ई)","दो-तीन अक्षर वाले शब्द","छोटे वाक्य पढ़ना","मेरा स्कूल और मेरा घर","ऋतुएँ और त्योहार","कहानी सुनना और बोलना","कविताएँ"],
  English:["Capital and Small Letters","Phonics: CVC Words","Three and Four Letter Words","This / That, I / You / He / She","Simple Sentences","Days, Months and Seasons","Opposite Words","Rhymes and Story Time"],
- Maths:["Numbers 1-100|संख्याएँ 1-100","Number Names 1-20|संख्या के नाम 1-20","Before, After and Between|पहले, बाद में, बीच में","Greater Than, Less Than|बड़ा, छोटा (>, <)","Addition up to 20|20 तक जोड़","Subtraction up to 20|20 तक घटाव","Shapes, Patterns and Measurement|आकार, पैटर्न व मापन","Days of the Week and Time|सप्ताह के दिन व समय"],
+ Maths:["Numbers 1-50|संख्याएँ 1-50","Number Names 1-10|संख्या के नाम 1-10","Before, After and Between|पहले, बाद में, बीच में","Greater Than, Less Than|बड़ा, छोटा (>, <)","Addition up to 10|10 तक जोड़","Subtraction up to 10|10 तक घटाव","Shapes, Patterns and Measurement|आकार, पैटर्न व मापन","Days of the Week and Time|सप्ताह के दिन व समय"],
  Drawing:["Draw and Colour|बनाओ और रंग भरो","Vegetable and Fruit Drawing|फल-सब्ज़ी चित्र","My Family Drawing|मेरा परिवार चित्र","Paper Folding and Craft|कागज़ मोड़ना व क्राफ्ट"],
  Rhymes:["Humpty Dumpty","Jack and Jill","चंदा मामा दूर के","नानी तेरी मोरनी","Action Rhymes|एक्शन कविताएँ"]},
 "Class 1":{

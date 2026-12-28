@@ -26,9 +26,20 @@ function answer(raw){
  const pick=(hi,en,hg)=>l==="hi"?hi:l==="en"?en:hg;
 
  if(has(q,"fees","fee","फ़ीस","फीस","paisa","paise","charge","kitne rupaye","कितने रुपये"))
-  return pick("ऐप में फ़ीस की जानकारी नहीं दी गई है। फ़ीस के लिए सर से सीधे पूछना होगा — मैं कोई रकम नहीं बना सकता।",
-   "Fees are not listed in this app. Please ask Sir directly about fees — I cannot make up an amount.",
-   "App mein fees ki jaankari nahi di gayi hai. Fees ke liye Sir se seedha poochhna hoga — main koi rakam nahi bana sakta.");
+  {
+   const f=get("myFee",null);
+   if(f){
+    const rem=Math.max(0,(+f.total_amount||0)-(+f.paid_amount||0));
+    const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+    const due=f.due_date?new Date(f.due_date+"T00:00:00").toLocaleDateString(l==="hi"?"hi-IN":"en-IN",{day:"numeric",month:"short",year:"numeric"}):"";
+    return pick(`तुम्हारी फ़ीस: कुल ${money(f.total_amount)}, दे दी ${money(f.paid_amount)}, बची है ${money(rem)}${due?", आख़िरी तारीख़ "+due:""}। ये डैशबोर्ड पर 'मेरी फ़ीस' में भी दिखता है।`,
+     `Your fees: total ${money(f.total_amount)}, paid ${money(f.paid_amount)}, remaining ${money(rem)}${due?", due date "+due:""}. This also shows under 'My fees' on the Dashboard.`,
+     `Tumhari fees: kul ${money(f.total_amount)}, de di ${money(f.paid_amount)}, bachi hai ${money(rem)}${due?", aakhri date "+due:""}. Ye Dashboard par 'Meri fees' mein bhi dikhta hai.`);
+   }
+   return pick("सर ने अभी तुम्हारी फ़ीस की जानकारी ऐप में नहीं डाली है। डालेंगे तो डैशबोर्ड पर 'मेरी फ़ीस' में कुल, दे दी, बची और आख़िरी तारीख़ दिखेगी। मैं कोई रकम नहीं बना सकता।",
+    "Sir has not added your fees details in the app yet. Once he does, the Dashboard 'My fees' card will show the total, paid, remaining and due date. I cannot make up an amount.",
+    "Sir ne abhi tumhari fees ki jaankari app mein nahi dali hai. Dalenge to Dashboard par 'Meri fees' mein kul, de di, bachi aur aakhri date dikhegi. Main koi rakam nahi bana sakta.");
+  }
  if(has(q,"phone number","mobile number","contact","whatsapp","call kar","फ़ोन","फोन नंबर","संपर्क","number do","number bata"))
   return pick("ऐप में सर का फ़ोन नंबर नहीं दिया गया है, इसलिए मैं कोई नंबर नहीं दे सकता। कोई सूचना हो तो डैशबोर्ड पर सर की सूचना में आएगी।",
    "Sir's phone number is not given in this app, so I cannot share a number. Any update from Sir appears on the Dashboard.",
@@ -46,7 +57,8 @@ function answer(raw){
    const st=a&&a.status;
    const statusLine=st==="approved"?pick(" तुम्हारा एडमिशन मंज़ूर हो चुका है।", " Your admission is already approved.", " Tumhara admission approve ho chuka hai.")
     :st==="pending"?pick(" तुम्हारा फॉर्म अभी सर के पास मंज़ूरी के लिए है — मंज़ूर होते ही ऐप खुल जाएगा।", " Your form is with Sir for approval — the app will open once approved.", " Tumhara form abhi Sir ke paas approval ke liye hai — approve hote hi app khul jayega.")
-    :st==="rejected"?pick(" तुम्हारा फॉर्म मंज़ूर नहीं हुआ था — सही जानकारी से दोबारा फॉर्म भर सकते हो।", " Your form was not approved — you can fill it again with correct details.", " Tumhara form approve nahi hua tha — sahi jaankari se dobara form bhar sakte ho."):"";
+    :st==="rejected"?pick(" तुम्हारा फॉर्म मंज़ूर नहीं हुआ था — सही जानकारी से दोबारा फॉर्म भर सकते हो।", " Your form was not approved — you can fill it again with correct details.", " Tumhara form approve nahi hua tha — sahi jaankari se dobara form bhar sakte ho.")
+    :st==="removed"?pick(" सर ने तुम्हें हटा दिया है, इसलिए ऐप बंद है — बात करनी हो तो सर से tuition पर मिलो।", " Sir has removed you, so the app is closed — meet Sir at the tuition to talk about it.", " Sir ne tumhe hata diya hai, isliye app band hai — baat karni ho to Sir se tuition par milo."):"";
    return pick("एडमिशन के लिए ऐप खोलते ही फॉर्म भरो — नाम, कक्षा, बोर्ड, अभिभावक का नाम, मोबाइल, स्कूल और पता। फॉर्म सर के पास जाएगा, सर मंज़ूर करेंगे तभी ऐप आगे खुलेगा।",
     "For admission, fill the form when the app opens — name, class, board, guardian name, mobile, school and address. The form goes to Sir, and the app opens only after Sir approves it.",
     "Admission ke liye app khulte hi form bharo — naam, class, board, guardian ka naam, mobile, school aur pata. Form Sir ke paas jayega, Sir approve karenge tabhi app aage khulega.")+statusLine;
