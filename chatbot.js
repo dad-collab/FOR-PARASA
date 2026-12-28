@@ -65,16 +65,16 @@ function answer(raw){
    "Notes mein chapter kholo, wahan PDF ka button milega — usse chapter ke notes PDF mein save/print kar sakte ho. Sir jo PDF upload karte hain, woh bhi usi chapter ke saath milta hai.");
  if(has(q,"syllabus","सिलेबस","pathyakram","पाठ्यक्रम"))
   return pick("नीचे 'नोट्स' में जाओ, ऊपर 'सिलेबस' वाला टैब चुनो — वहाँ तुम्हारे बोर्ड और कक्षा के सभी विषय और अध्याय 1, 2, 3 करके मिलेंगे। UP Board कक्षा 9-10 के लिए आधिकारिक UPMSP सिलेबस PDF का बटन भी है।",
-   "Go to Notes below and choose the Syllabus tab at the top — all subjects and chapters for your board and class are listed there as Chapter 1, 2, 3. For UP Board Class 9-10 there is also an official UPMSP syllabus PDF button.",
-   "Neeche Notes mein jao, upar Syllabus wala tab chuno — wahan tumhare board aur class ke sab subject aur Chapter 1, 2, 3 karke milenge. UP Board Class 9-10 ke liye official UPMSP syllabus PDF ka button bhi hai.");
+   "Open the Syllabus tab at the top — all subjects and chapters for your board and class are listed there as Chapter 1, 2, 3. Tap any subject and its syllabus PDF opens: the official board PDF in Classes 9-10, and a syllabus sheet you can save as PDF in other classes.",
+   "Upar Syllabus wala tab chuno — wahan tumhare board aur class ke sab subject aur Chapter 1, 2, 3 karke milenge. Kisi subject par dabao, uska syllabus PDF khul jayega: Class 9-10 mein official board PDF, baaki class mein syllabus sheet jo PDF mein save ho jati hai.");
  if(has(q,"notes","note","नोट्स","chapter","अध्याय","padhai","पढ़ाई","book","किताब"))
-  return pick("नीचे 'नोट्स' में विषय चुनो, फिर अध्याय 1, 2, 3 करके अध्याय खोलो — बड़े पैराग्राफ में नोट्स, चित्र/डायग्राम और सिर्फ़ सवाल मिलेंगे। PG, LKG, UKG से कक्षा 10 तक, CBSE और UP Board दोनों के नोट्स हैं।",
-   "In Notes below, choose a subject, then open Chapter 1, 2, 3 — you will get detailed paragraph notes, diagrams and questions only. Notes cover PG, LKG, UKG to Class 10 for both CBSE and UP Board.",
-   "Neeche Notes mein subject chuno, phir Chapter 1, 2, 3 karke chapter kholo — bade paragraph mein notes, diagram aur sirf sawal milenge. PG, LKG, UKG se Class 10 tak, CBSE aur UP Board dono ke notes hain.");
+  return pick("नीचे 'नोट्स' में विषय चुनो, फिर अध्याय 1, 2, 3 करके अध्याय खोलो। PG, LKG, UKG में तस्वीर, बोलना, tracing और छोटी activity वाले नोट्स हैं। बड़ी कक्षा में बड़े नोट्स, चित्र/डायग्राम, महत्वपूर्ण सवाल (सिर्फ़ सवाल) और MCQ practice (सिर्फ़ सवाल और विकल्प, जवाब नहीं) मिलते हैं। CBSE और UP Board दोनों के नोट्स हैं।",
+   "In Notes below, choose a subject, then open Chapter 1, 2, 3. PG, LKG and UKG have picture, speaking, tracing and small-activity notes. Senior classes get detailed notes, diagrams, important questions (questions only) and MCQ practice (question and options only, no answers). Notes cover both CBSE and UP Board.",
+   "Neeche Notes mein subject chuno, phir Chapter 1, 2, 3 karke chapter kholo. PG, LKG, UKG mein tasveer, bolna, tracing aur chhoti activity wale notes hain. Badi class mein bade notes, diagram, important sawal (sirf sawal) aur MCQ practice (sirf sawal aur options, jawab nahi) milte hain. CBSE aur UP Board dono ke notes hain.");
  if(has(q,"result","रिज़ल्ट","रिजल्ट","marks","number aaye","score"))
-  return pick("टेस्ट देने के बाद परिणाम 'रिज़ल्ट' वाले हिस्से में दिखता है — कितने अंक आए, कौन से उत्तर सही हुए। परिणाम उसी फ़ोन पर सेव रहता है।",
-   "After a test, your result appears in the Result section — marks scored and which answers were correct. Results are saved on the same phone.",
-   "Test dene ke baad result 'Result' wale hisse mein dikhta hai — kitne marks aaye, kaun se jawab sahi hue. Result usi phone par save rehta hai.");
+  return pick("टेस्ट देने के बाद परिणाम 'रिज़ल्ट' वाले हिस्से में दिखता है — कितने अंक आए। परिणाम उसी फ़ोन पर सेव रहता है।",
+   "After a test, your result appears in the Result section — marks scored. Results are saved on the same phone.",
+   "Test dene ke baad result 'Result' wale hisse mein dikhta hai — kitne marks aaye. Result usi phone par save rehta hai.");
  if(has(q,"test","टेस्ट","exam","परीक्षा","mock","weekly"))
   return pick("टेस्ट सिर्फ़ सर लगाते हैं — ऐप में पहले से कोई टेस्ट नहीं है। सर जब टेस्ट लगाएँगे तो 'टेस्ट' वाले हिस्से में दिखेगा। टेस्ट शुरू करके उत्तर चुनो, समय और सेव की स्थिति ऊपर दिखती है, जमा करने से पहले कितने उत्तर दिए यह भी पूछा जाता है।",
    "Only Sir sets tests — there are no pre-made tests in the app. When Sir sets a test it appears in the Test section. Start it, choose answers, the timer and saving status show at the top, and before submitting you are shown how many questions you answered.",

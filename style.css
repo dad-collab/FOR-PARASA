@@ -634,3 +634,37 @@ html[data-theme="dark"] .quick-rev{background:#2a2210;border-color:#8a6d1f}
 .syllabus-subject .pdf-badge{display:inline-block;vertical-align:2px;margin-left:4px;padding:2px 7px;border-radius:6px;background:#c62828;color:#fff;font-size:10.5px;font-weight:900;letter-spacing:.05em}
 .syllabus-subject .pdf-hint{color:var(--blue-dark,#0b3d91);font-weight:700;opacity:1}
 .syllabus-pdf-note{margin:12px 0;font-weight:700;color:var(--blue-dark,#0b3d91);overflow-wrap:anywhere}
+/* Early-class activity notes + onboarding + save feedback */
+.onboarding{margin-top:16px}.onboarding-steps{margin:10px 0 0;padding-left:22px;line-height:1.7}
+.early-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.early-card{background:var(--surface-2,#f4f6fb);border:1px solid var(--line);border-radius:16px;padding:16px 8px;text-align:center;overflow-wrap:anywhere}
+.early-big{display:block;font-size:44px;line-height:1.25}
+.early-big.small{font-size:32px;display:inline-block;min-width:64px;text-align:center}
+.early-trace{font-size:40px;font-weight:700;letter-spacing:.12em;text-align:center;border:2.5px dashed #9db8e8;border-radius:16px;padding:20px 10px;margin:12px 0;color:#7d94bd;overflow-wrap:anywhere}
+.early-match{display:grid;gap:10px;margin:12px 0}
+.early-match-row{display:flex;align-items:center;gap:12px;background:var(--surface-2,#f4f6fb);border:1px solid var(--line);border-radius:14px;padding:10px 14px;overflow-wrap:anywhere}
+.early-line{flex:1;border-top:2.5px dotted #9db8e8;min-width:24px}
+.exam-save{margin:-4px 2px 14px;font-size:14px;color:var(--muted)}
+.save-msg{margin:12px 0 0;padding:12px 14px;border-radius:12px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.save-msg.ok{background:#e7f6ec;color:#146c2e;border:1px solid #a9dcbb}
+.save-msg.err{background:#fdecec;color:#a11d1d;border:1px solid #f3b3b3}
+html[data-theme="dark"] .save-msg.ok{background:#123324;color:#8fe3ae;border-color:#1f5c3a}
+html[data-theme="dark"] .save-msg.err{background:#3a1717;color:#ffb3b3;border-color:#6e2a2a}
+@media(max-width:420px){.early-big{font-size:36px}.early-trace{font-size:32px}}
+
+
+/* Syllabus subject card link bhi ho sakta hai (official PDF) */
+a.syllabus-subject{display:block;text-decoration:none}
+.syl-sheet h2{margin:6px 0 4px;overflow-wrap:anywhere}
+.syl-sheet-brand{font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.65}
+.syl-sheet-list{margin:14px 0;border-top:1px solid var(--line)}
+.syl-sheet-row{display:flex;gap:12px;align-items:flex-start;padding:11px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.syl-sheet-no{flex:0 0 auto;width:32px;height:32px;border-radius:10px;background:#e8f0ff;color:var(--blue-dark,#0b3d91);display:grid;place-items:center;font-weight:800}
+.syl-sheet-row small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--blue,#2f6fed)}
+.syl-sheet-foot{font-size:13px}
+@media print{
+ body.printing-syllabus>*{display:none!important}
+ body.printing-syllabus #modal{display:block!important;position:static;background:none;padding:0}
+ body.printing-syllabus .modal-card{box-shadow:none;max-height:none;width:100%;border-radius:0}
+ body.printing-syllabus .syl-sheet-actions{display:none!important}
+}

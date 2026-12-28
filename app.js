@@ -218,8 +218,8 @@ function detailedNotes(cls,subject,ch){
   try{const m=text.match(new RegExp(t.k,"i"));if(m)scored.push({t,len:(t.k||"").length})}catch(e){}
  }
  scored.sort((a,b)=>b.len-a.len);
- const picked=scored.slice(0,2).map(x=>x.t);
  const n=classNum(cls);
+ const picked=scored.slice(0,n<=5?1:2).map(x=>x.t);
  const junior=n<=5;
  if(picked.length){
   const loc=t=>t[lang]||t.hg||t;
@@ -448,7 +448,8 @@ const NAV=[
 function renderNav(){
  const nav=$("#bottomNav");
  nav.style.display=(!profile||["login","admission","admin","exam","reader"].includes(curPage))?"none":"";
- nav.innerHTML=NAV.map(([id,en,hi,icon])=>`<button class="${curPage===id?"on":""}" onclick="showPage('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><span>${L(hi,en,en)}</span></button>`).join("");
+ const inSyllabus=curPage==="notes"&&notesTab==="syllabus";
+ nav.innerHTML=NAV.map(([id,en,hi,icon])=>{const label=(id==="notes"&&inSyllabus)?L("पाठ्यक्रम","Syllabus","Syllabus"):L(hi,en,en);return`<button class="${curPage===id?"on":""}" onclick="showPage('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><span>${label}</span></button>`}).join("");
  $("#avatarInitial").textContent=profile?profile.name.trim().charAt(0).toUpperCase():"A";
  $$("[data-lang]").forEach(b=>{const on=b.dataset.lang===lang;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
  const bs=$("#brandSub");if(bs)bs.textContent=L("PG, LKG, UKG से Class 10 · CBSE / UP Board","PG, LKG, UKG to Class 10 · CBSE / UP Board","PG, LKG, UKG se Class 10 · CBSE / UP Board");
@@ -458,13 +459,24 @@ function showPage(id){
  if(id!=="exam")stopExam();
  curPage=id;render();window.scrollTo({top:0});
  if(["dashboard","notes","tests"].includes(id))refreshBackend();
+ if(id!=="admin")refreshAdmission();
 }
+/* Student app par lautne ki sahi jagah: profile hai to dashboard,
+   admission approve hai to login/start screen, warna admission form.
+   (Pehle bina profile ke "login" bheja jata tha, renderLogin andar se
+   admission par bhej deta tha lekin dikhne wala section login hi rehta
+   tha — wahi khaali/blank screen thi, reload par hi theek hoti thi.) */
+function studentHomePage(){return profile?"dashboard":(admission&&admission.status==="approved"?"login":"admission")}
 function render(){
+ const startPage=curPage;
  $$(".page").forEach(p=>p.classList.remove("on"));
  const el=$("#page-"+curPage);if(el)el.classList.add("on");
  document.body.classList.toggle("admin-mode",curPage==="admin");
  renderNav();
  ({admission:renderAdmission,login:renderLogin,dashboard:renderDashboard,notes:renderNotes,reader:renderReader,tests:renderTests,exam:renderExam,results:renderResults,profile:renderProfile,admin:renderAdmin}[curPage]||renderDashboard)();
+ /* Renderer ne andar se page badal diya ho (jaise login -> admission)
+    to dikhne wala section bhi turant usi page ka karo — blank nahi. */
+ if(curPage!==startPage){render();return}
  observeReveals();
 }
 function pageHead(t,sub){return`<div class="page-head"><h1>${t}</h1><p class="sub">${sub}</p></div>`}
@@ -479,25 +491,70 @@ function newToken(){
  else for(let i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256);
  return[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
-async function refreshAdmission(){
- if(!admission||!admission.token)return;
+/* Admin bachhe ki detail badle to student app mein live sync:
+   app khulte hi, page badalte hi, phone par wapas aate hi (focus/
+   visibility), internet wapas aate hi aur har 15 second mein
+   status check hota hai. Pehle ye check sirf 'pending' par chalta
+   tha, isliye approved bachhe ko admin ka badlav kabhi milta hi
+   nahi tha — yahi asli galti thi. */
+let admissionSyncBusy=false, admissionSyncAt=0;
+async function refreshAdmission(force){
+ if(!admission||!admission.token||admissionSyncBusy)return;
+ const now=Date.now();
+ if(!force&&now-admissionSyncAt<4000)return;
  const B=window.MTI_BACKEND;
  if(!B||!B.enabled||!B.admissionStatus)return;
+ admissionSyncBusy=true;admissionSyncAt=now;
  try{
   const row=await B.admissionStatus(admission.token);
   if(row){
-   admission={...admission,status:row.status,name:row.student_name,cls:row.class_name,board:row.board,school:row.school_name||admission.school||"",note:row.admin_note||""};
-   store.set("admission",admission);
+   const prev=admission;
+   const next={...admission,status:row.status,name:row.student_name,cls:row.class_name,board:row.board,
+    school:(row.school_name!==undefined&&row.school_name!==null)?row.school_name:(admission.school||""),
+    guardian:(row.guardian_name!==undefined&&row.guardian_name!==null)?row.guardian_name:(admission.guardian||""),
+    mobile:(row.mobile!==undefined&&row.mobile!==null)?row.mobile:(admission.mobile||""),
+    address:(row.address!==undefined&&row.address!==null)?row.address:(admission.address||""),
+    note:row.admin_note||"",updatedAt:row.updated_at||admission.updatedAt||""};
+   const detailChanged=prev.name!==next.name||prev.cls!==next.cls||prev.board!==next.board||
+    (prev.school||"")!==(next.school||"")||(prev.guardian||"")!==(next.guardian||"")||
+    (prev.mobile||"")!==(next.mobile||"")||(prev.address||"")!==(next.address||"");
+   const statusChanged=prev.status!==next.status;
+   admission=next;store.set("admission",admission);
    if(row.status==="approved"){
-    /* Class/board/school admin ke paas lock hain — admin badle to yahan sync ho jayega */
-    const changed=!profile||profile.cls!==row.class_name||profile.board!==row.board||(profile.school||"")!==(admission.school||"");
-    profile={name:(profile&&profile.name)||row.student_name,cls:row.class_name,board:row.board,school:admission.school};
-    store.set("profile",profile);
-    if(changed&&curPage!=="admin"){notesSubject=null;curPage="dashboard";render();refreshBackend();return}
+    const profileChanged=!profile||profile.name!==row.student_name||profile.cls!==row.class_name||
+     profile.board!==row.board||(profile.school||"")!==(next.school||"");
+    if(profileChanged){
+     profile={name:row.student_name,cls:row.class_name,board:row.board,school:next.school};
+     store.set("profile",profile);
+    }
+    if((detailChanged||statusChanged)&&curPage!=="admin"){
+     if(prev.cls!==next.cls||prev.board!==next.board){notesSubject=null;notesChapter=null}
+     if(curPage==="exam"){
+      /* Test ke beech screen mat badlo — detail save ho gayi hai,
+         test ke baad nayi class/board dikhega. */
+      toast(L("सर ने तुम्हारी detail update की है","Sir has updated your details","Sir ne tumhari detail update ki hai"));
+     }else if(profileChanged||statusChanged){
+      if(["admission","login"].includes(curPage))curPage="dashboard";
+      render();refreshBackend();
+      if(detailChanged&&!statusChanged)toast(L("सर ने तुम्हारी detail update की है","Sir has updated your details","Sir ne tumhari detail update ki hai"));
+     }else if(detailChanged&&curPage==="profile"){
+      render();
+     }
+    }
+    return;
    }
+   /* Admin ne approve wapas liya / reject kiya to app turant band. */
+   if(profile&&(statusChanged||detailChanged)){
+    profile=null;store.set("profile",null);
+   }
+   if((statusChanged||detailChanged)&&curPage!=="admin"&&curPage!=="exam"){
+    curPage="admission";render();
+   }
+   return;
   }
  }catch(e){}
- if(curPage==="admission")renderAdmission();
+ finally{admissionSyncBusy=false}
+ if(curPage==="admission"&&admission&&admission.status!=="approved")renderAdmission();
 }
 function renderAdmission(){
  const el=$("#page-admission");
@@ -622,6 +679,12 @@ function renderDashboard(){
  <p>${L("यहाँ सर की सूचना, छुट्टी और टेस्ट की जानकारी मिलेगी।","Sir's updates, holidays and test information will appear here.","Yahan sir ki suchna, chutti aur test ki jaankari milegi.")}</p>
  <div class="btn-row"><button class="btn primary" onclick="showPage('notes')">${L("नोट्स पढ़ो","Read notes","Notes padho")}</button>
  <button class="btn outline" onclick="showPage('tests')">${L("टेस्ट देखो","View tests","Test dekho")}</button></div></section>
+ ${!ann.length&&!tests.length?`<article class="info-card reveal onboarding"><h3>${L("स्वागत है! शुरू कैसे करें","Welcome! How to start","Welcome! Shuru kaise karein")}</h3>
+ <p>${L("सर की सूचना और टेस्ट यहाँ आएंगे — जब सर भेजेंगे या टेस्ट लगाएंगे। तब तक नीचे से नोट्स पढ़ना शुरू करो। टेस्ट देने के बाद रिज़ल्ट रिज़ल्ट वाले हिस्से में आएगा।","Sir's updates and tests will appear here — when Sir sends an update or sets a test. Till then, start reading the notes below. After you take a test, your result will appear in the Result section.","Sir ki suchna aur test yahan aayenge — jab Sir bhejenge ya test lagayenge. Tab tak neeche se notes padhna shuru karo. Test dene ke baad result Result wale hisse mein aayega.")}</p>
+ <ol class="onboarding-steps">
+ <li>${L("नोट्स में अपना विषय और अध्याय खोलो","Open your subject and chapter in Notes","Notes mein apna subject aur chapter kholo")}</li>
+ <li>${L("सिलेबस टैब में देखो क्या-क्या पढ़ना है","See what to study in the Syllabus tab","Syllabus tab mein dekho kya-kya padhna hai")}</li>
+ <li>${L("सर टेस्ट लगाएं तो टेस्ट वाले हिस्से से दो","When Sir sets a test, take it from the Test section","Sir test lagayein to Test wale hisse se do")}</li></ol></article>`:""}
  <div class="section-head"><h2>${L("सर की सूचना","Sir's updates","Sir ki suchna")}</h2></div>
  ${ann.length?ann.map(announceCard).join(""):`<div class="empty reveal"><strong>${L("अभी कोई सूचना नहीं है","No update yet","Abhi koi suchna nahi hai")}</strong><p>${L("छुट्टी या कोई सूचना होगी तो यहाँ दिखेगी।","Holiday or other updates will appear here.","Chutti ya koi suchna hogi to yahan dikhegi.")}</p></div>`}
  <div class="grid2" style="margin-top:16px">
@@ -636,13 +699,19 @@ function renderDashboard(){
 
 function renderNotes(){
  if(!profile){curPage="login";renderLogin();return}
+ renderNav(); /* syllabus screen par neeche wala label bhi Syllabus ho jata hai */
  const subs=subjectsOf(profile.cls,profile.board);
  if(!notesSubject||!subs.includes(notesSubject))notesSubject=subs[0];
  const chapters=chaptersFor(profile.cls,notesSubject,profile.board);
  const book=bookFor(profile.cls,notesSubject,profile.board);
- const tabs=`<div class="notes-tabs" role="tablist">
-  <button role="tab" aria-selected="${notesTab==="notes"}" class="${notesTab==="notes"?"on":""}" onclick="notesTab='notes';renderNotes();observeReveals()">${L("नोट्स","Notes","Notes")}</button>
-  <button role="tab" aria-selected="${notesTab==="syllabus"}" class="${notesTab==="syllabus"?"on":""}" onclick="notesTab='syllabus';renderNotes();observeReveals()">${L("पाठ्यक्रम","Syllabus","Syllabus")}</button>
+ const tabs=notesTab==="syllabus"
+  ?`<div class="notes-tabs" role="tablist">
+  <button onclick="notesTab='notes';renderNotes();observeReveals()">← ${L("वापस","Back","Wapas")}</button>
+  <button role="tab" aria-selected="true" class="on">${L("पाठ्यक्रम","Syllabus","Syllabus")}</button>
+ </div>`
+  :`<div class="notes-tabs" role="tablist">
+  <button role="tab" aria-selected="true" class="on">${L("नोट्स","Notes","Notes")}</button>
+  <button role="tab" aria-selected="false" onclick="notesTab='syllabus';renderNotes();observeReveals()">${L("पाठ्यक्रम","Syllabus","Syllabus")}</button>
  </div>`;
  const chips=`<div class="chips scroll">${subs.map(s=>`<button class="${notesSubject===s?"on":""}" onclick="notesSubject='${s}';renderNotes();observeReveals()">${esc(subName(s))}</button>`).join("")}</div>`;
  let body="";
@@ -660,7 +729,11 @@ function renderNotes(){
    :cn<=5?L("Primary (Class 3-5)","Primary (Class 3-5)","Primary (Class 3-5)")
    :cn<=8?L("Middle School (Class 6-8)","Middle School (Class 6-8)","Middle School (Class 6-8)")
    :L("Secondary (Class 9-10)","Secondary (Class 9-10)","Secondary (Class 9-10)");
-  const subjectBtn=s=>{const n=chaptersFor(profile.cls,s,profile.board).length;const b=bookFor(profile.cls,s,profile.board);const main=vedantuMain.includes(s);const official=!!syllabusPdfUrl(s);return`<button class="syllabus-subject ${notesSubject===s?"on":""}" onclick="openSyllabusPDF('${s}')" aria-label="${esc(subName(s))} PDF"><strong>${esc(subName(s))} <span class="pdf-badge">PDF</span></strong><small>${n} ${L("अध्याय","chapters","chapters")}${b?" · "+esc(b):""}</small><small class="pdf-hint">${official?L("दबाओ — official syllabus PDF खुलेगा","Tap — official syllabus PDF will open","Dabao — official syllabus PDF khulega"):L("दबाओ — syllabus PDF खुलेगा","Tap — syllabus PDF will open","Dabao — syllabus PDF khulega")}</small>${vedantuMain.length?`<span class="syllabus-tag">${main?L("मुख्य विषय","Main subject","Main subject"):L("अतिरिक्त विषय","Extra subject","Extra subject")}</span>`:""}</button>`};
+  const subjectBtn=s=>{const n=chaptersFor(profile.cls,s,profile.board).length;const b=bookFor(profile.cls,s,profile.board);const main=vedantuMain.includes(s);const url=syllabusPdfUrl(s);
+   const inner=`<strong>${esc(subName(s))} <span class="pdf-badge">PDF</span></strong><small>${n} ${L("अध्याय","chapters","chapters")}${b?" · "+esc(b):""}</small><small class="pdf-hint">${url?L("दबाओ — official syllabus PDF खुलेगा","Tap — official syllabus PDF will open","Dabao — official syllabus PDF khulega"):L("दबाओ — syllabus PDF खुलेगा","Tap — syllabus PDF will open","Dabao — syllabus PDF khulega")}</small>${vedantuMain.length?`<span class="syllabus-tag">${main?L("मुख्य विषय","Main subject","Main subject"):L("अतिरिक्त विषय","Extra subject","Extra subject")}</span>`:""}`;
+   return url
+    ?`<a class="syllabus-subject ${notesSubject===s?"on":""}" href="${url}" target="_blank" rel="noopener" onclick="selectSyllabusSubject('${s}')" aria-label="${esc(subName(s))} PDF">${inner}</a>`
+    :`<button type="button" class="syllabus-subject ${notesSubject===s?"on":""}" onclick="openSyllabusPDF('${s}')" aria-label="${esc(subName(s))} PDF">${inner}</button>`};
   body=`<div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(profile.board)} ${L("पाठ्यक्रम","Syllabus","Syllabus")} ${esc(SYL.session||"2026-27")}</strong><small>${esc(classLabel(profile.cls))} · ${stage} · ${subs.length} ${L("विषय","subjects","subjects")} · ${total} ${L("अध्याय","chapters","chapters")}</small></div></div>
   ${officialSyllabusLink()}<div class="syllabus-subjects">${ordered.map(subjectBtn).join("")}</div>
   <h3 class="syllabus-head">${esc(subName(notesSubject))}${book?" · "+esc(book):""}</h3>
@@ -676,12 +749,12 @@ function renderNotes(){
   body=`<div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(subName(notesSubject))}</strong><small>${esc(book||profile.board)} · ${esc(classLabel(profile.cls))}</small></div></div>
   ${chapters.length?chapters.map((ch,i)=>{const pdf=noteForChapter(notesSubject,ch.en);return`
    <div class="chapter-row"><span class="num">${i+1}</span>
-    <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong><small>${pdf?L("पूरे नोट्स + PDF","Full notes + PDF","Poore notes + PDF"):L("पूरे नोट्स","Full notes","Poore notes")}</small></div>
+    <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong><small>${classNum(profile.cls)<=0?(pdf?L("Activity नोट्स + PDF","Activity notes + PDF","Activity notes + PDF"):L("Activity नोट्स","Activity notes","Activity notes")):(pdf?L("पूरे नोट्स + PDF","Full notes + PDF","Poore notes + PDF"):L("पूरे नोट्स","Full notes","Poore notes"))}</small></div>
     <button class="btn outline small" onclick="openChapter(${i})">${L("पढ़ो","Read","Padho")}</button>
     ${pdf?`<a class="btn primary small" href="${esc(pdf.file_url)}" target="_blank" rel="noopener" download>PDF</a>`:""}
    </div>`}).join(""):`<div class="empty"><strong>${L("इस विषय के अध्याय अभी नहीं हैं","No chapters for this subject yet","Is subject ke chapter abhi nahi hain")}</strong></div>`}
   </div>
-  <p class="source-note">${L("हर अध्याय के पूरे नोट्स अपने शब्दों में हैं — परिभाषा, उदाहरण, सूत्र और revision के साथ। किताब की copy नहीं है। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","Every chapter has full notes in our own words — definitions, examples, formulas and revision. Not a copy of the book. When sir uploads a PDF, it will appear with the chapter.","Har chapter ke poore notes apne shabdon mein hain — definition, example, formula, revision ke saath. Book ki copy nahi hai. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>`;
+  <p class="source-note">${classNum(profile.cls)<=0?L("छोटी कक्षा के नोट्स activity वाले हैं — तस्वीर देखना, बोलना, tracing और छोटी practice। बड़े सवाल नहीं हैं।","Early-class notes are activity notes — looking at pictures, speaking, tracing and short practice. There are no big questions.","Chhoti class ke notes activity wale hain — tasveer dekhna, bolna, tracing aur chhoti practice. Bade sawal nahi hain."):L("हर अध्याय के पूरे नोट्स अपने शब्दों में हैं — परिभाषा, उदाहरण, सूत्र और revision के साथ। किताब की copy नहीं है। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","Every chapter has full notes in our own words — definitions, examples, formulas and revision. Not a copy of the book. When sir uploads a PDF, it will appear with the chapter.","Har chapter ke poore notes apne shabdon mein hain — definition, example, formula, revision ke saath. Book ki copy nahi hai. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>`;
  }
  const isSyl=notesTab==="syllabus";
  $("#page-notes").innerHTML=pageHead(isSyl?L("पाठ्यक्रम","Syllabus","Syllabus"):L("नोट्स","Notes","Notes"),
@@ -693,6 +766,7 @@ function syllabusPdfUrl(subject){
  if(n!==9&&n!==10)return "";
  if(profile.board==="UP Board"){
   const codes={Hindi:"901-hindi",English:"917-English",Sanskrit:"923-Sanskrit",Maths:"928-Maths","Home Science":"930-Home-Science",Science:"931-Science","Social Science":"932-Social-Science",Commerce:"935-Commerce",Drawing:"936-Art(drawing)",Agriculture:"937-Agriculture",Computer:"941-Computer"};
+  if(n===10&&subject==="Home Science")return ""; /* UPMSP ka apna link 404 hai */
   const c=codes[subject]; if(!c)return "";
   const file=n===9?`${c}-Class-9.pdf`.replace("930-Home-Science-Class-9","930-Home-Science-Class-09").replace("932-Social-Science-Class-9","932-Social-Science-Class-09"):`${c}-Class-10.pdf`.replace("901-hindi","901-Hindi");
   return `https://www.upmsp.edu.in/Downloads/Syllabus/Class${n===9?"09":"10"}/${file}`;
@@ -715,37 +789,39 @@ function officialSyllabusLink(){
 }
 /* Subject click = syllabus PDF open. Official PDF jahan hai wahan wahi,
    baaki class/board mein app ke syllabus ki saaf PDF sheet (Save/Print). */
+function selectSyllabusSubject(subject){
+ notesSubject=subject;
+ /* Asli link apna kaam karega (PDF naye tab mein). Chapter list
+    thodi der baad taaza karo, taaki click ruke nahi. */
+ setTimeout(()=>{if(curPage==="notes"&&notesTab==="syllabus"){renderNotes();observeReveals()}},800);
+}
+/* Subject click = syllabus PDF open. Official PDF asli link se khulta hai;
+   baaki class/board mein syllabus sheet app ke andar hi khulti hai
+   (pehle naya blank page khulta tha jo phone par blank reh jata tha).
+   Sheet par PDF Save/Print button hai. */
 function openSyllabusPDF(subject){
  notesSubject=subject;
- const url=syllabusPdfUrl(subject);
- if(url){window.open(url,"_blank","noopener");renderNotes();observeReveals();return}
+ renderNotes();observeReveals();
  const chapters=chaptersFor(profile.cls,subject,profile.board);
  const book=bookFor(profile.cls,subject,profile.board);
- const title=`${profile.board} ${classLabel(profile.cls)} ${subName(subject)} ${L("पाठ्यक्रम","Syllabus","Syllabus")} ${SYL.session||"2026-27"}`;
- const rows=chapters.map((ch,i)=>`<tr><td class="no">${i+1}</td><td><span class="lab">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong></td></tr>`).join("");
- const html=`<!doctype html><html lang="${lang==="hi"?"hi":"en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
-  *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#eef2f8;color:#17233a}
-  .bar{position:sticky;top:0;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;background:#0b2a5b;color:#fff}
-  .bar strong{font-size:15px;overflow-wrap:anywhere}.bar button{flex:0 0 auto;border:0;border-radius:10px;padding:11px 16px;background:#c8f169;color:#17233a;font-weight:800;font-size:15px;cursor:pointer}
-  .sheet{max-width:820px;margin:18px auto;background:#fff;border-radius:16px;padding:28px 24px;box-shadow:0 10px 30px rgba(11,42,91,.14)}
-  .head{border-bottom:3px solid #0b2a5b;padding-bottom:14px;margin-bottom:8px}.head small{color:#5b6b84;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-  h1{margin:6px 0 4px;font-size:27px;line-height:1.25;overflow-wrap:anywhere}.meta{color:#5b6b84;margin:0}
-  table{width:100%;border-collapse:collapse}td{padding:12px 8px;border-bottom:1px solid #e3eaf4;vertical-align:top;overflow-wrap:anywhere}
-  td.no{width:44px;font-weight:800;color:#0b2a5b}.lab{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#2f6fed}
-  .foot{margin-top:18px;color:#5b6b84;font-size:13px;line-height:1.6}
-  @media print{.bar{display:none}body{background:#fff}.sheet{box-shadow:none;margin:0;border-radius:0;max-width:none}}
- </style></head><body>
- <div class="bar"><strong>${esc(title)}</strong><button onclick="window.print()">${L("PDF Save / Print करो","Save / Print PDF","PDF Save / Print karo")}</button></div>
- <main class="sheet"><div class="head"><small>Mohit Teaching Institute · ${esc(SYL.session||"2026-27")}</small>
- <h1>${esc(subName(subject))} ${L("पाठ्यक्रम","Syllabus","Syllabus")}</h1>
- <p class="meta">${esc(profile.board)} · ${esc(classLabel(profile.cls))}${book?" · "+esc(book):""} · ${chapters.length} ${L("अध्याय","chapters","chapters")}</p></div>
- ${chapters.length?`<table>${rows}</table>`:`<p>${L("इस विषय का पाठ्यक्रम अभी नहीं है।","No syllabus for this subject yet.","Is subject ka syllabus abhi nahi hai.")}</p>`}
- <p class="foot">${L("ऊपर वाले button से इस syllabus को PDF में save कर सकते हो।","Use the button above to save this syllabus as a PDF.","Upar wale button se is syllabus ko PDF mein save kar sakte ho.")}</p></main>
- </body></html>`;
- const w=window.open("","_blank");
- if(w){w.document.open();w.document.write(html);w.document.close()}
- else toast(L("PDF खोलने के लिए popup allow करो","Allow popups to open the PDF","PDF kholne ke liye popup allow karo"));
- renderNotes();observeReveals();
+ const rows=chapters.map((ch,i)=>`<div class="syl-sheet-row"><span class="syl-sheet-no">${i+1}</span><span><small>${chapterLabel(i+1)}</small><strong>${esc(chapterTitle(ch))}</strong></span></div>`).join("");
+ openModal(`<div class="syl-sheet">
+  <small class="syl-sheet-brand">Mohit Teaching Institute · ${esc(SYL.session||"2026-27")}</small>
+  <h2>${esc(subName(subject))} ${L("पाठ्यक्रम","Syllabus","Syllabus")}</h2>
+  <p class="muted">${esc(profile.board)} · ${esc(classLabel(profile.cls))}${book?" · "+esc(book):""} · ${chapters.length} ${L("अध्याय","chapters","chapters")}</p>
+  <div class="syl-sheet-list">${rows||`<p>${L("इस विषय का पाठ्यक्रम अभी नहीं है।","No syllabus for this subject yet.","Is subject ka syllabus abhi nahi hai.")}</p>`}</div>
+  <p class="muted syl-sheet-foot">${L("नीचे वाले button से इस syllabus को PDF में save कर सकते हो।","Use the button below to save this syllabus as a PDF.","Neeche wale button se is syllabus ko PDF mein save kar sakte ho.")}</p>
+  <div class="btn-row syl-sheet-actions">
+   <button class="btn outline grow" onclick="closeModal()">${L("बंद करो","Close","Band karo")}</button>
+   <button class="btn primary grow" onclick="printSyllabusSheet()">${L("PDF Save / Print करो","Save / Print PDF","PDF Save / Print karo")}</button>
+  </div>
+ </div>`);
+}
+function printSyllabusSheet(){
+ document.body.classList.add("printing-syllabus");
+ const done=()=>{document.body.classList.remove("printing-syllabus");window.removeEventListener("afterprint",done)};
+ window.addEventListener("afterprint",done);
+ setTimeout(()=>{try{window.print()}catch(e){}setTimeout(done,1500)},60);
 }
 
 /* Revision-notes format (Vedantu-style structure, apne shabdon mein — copy nahi):
@@ -755,12 +831,78 @@ function revSection(num,hi,en,hg,body){
  if(!body)return"";
  return`<section class="rev-sec"><h2><span class="rev-num">${num}</span>${L(hi,en,hg)}</h2>${body}</section>`;
 }
+/* PG/LKG/UKG activity notes — chhoti class ke level ke:
+   tasveer dekhna, bolna, tracing, picture matching, chhoti activity.
+   Bade sawal, paribhasha, kavi-bhaav, MCQ yahan nahi hain. */
+function earlyNotesHTML(subject,ch,index){
+ const title=chapterTitle(ch), text=(ch.en+" "+ch.hi).toLowerCase();
+ const T=(hi,en,hg)=>L(hi,en,hg);
+ let cards=null,trace="",activity="";
+ const C=(big,hi,en,hg)=>({big,label:T(hi,en,hg)});
+ if(subject==="Hindi"){
+  if(/swar|स्वर/.test(text)&&!/vyanjan|व्यंजन/.test(text)){cards=[C("अ","अ — अनार","a — Anaar (pomegranate)","a — Anaar"),C("आ","आ — आम","aa — Aam (mango)","aa — Aam"),C("इ","इ — इमली","i — Imli (tamarind)","i — Imli")];trace="अ आ इ ई"}
+  else if(/vyanjan|व्यंजन|swar aur|स्वर और/.test(text)){cards=[C("क","क — कबूतर","ka — Kabootar (pigeon)","ka — Kabootar"),C("ख","ख — खरगोश","kha — Khargosh (rabbit)","kha — Khargosh"),C("ग","ग — गाय","ga — Gaay (cow)","ga — Gaay")];trace="क ख ग"}
+  else if(/matra|मात्रा/.test(text)){cards=[C("का","का — काला","kaa — Kaalaa (black)","kaa — Kaalaa"),C("कि","कि — किताब","ki — Kitaab (book)","ki — Kitaab"),C("की","की — कील","kee — Keel (nail)","kee — Keel")];trace="का कि की"}
+  else if(/rang|रंग|colour/.test(text)){cards=[C("🔴","लाल रंग","Red colour","Laal rang"),C("🔵","नीला रंग","Blue colour","Neela rang"),C("🟡","पीला रंग","Yellow colour","Peela rang")];trace="○ □ △"}
+  else if(/parivar|परिवार|family|ghar|घर|school|स्कूल/.test(text)){cards=[C("👩","मम्मी","Mummy","Mummy"),C("👨","पापा","Papa","Papa"),C("🏠","मेरा घर","My home","Mera ghar")];trace=T("मेरा घर","My home","Mera ghar")}
+  else if(/fal|फल|sabzi|सब्ज़ी|fruit|vegetable/.test(text)){cards=[C("🍎","सेब","Apple (seb)","Seb"),C("🥭","आम","Mango (aam)","Aam"),C("🥕","गाजर","Carrot (gaajar)","Gaajar")];trace=T("सेब आम","Seb Aam","Seb Aam")}
+  else if(/janwar|जानवर|animal|pakshi|पक्षी/.test(text)){cards=[C("🐶","कुत्ता","Dog (kutta)","Kutta"),C("🐱","बिल्ली","Cat (billi)","Billi"),C("🐘","हाथी","Elephant (haathi)","Haathi")];trace=T("कुत्ता बिल्ली","Kutta Billi","Kutta Billi")}
+  else if(/naam|नाम|name/.test(text)){const nm=(profile&&profile.name)||"";cards=[C("✏️",T("मेरा नाम","My name","Mera naam"),"My name","Mera naam"),C("⭐",nm||T("मैं","Me","Main"),nm||"Me",nm||"Main"),C("😊",T("मैं खुश हूँ","I am happy","Main khush hun"),"I am happy","Main khush hun")];trace=nm||"A B C"}
+  else if(/shabd|शब्द|word|vakya|वाक्य/.test(text)){cards=[C("🏠","घर","Ghar (home)","Ghar"),C("🚌","बस","Bas (bus)","Bas"),C("🚰","नल","Nal (tap)","Nal")];trace="घर बस नल"}
+  else if(/kahani|कहानी|story/.test(text)){cards=[C("🐰","खरगोश","Rabbit","Khargosh"),C("🐢","कछुआ","Tortoise","Kachhua"),C("🌳","पेड़","Tree","Ped")];trace=T("कहानी","Story","Kahani")}
+  else{cards=[C("⭐","तारा","Star","Taara"),C("🌙","चाँद","Moon","Chaand"),C("🐟","मछली","Fish","Machhli")];trace="अ आ इ"}
+ }else if(subject==="English"){
+  if(/small/.test(text)&&!/capital and/.test(text)){cards=[C("a","a — apple","a — apple","a — apple"),C("b","b — ball","b — ball","b — ball"),C("c","c — cat","c — cat","c — cat")];trace="a b c"}
+  else if(/cvc|word|sentence|this/.test(text)){cards=[C("🐱","cat","cat","cat"),C("🚌","bus","bus","bus"),C("☀️","sun","sun","sun")];trace="cat bus sun"}
+  else if(/colour|shape/.test(text)){cards=[C("🔴","red circle","red circle","red circle"),C("🟦","blue square","blue square","blue square"),C("⭐","yellow star","yellow star","yellow star")];trace="○ □ △"}
+  else if(/animal/.test(text)){cards=[C("🐶","dog","dog","dog"),C("🐱","cat","cat","cat"),C("🐘","elephant","elephant","elephant")];trace="dog cat"}
+  else if(/fruit|vegetable/.test(text)){cards=[C("🍎","apple","apple","apple"),C("🥭","mango","mango","mango"),C("🍌","banana","banana","banana")];trace="apple mango"}
+  else if(/family|name/.test(text)){cards=[C("👩","mother","mother","mother"),C("👨","father","father","father"),C("🏠","my home","my home","my home")];trace="my family"}
+  else if(/action/.test(text)){cards=[C("🏃","run","run","run"),C("🤸","jump","jump","jump"),C("👏","clap","clap","clap")];trace="run jump clap"}
+  else if(/opposite/.test(text)){cards=[C("🐘","big","big","big"),C("🐭","small","small","small"),C("⬆️","up","up","up")];trace="big small"}
+  else if(/day|month|season/.test(text)){cards=[C("☀️","day","day","day"),C("🌙","night","night","night"),C("🌧️","rain","rain","rain")];trace="day night"}
+  else{cards=[C("A","A — apple","A — apple","A — apple"),C("B","B — ball","B — ball","B — ball"),C("C","C — cat","C — cat","C — cat")];trace="A B C"}
+ }else if(subject==="Maths"){
+  if(/shape|आकार/.test(text)){cards=[C("○","गोल (circle)","Circle","Gol (circle)"),C("□","चौकोर (square)","Square","Chaukor (square)"),C("△","तिकोन (triangle)","Triangle","Tikon (triangle)")];trace="○ □ △"}
+  else if(/big|small|बड़ा|छोटा|more|less|greater/.test(text)){cards=[C("🐘","बड़ा","Big","Bada"),C("🐭","छोटा","Small","Chhota"),C("🍎🍎🍎","ज़्यादा","More","Zyada")];trace="1 2 3"}
+  else if(/addition|जोड़/.test(text)){cards=[C("🍎🍎","2 सेब","2 apples","2 seb"),C("🍎","1 और सेब","1 more apple","1 aur seb"),C("🍎🍎🍎","कुल 3","Total 3","Kul 3")];trace="2 + 1 = 3"}
+  else if(/subtraction|घटाव/.test(text)){cards=[C("🍎🍎🍎","3 सेब","3 apples","3 seb"),C("🍎","1 गया","1 taken away","1 gaya"),C("🍎🍎","2 बचे","2 left","2 bache")];trace="3 - 1 = 2"}
+  else if(/before|after|between|missing|पहले|बाद|बीच/.test(text)){cards=[C("1","1 के बाद 2","After 1 comes 2","1 ke baad 2"),C("2","2 के बाद 3","After 2 comes 3","2 ke baad 3"),C("3","3 के बाद 4","After 3 comes 4","3 ke baad 4")];trace="1 2 3 4"}
+  else if(/day|time|दिन|समय/.test(text)){cards=[C("☀️","दिन","Day","Din"),C("🌙","रात","Night","Raat"),C("🕐","घड़ी","Clock","Ghadi")];trace="1 2 3"}
+  else{cards=[C("1","एक — ●","One — ●","Ek — ●"),C("2","दो — ●●","Two — ●●","Do — ●●"),C("3","तीन — ●●●","Three — ●●●","Teen — ●●●")];trace="1 2 3"}
+ }else if(subject==="Drawing"){
+  cards=[C("🔴","लाल रंग भरो","Colour it red","Laal rang bharo"),C("○","गोल बनाओ","Draw a circle","Gol banao"),C("⭐","तारा बनाओ","Draw a star","Taara banao")];trace="— | ○ □ △";
+ }else{ /* Rhymes */
+  cards=[C("⭐","तारा चमका","Twinkle star","Taara chamka"),C("🌙","चाँद आया","Moon came","Chaand aaya"),C("🐟","मछली तैरी","Fish swam","Machhli tairi")];trace="⭐ 🌙 🐟";
+ }
+ if(!activity)activity=T("ऊपर की तस्वीरों को उंगली से दिखाओ, नाम ज़ोर से बोलो, फिर कॉपी में वही रंग या आकार बनाओ।",
+  "Point to the pictures above, say each name aloud, then draw the same colour or shape in your copy.",
+  "Upar ki tasveeron ko ungli se dikhao, naam zor se bolo, phir copy mein wahi rang ya aakar banao.");
+ const matchOrder=[cards[1],cards[2],cards[0]];
+ let n=0;const sec=(hi,en,hg,body)=>revSection(++n,hi,en,hg,body);
+ return`<p class="rev-badge">${T("छोटी कक्षा Activity Notes — देखो, बोलो, बनाओ","Early-class Activity Notes — look, say, make","Chhoti class Activity Notes — dekho, bolo, banao")}</p>
+ ${sec("आज क्या सीखेंगे","What we will learn today","Aaj kya seekhenge",
+  `<p class="note-about">${T(`आज हम सिर्फ़ एक बात सीखेंगे — ${esc(title)}। तस्वीर देखो और मेरे साथ बोलो।`,`Today we will learn just one thing — ${esc(title)}. Look at the pictures and say it with me.`,`Aaj hum sirf ek baat seekhenge — ${esc(title)}. Tasveer dekho aur mere saath bolo.`)}</p>
+   <div class="early-cards">${cards.map(c=>`<div class="early-card"><span class="early-big">${esc(c.big)}</span><strong>${esc(c.label)}</strong></div>`).join("")}</div>`)}
+ ${sec("उंगली से tracing करो","Trace with your finger","Ungli se tracing karo",
+  `<div class="early-trace" aria-label="${esc(trace)}">${esc(trace)}</div>
+   <p>${T("पहले हवा में उंगली से बनाओ, फिर कॉपी में धीरे-धीरे लिखो या बनाओ।","First make it in the air with your finger, then slowly write or draw it in your copy.","Pehle hawa mein ungli se banao, phir copy mein dheere-dheere likho ya banao.")}</p>`)}
+ ${sec("तस्वीर मिलाओ","Match the picture","Tasveer milao",
+  `<div class="early-match">${cards.map((c,i)=>`<div class="early-match-row"><span class="early-big small">${esc(c.big)}</span><span class="early-line" aria-hidden="true"></span><strong>${esc(matchOrder[i].label)}</strong></div>`).join("")}</div>
+   <p>${T("बाईं तस्वीर को सही नाम से उंगली से मिलाओ।","Join each picture on the left to its correct name with your finger.","Baayein tasveer ko sahi naam se ungli se milao.")}</p>`)}
+ ${sec("बोलकर practice करो","Say it aloud","Bolkar practice karo",
+  `<ul class="check-list">${cards.map(c=>`<li><label><input type="checkbox"> ${T("मेरे साथ बोलो","Say with me","Mere saath bolo")}: <strong>${esc(c.label)}</strong></label></li>`).join("")}</ul>`)}
+ ${sec("छोटी activity","Small activity","Chhoti activity",
+  `<div class="example-card"><p>${esc(activity)}</p></div>`)}`;
+}
 function revisionNotesHTML(subject,ch,index,notes){
  const title=chapterTitle(ch);
- const paras=notes.paras&&notes.paras.length?notes.paras:(notes.about?[notes.about]:[]);
- const defs=notes.defs||[],points=notes.points||[],formulas=notes.formulas||[],
-       examples=notes.examples||[],qa=notes.qa||[],mcq=notes.mcq||[],
-       mistakes=notes.mistakes||[],practice=notes.practice||[],revision=notes.revision||[];
+ const cn=profile?classNum(profile.cls):10, junior=cn<=5;
+ const cap=(a,n)=>junior?(a||[]).slice(0,n):(a||[]);
+ const paras=cap(notes.paras&&notes.paras.length?notes.paras:(notes.about?[notes.about]:[]),2);
+ const defs=cap(notes.defs,5),points=cap(notes.points,5),formulas=cap(notes.formulas,4),
+       examples=cap(notes.examples,3),qa=cap(notes.qa,5),mcq=cap(notes.mcq,4),
+       mistakes=cap(notes.mistakes,3),practice=cap(notes.practice,3),revision=notes.revision||[];
  const keyTerms=defs.slice(0,8).map(d=>d[0]);
  const learn=keyTerms.length?`<div class="rev-learn"><strong>${L("इस अध्याय में क्या सीखोगे","What you will learn in this chapter","Is chapter mein kya seekhoge")}</strong><div class="rev-chips">${keyTerms.map(t=>`<span>${esc(t)}</span>`).join("")}</div></div>`:"";
  let n=0;const sec=(hi,en,hg,body)=>body?revSection(++n,hi,en,hg,body):"";
@@ -775,7 +917,7 @@ function revisionNotesHTML(subject,ch,index,notes){
  const diagram=sec("चित्र से समझो","Understand with pictures","Image se samjho",chapterVisuals(subject,ch,index,notes));
  const exampleSec=sec("हल किए हुए उदाहरण","Solved examples","Hal kiye hue example",
    examples.length?examples.map(e=>`<div class="example-card"><strong>${esc(e[0])}</strong><p>${esc(e[1])}</p></div>`).join(""):"");
- const extraQ=defs.slice(0,6).map(d=>L(`"${d[0]}" की परिभाषा अपने शब्दों में लिखो और एक उदाहरण दो।`,`Write the definition of "${d[0]}" in your own words and give one example.`,`"${d[0]}" ki definition apne shabdon mein likho aur ek example do.`));
+ const extraQ=junior?[]:defs.slice(0,6).map(d=>L(`"${d[0]}" की परिभाषा अपने शब्दों में लिखो और एक उदाहरण दो।`,`Write the definition of "${d[0]}" in your own words and give one example.`,`"${d[0]}" ki definition apne shabdon mein likho aur ek example do.`));
  const allQ=[...qa.map(e=>e[0]),...extraQ,...practice];
  const seen=new Set(),uniqQ=allQ.filter(q=>{const k=String(q).trim().toLowerCase();if(!k||seen.has(k))return false;seen.add(k);return true});
  const questions=sec("महत्त्वपूर्ण प्रश्न — सिर्फ़ प्रश्न, खुद हल करो","Important questions — questions only, solve yourself","Important sawal — sirf sawal, khud hal karo",
@@ -800,14 +942,15 @@ function renderReader(){
  const chapters=chaptersFor(profile.cls,subject,profile.board);
  const ch=chapters[index];if(!ch){curPage="notes";renderNotes();return}
  const pdf=noteForChapter(subject,ch.en);
- const notes=detailedNotes(profile.cls,subject,ch);
+ const early=classNum(profile.cls)<=0;
+ const notes=early?null:detailedNotes(profile.cls,subject,ch);
  $("#page-reader").innerHTML=`
  <button class="back" onclick="showPage('notes')">← ${L("सभी अध्याय","All chapters","Sab chapter")}</button>
  <article class="book-page" id="printArea">
   <p class="eyebrow">${chapterLabel(index+1)} · ${esc(subName(subject))} · ${esc(classLabel(profile.cls))} · ${esc(profile.board)}</p>
   <h1><span class="reader-chapter-label">${chapterLabel(index+1)}:</span> ${esc(chapterTitle(ch))}</h1>
-  ${revisionNotesHTML(subject,ch,index,notes)}
-  <p class="source-note">${L("ये revision notes अपने शब्दों में हैं, किताब या किसी website की copy नहीं। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","These revision notes are in our own words, not a copy of the book or any website. When sir uploads a PDF, it will appear with the chapter.","Ye revision notes apne shabdon mein hain, book ya kisi website ki copy nahi. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>
+  ${early?earlyNotesHTML(subject,ch,index):revisionNotesHTML(subject,ch,index,notes)}
+  <p class="source-note">${early?L("ये छोटी कक्षा की activity है — तस्वीर, बोलना और tracing। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","This is an early-class activity — pictures, speaking and tracing. When sir uploads a PDF, it will appear with the chapter.","Ye chhoti class ki activity hai — tasveer, bolna aur tracing. Sir PDF dalenge to chapter ke saath asli PDF bhi milega."):L("ये revision notes अपने शब्दों में हैं, किताब या किसी website की copy नहीं। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","These revision notes are in our own words, not a copy of the book or any website. When sir uploads a PDF, it will appear with the chapter.","Ye revision notes apne shabdon mein hain, book ya kisi website ki copy nahi. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>
  </article>
  <div class="btn-row" style="margin-top:12px">
   ${index>0?`<button class="btn outline grow" onclick="openChapter(${index-1})">← ${L(`पिछला अध्याय ${index}`,`Previous Chapter ${index}`,`Pichla Chapter ${index}`)}</button>`:""}
@@ -841,14 +984,21 @@ function normQuestions(t){
   q:q.q||q.question||"",options:q.options||q.choices||[],
   answer:Number(q.answer??q.correct??0)})).filter(q=>q.q&&q.options.length>=2);
 }
+function saveExamDraft(){if(!exam||!profile)return;store.set("examDraft",{testId:String(exam.test.id),name:profile.name,cls:profile.cls,board:profile.board,answers:exam.answers,current:exam.current,seconds:exam.seconds,savedAt:Date.now()})}
 function startExam(id){
- const t=myTests().find(x=>x.id===id);if(!t)return;
+ const t=myTests().find(x=>String(x.id)===String(id));if(!t)return;
  const qs=normQuestions(t);if(!qs.length){toast(L("इस टेस्ट में सवाल नहीं हैं","This test has no questions","Is test mein sawal nahi hain"));return}
- exam={test:t,questions:qs,answers:Array(qs.length).fill(-1),current:0,seconds:(t.duration_minutes||30)*60};
+ const draft=store.get("examDraft",null);
+ const restore=draft&&String(draft.testId)===String(t.id)&&profile&&draft.name===profile.name&&draft.cls===profile.cls&&draft.board===profile.board&&Array.isArray(draft.answers)&&draft.answers.length===qs.length;
+ exam={test:t,questions:qs,answers:restore?draft.answers.slice():Array(qs.length).fill(-1),
+  current:restore?Math.min(Math.max(draft.current||0,0),qs.length-1):0,
+  seconds:restore&&draft.seconds>0?draft.seconds:(t.duration_minutes||30)*60,
+  saved:!!restore};
  curPage="exam";render();
  clearInterval(examTimer);
  examTimer=setInterval(()=>{if(!exam)return;exam.seconds--;
   const el=$("#examClock");if(el){el.textContent=fmtClock(exam.seconds);el.classList.toggle("low",exam.seconds<60)}
+  if(exam.seconds%10===0)saveExamDraft();
   if(exam.seconds<=0)submitExam(true);},1000);
 }
 function fmtClock(s){s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
@@ -860,6 +1010,7 @@ function renderExam(){
  $("#page-exam").innerHTML=`
  <div class="exam-top"><div><strong>${esc(exam.test.title)}</strong><small class="muted" style="display:block">${L("सवाल","Question","Sawal")} ${exam.current+1}/${exam.questions.length} · ${answered} ${L("जवाब दिए","answered","jawab diye")}</small></div>
  <div class="exam-timer" id="examClock">${fmtClock(exam.seconds)}</div></div>
+ <p class="exam-save" role="status">${exam.saved?L("✓ जवाब save हो गए — टेस्ट बंद करके फिर खोलोगे तो जवाब वहीं मिलेंगे","✓ Answers saved — if you close and reopen the test, your answers will still be here","✓ Jawab save ho gaye — test band karke phir khologe to jawab wahin milenge"):L("जवाब चुनते ही अपने आप save हो जाएगा","Your answer will save automatically as soon as you choose it","Jawab chunte hi apne aap save ho jayega")}</p>
  <article class="card reveal"><p class="q-text">${esc(q.q)}</p>
  <div class="stack">${q.options.map((o,i)=>`<button class="opt ${exam.answers[exam.current]===i?"sel":""}" onclick="pickAnswer(${i})"><b>${"ABCD"[i]||i+1}</b> ${esc(o)}</button>`).join("")}</div></article>
  <div class="palette" style="margin:14px 0">${exam.questions.map((_,i)=>`<button class="${exam.answers[i]>=0?"answered":""} ${i===exam.current?"current":""}" onclick="gotoQ(${i})">${i+1}</button>`).join("")}</div>
@@ -870,8 +1021,8 @@ function renderExam(){
  </div>
  ${exam.current<exam.questions.length-1?`<button class="btn outline wide" style="margin-top:10px" onclick="confirmSubmit()">${L("Submit करो","Submit","Submit karo")}</button>`:""}`;
 }
-function pickAnswer(i){exam.answers[exam.current]=i;renderExam()}
-function gotoQ(i){exam.current=i;renderExam();window.scrollTo({top:0,behavior:"smooth"})}
+function pickAnswer(i){exam.answers[exam.current]=i;exam.saved=true;saveExamDraft();renderExam()}
+function gotoQ(i){exam.current=i;saveExamDraft();renderExam();window.scrollTo({top:0,behavior:"smooth"})}
 function openModal(h){$("#modalCard").innerHTML=h;$("#modal").hidden=false}
 function closeModal(){$("#modal").hidden=true}
 function confirmSubmit(){
@@ -887,7 +1038,7 @@ function submitExam(auto){
  attempts.unshift({testId:exam.test.id,title:exam.test.title,subject:exam.test.subject,
   name:profile.name,cls:profile.cls,board:profile.board,score,total:qs.length,
   answers:exam.answers.slice(),date:new Date().toISOString()});
- store.set("attempts",attempts);stopExam();curPage="results";render();
+ store.set("attempts",attempts);store.set("examDraft",null);stopExam();curPage="results";render();
  toast(auto?L("समय खत्म — टेस्ट submit हो गया","Time over — test submitted","Samay khatm — test submit ho gaya"):L("टेस्ट submit हो गया","Test submitted","Test submit ho gaya"));
 }
 function renderResults(){
@@ -913,6 +1064,7 @@ function renderProfile(){
   <label>${L("School का नाम","School name","School ka naam")}<input id="pfSchool" value="${esc(school)}" maxlength="120" ${locked?"disabled":""}></label>
   ${locked?`<p class="source-note">🔒 ${L("क्लास, board और school admin के पास lock हैं — बच्चा नहीं बदल सकता। बदलाव सिर्फ़ सर admin panel से करेंगे।","Class, board and school are locked with the admin — the student cannot change them. Only sir can change them from the admin panel.","Class, board aur school admin ke paas lock hain — bachha nahi badal sakta. Badlav sirf sir admin panel se karenge.")}</p>`:""}
   <button class="btn primary wide" type="submit">${L("Save करो","Save","Save karo")}</button>
+  <p class="save-msg" id="profileSaveMsg" role="status" aria-live="polite" hidden></p>
  </form></article>
  <article class="card reveal settings-card">
   <h2>${L("सेटिंग्स","Settings","Settings")}</h2>
@@ -930,18 +1082,28 @@ function renderProfile(){
  </div>
  <p class="developer-credit">Developer AMAN</p>`;
  $("#profileForm").addEventListener("submit",e=>{e.preventDefault();
+  const msg=$("#profileSaveMsg");
+  const showMsg=(ok,text)=>{if(msg){msg.hidden=false;msg.className="save-msg "+(ok?"ok":"err");msg.textContent=text}};
+  const name=$("#pfName").value.trim();
+  if(!name){showMsg(false,L("✗ नाम खाली है — नाम लिखकर फिर Save करो।","✗ Name is empty — type your name, then Save again.","✗ Naam khali hai — naam likhkar phir Save karo."));$("#pfName").focus();return}
   if(locked){
-   profile={...profile,name:$("#pfName").value.trim(),cls:admission.cls,board:admission.board,school:admission.school||""};
+   profile={...profile,name,cls:admission.cls,board:admission.board,school:admission.school||""};
   }else{
-   profile={name:$("#pfName").value.trim(),board:$("#pfBoard").value,cls:$("#pfClass").value,school:$("#pfSchool").value.trim()};
+   profile={name,board:$("#pfBoard").value,cls:$("#pfClass").value,school:$("#pfSchool").value.trim()};
   }
-  store.set("profile",profile);notesSubject=null;render();toast(L("Save हो गया","Saved","Save ho gaya"));refreshBackend();});
+  store.set("profile",profile);
+  const saved=store.get("profile",null);
+  if(!saved||saved.name!==name){showMsg(false,L("✗ Save नहीं हुआ — फिर से कोशिश करो।","✗ Could not save — please try again.","✗ Save nahi hua — phir se koshish karo."));return}
+  notesSubject=null;render();
+  const m2=$("#profileSaveMsg");
+  if(m2){m2.hidden=false;m2.className="save-msg ok";m2.textContent=L(`✓ Save हो गया — नाम अब ${name} है।`,`✓ Saved — your name is now ${name}.`,`✓ Save ho gaya — naam ab ${name} hai.`)}
+  toast(L("Save हो गया","Saved","Save ho gaya"));refreshBackend();});
  syncInstallButtons();
 }
 
 function adminAuthed(){return sessionStorage.getItem("mti-admin")==="1"}
 async function adminLogout(){try{await window.MTI_BACKEND.signOut()}catch(e){}
- sessionStorage.removeItem("mti-admin");curPage=profile?"dashboard":"login";render()}
+ sessionStorage.removeItem("mti-admin");curPage=studentHomePage();render()}
 function adminGo(tab){adminTab=tab;renderAdmin();observeReveals()}
 function classOptions(sel){return CLASSES.map(c=>`<option ${sel===c?"selected":""}>${c}</option>`).join("")}
 function boardOptions(sel){return BOARDS.map(b=>`<option ${sel===b?"selected":""}>${b}</option>`).join("")}
@@ -963,7 +1125,7 @@ function renderAdmin(){
     <button class="btn primary wide" type="submit" ${ready?"":"disabled"}>${L("पैनल खोलो","Open panel","Panel kholo")}</button>
    </form>
    ${ready?"":`<small>${L("बैकएंड कॉन्फ़िग नहीं मिला — supabase-config.js जाँचो।","Backend config not found — check supabase-config.js.","Backend config nahi mila — supabase-config.js check karo.")}</small>`}
-   <button class="login-admin-link" onclick="showPage('${profile?"dashboard":"login"}')">← ${L("छात्र ऐप","Student app","Student app")}</button>
+   <button class="login-admin-link" onclick="showPage(studentHomePage())">← ${L("छात्र ऐप","Student app","Student app")}</button>
   </div></div>`;
   const f=$("#adminLoginForm");
   if(f)f.addEventListener("submit",async e=>{e.preventDefault();
@@ -979,7 +1141,7 @@ function renderAdmin(){
  page.innerHTML=`<div class="admin-shell">
   <aside class="admin-side"><div class="admin-id"><img src="logo-mark.png" alt="" width="44" height="44"><div><strong>${L("मोहित सर","Mohit Sir","Mohit Sir")}</strong><small>${L("एडमिन पैनल","Admin Panel","Admin Panel")}</small></div><span class="admin-live">LIVE</span></div>
   <nav class="admin-nav">${tabs.map(([id,label])=>`<button class="${adminTab===id?"on":""}" onclick="adminGo('${id}')">${label}</button>`).join("")}</nav>
-  <div class="admin-side-foot"><button onclick="showPage('${profile?"dashboard":"login"}')">${L("छात्र ऐप देखो","View student app","Student app dekho")}</button>
+  <div class="admin-side-foot"><button onclick="showPage(studentHomePage())">${L("छात्र ऐप देखो","View student app","Student app dekho")}</button>
   <button onclick="adminLogout()">${L("लॉगआउट","Logout","Logout")}</button></div></aside>
   <div class="admin-main">${({overview:adminOverview,admissions:adminAdmissionsView,announce:adminAnnounce,notes:adminNotes,tests:adminTestsView}[adminTab]||adminOverview)()}</div>
  </div>`;
@@ -1005,12 +1167,18 @@ function adminAdmissionsView(){
   ${r.school_name?`<p>${L("स्कूल","School","School")}: ${esc(r.school_name)}</p>`:""}
   ${r.address?`<p>${L("पता","Address","Pata")}: ${esc(r.address)}</p>`:""}
   <div class="form" style="margin-top:10px">
+   <label>${L("बच्चे का नाम","Student name","Bachhe ka naam")}<input id="admName-${r.id}" maxlength="60" value="${esc(r.student_name||"")}"></label>
    <div class="grid2">
     <label>${L("क्लास","Class","Class")}<select id="admCls-${r.id}">${classOptions(r.class_name)}</select></label>
     <label>Board<select id="admBrd-${r.id}">${boardOptions(r.board)}</select></label>
    </div>
    <label>${L("स्कूल","School","School")}<input id="admSch-${r.id}" maxlength="120" value="${esc(r.school_name||"")}"></label>
-   <button class="btn outline wide" onclick="saveAdmissionEdit('${r.id}')">${L("क्लास / स्कूल बदलो (एडमिन)","Change class / school (admin)","Class / School badlo (admin)")}</button>
+   <div class="grid2">
+    <label>${L("अभिभावक","Guardian","Abhibhavak")}<input id="admGrd-${r.id}" maxlength="60" value="${esc(r.guardian_name||"")}"></label>
+    <label>${L("मोबाइल","Mobile","Mobile")}<input id="admMob-${r.id}" type="tel" inputmode="tel" maxlength="15" value="${esc(r.mobile||"")}"></label>
+   </div>
+   <label>${L("पता","Address","Pata")}<input id="admAdr-${r.id}" maxlength="200" value="${esc(r.address||"")}"></label>
+   <button class="btn outline wide" onclick="saveAdmissionEdit('${r.id}')">${L("Detail बदलो (एडमिन) — छात्र ऐप में live जाएगा","Change details (admin) — goes live in the student app","Detail badlo (admin) — student app mein live jayega")}</button>
   </div>
   ${r.status==="pending"?`<div class="btn-row" style="margin-top:10px">
    <button class="btn primary grow" onclick="decideAdmission('${r.id}','approved')">${L("स्वीकार करो","Approve","Approve karo")}</button>
@@ -1026,12 +1194,30 @@ function adminAdmissionsView(){
  ${done.length?`<div class="section-head"><h2>${L("पहले के फ़ैसले","Previous decisions","Pehle ke faisle")}</h2></div><div class="stack">${done.map(card).join("")}</div>`:""}`;
 }
 async function saveAdmissionEdit(id){
+ const name=document.getElementById("admName-"+id).value.trim();
+ const mobile=document.getElementById("admMob-"+id).value.trim();
+ if(name.length<2){toast(L("नाम सही लिखो","Write a correct name","Naam sahi likho"));return}
+ if(mobile&&!/^[0-9+ -]{10,15}$/.test(mobile)){toast(L("Mobile number सही लिखो (10 अंक)","Write a correct mobile number (10 digits)","Mobile number sahi likho (10 ank)"));return}
  try{
-  await window.MTI_BACKEND.adminUpdateAdmission(id,{
+  const row=await window.MTI_BACKEND.adminUpdateAdmission(id,{
+   student_name:name,
    class_name:document.getElementById("admCls-"+id).value,
    board:document.getElementById("admBrd-"+id).value,
-   school_name:document.getElementById("admSch-"+id).value.trim()||null});
-  toast(L("क्लास/स्कूल बदल गया — बच्चे के ऐप में सिंक हो जाएगा","Class/school changed — it will sync in the student app","Class/School badal gaya — bachhe ke app mein sync ho jayega"));
+   school_name:document.getElementById("admSch-"+id).value.trim()||null,
+   guardian_name:document.getElementById("admGrd-"+id).value.trim()||null,
+   mobile:mobile||null,
+   address:document.getElementById("admAdr-"+id).value.trim()||null});
+  /* Admin aur bachha ek hi phone par hon to usi waqt local bhi badal do. */
+  if(row&&admission&&row.device_token===admission.token){
+   admission={...admission,status:row.status,name:row.student_name,cls:row.class_name,board:row.board,
+    school:row.school_name||"",guardian:row.guardian_name||"",mobile:row.mobile||"",address:row.address||""};
+   store.set("admission",admission);
+   if(row.status==="approved"){
+    profile={name:row.student_name,cls:row.class_name,board:row.board,school:row.school_name||""};
+    store.set("profile",profile);notesSubject=null;notesChapter=null;
+   }
+  }
+  toast(L("Detail बदल गई — बच्चे के ऐप में live हो जाएगी","Details changed — they will go live in the student app","Detail badal gayi — bachhe ke app mein live ho jayegi"));
   await loadAdmissions();
  }catch(e){toast(L("बदलाव सेव नहीं हुआ: ","Change was not saved: ","Badlav save nahi hua: ")+(e.message||"error"))}
 }
@@ -1234,6 +1420,13 @@ const ib=$("#installBtn");if(ib)ib.addEventListener("click",installApp);
 syncInstallButtons();
 render();
 refreshBackend();
-if(admission&&admission.status==="pending")refreshAdmission();
+refreshAdmission(true);
+/* Live sync: har 15 second (screen dikh rahi ho tab), app par wapas
+   aane par aur internet wapas aane par admin ka badlav turant milega. */
+setInterval(()=>{if(!document.hidden)refreshAdmission()},15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAdmission(true)});
+window.addEventListener("focus",()=>refreshAdmission());
+window.addEventListener("pageshow",()=>refreshAdmission(true));
+window.addEventListener("online",()=>refreshAdmission(true));
 setTimeout(()=>{const s=$("#splash");if(s)s.classList.add("hide")},700);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
