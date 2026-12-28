@@ -15,12 +15,14 @@ const SYL=window.MTI_SYLLABUS||{classes:["PG","Class 10"],boards:["CBSE","UP Boa
 const CLASSES=SYL.classes, BOARDS=SYL.boards;
 function classNum(c){return c==="PG"?0:parseInt(String(c).replace(/\D/g,""),10)||10}
 function classLabel(c){return c==="PG"?"PG (Play Group)":c}
-function subjectsOf(cls){const n=classNum(cls);
+function subjectsOf(cls,board){const n=classNum(cls);
  if(n===0)return["Hindi","English","Maths","Drawing","Rhymes"];
  if(n<=2)return["Hindi","English","Maths","EVS","Computer"];
  if(n<=5)return["Hindi","English","Maths","EVS","Computer","GK"];
- return["Hindi","English","Maths","Science","Social Science","Sanskrit","Computer"];}
-const SUB_HI={Hindi:"हिंदी",English:"अंग्रेज़ी",Maths:"गणित",Science:"विज्ञान","Social Science":"सामाजिक विज्ञान",Sanskrit:"संस्कृत",Drawing:"चित्रकला",Rhymes:"कविताएँ",EVS:"पर्यावरण अध्ययन",Computer:"कंप्यूटर",GK:"सामान्य ज्ञान"};
+ const core=["Hindi","English","Maths","Science","Social Science","Sanskrit","Computer"];
+ if(board==="UP Board"&&n>=9)return core.concat(["Home Science","Commerce","Agriculture","Drawing"]);
+ return core;}
+const SUB_HI={Hindi:"हिंदी",English:"अंग्रेज़ी",Maths:"गणित",Science:"विज्ञान","Social Science":"सामाजिक विज्ञान",Sanskrit:"संस्कृत",Drawing:"चित्रकला",Rhymes:"कविताएँ",EVS:"पर्यावरण अध्ययन",Computer:"कंप्यूटर",GK:"सामान्य ज्ञान","Home Science":"गृह विज्ञान",Commerce:"वाणिज्य",Agriculture:"कृषि विज्ञान"};
 function subName(s){return lang==="hi"?(SUB_HI[s]||s):s}
 function chaptersFor(cls,sub,board){
  const raw=(((SYL.chapters||{})[board]||{})[cls]||{})[sub]||[];
@@ -35,7 +37,7 @@ let admission=store.get("admission",null);
 let admissionEdit=false;
 let curPage=profile?"dashboard":(admission&&admission.status==="approved"?"login":"admission");
 let loginBoard=profile?profile.board:"CBSE";
-let notesSubject=null, notesChapter=null;
+let notesSubject=null, notesChapter=null, notesTab="notes";
 let announcements=store.get("announcementsCache",[]);
 let notesFiles=store.get("notesCache",[]);
 let adminTests=store.get("testsCache",[]);
@@ -74,6 +76,89 @@ function diagramSVG(subject){
  if(["Hindi","English","Sanskrit","Rhymes"].includes(subject))
   return`<svg ${c}><rect width="320" height="180" rx="16" fill="#fff3d6"/><path d="M160 42 C130 25 92 24 58 36 V142 C92 130 130 131 160 148 C190 131 228 130 262 142 V36 C228 24 190 25 160 42Z" fill="#fff" stroke="#8a5b00" stroke-width="4"/><path d="M160 42 V148" stroke="#e8c66a" stroke-width="4"/><path d="M78 62 h58 M78 84 h58 M78 106 h42 M184 62 h58 M184 84 h58 M184 106 h42" stroke="#c9a44a" stroke-width="6" stroke-linecap="round"/></svg>`;
  return`<svg ${c}><rect width="320" height="180" rx="16" fill="#ffe9e5"/><circle cx="110" cy="78" r="42" fill="#ff6b57"/><rect x="178" y="38" width="82" height="82" rx="14" fill="#1769ff"/><path d="M82 152 L150 104 L218 152Z" fill="#b7e33d"/></svg>`;
+}
+/* Chapter-wise original diagrams: chapter title/topic dekhkar alag SVG banta hai.
+   Kisi website/book ki image ya text copy nahi hai. */
+function visualKind(subject,ch){
+ const t=(ch.en+" "+ch.hi).toLowerCase();
+ const has=(...ws)=>ws.some(w=>t.includes(w));
+ if(subject==="Maths"){
+  if(has("fraction","decimal","rational","भिन्न","दशमलव"))return"fraction";
+  if(has("triangle","circle","geometry","angle","line","quadrilateral","polygon","mensuration","area","perimeter","surface","volume","coordinate","त्रिभुज","वृत्त","ज्यामिति","कोण"))return"geometry";
+  if(has("data","graph","statistics","pictograph","bar","आँकड़े","आलेख"))return"data";
+  if(has("probability","chance","प्रायिकता"))return"probability";
+  if(has("algebra","equation","polynomial","quadratic","linear","arithmetic progression","बीज","समीकरण","बहुपद"))return"algebra";
+  if(has("number","integer","whole","real number","factor","multiple","संख्या","पूर्णांक","गुणनखंड"))return"number";
+  return"geometry";
+ }
+ if(subject==="Science"||subject==="EVS"){
+  if(has("electric","circuit","current","magnet","विद्युत","परिपथ","चुंबक"))return"circuit";
+  if(has("light","mirror","lens","reflection","refraction","प्रकाश","दर्पण","लेंस"))return"light";
+  if(has("water","rain","river","जल","पानी","वर्षा","नदी"))return"water";
+  if(has("earth","solar","moon","sun","planet","space","पृथ्वी","सूर्य","चंद्र","ग्रह"))return"space";
+  if(has("body","health","disease","organ","human","शरीर","स्वास्थ्य","रोग"))return"body";
+  if(has("matter","acid","base","salt","chemical","reaction","metal","carbon","atom","molecule","पदार्थ","अम्ल","क्षार","रासायनिक","धातु"))return"matter";
+  if(has("force","motion","friction","pressure","sound","energy","बल","गति","घर्षण","दाब","ध्वनि","ऊर्जा"))return"force";
+  return"plant";
+ }
+ if(subject==="Social Science"){
+  if(has("history","empire","kingdom","movement","revolt","ancient","medieval","modern","इतिहास","साम्राज्य","आंदोलन"))return"timeline";
+  if(has("government","constitution","democracy","parliament","election","civics","सरकार","संविधान","लोकतंत्र","चुनाव"))return"civics";
+  if(has("economy","market","industry","agriculture","resource","अर्थ","बाज़ार","उद्योग","कृषि","संसाधन"))return"economy";
+  return"map";
+ }
+ if(subject==="Computer")return has("internet","network","web","online")?"network":"computer";
+ if(["Hindi","English","Sanskrit"].includes(subject))return has("grammar","verb","noun","sentence","tense","व्याकरण","संज्ञा","क्रिया","वाक्य")?"grammar":"story";
+ if(subject==="Drawing")return"art";
+ if(subject==="GK")return"map";
+ return"concept";
+}
+function chapterDiagramSVG(subject,ch,index){
+ const kind=visualKind(subject,ch);
+ const c=`viewBox="0 0 360 210" role="img" aria-label="${esc(chapterLabel(index+1)+" diagram")}"`;
+ const bg={fraction:"#e8f0ff",geometry:"#e8f0ff",data:"#e8f0ff",probability:"#fff3d6",algebra:"#e8f0ff",number:"#e8f0ff",plant:"#eef7d2",water:"#e3f4ff",circuit:"#fff3d6",light:"#fff8db",space:"#e8ecff",body:"#ffe9e5",matter:"#eef7d2",force:"#ffe9e5",map:"#e4eaf6",timeline:"#fff3d6",civics:"#e8f0ff",economy:"#eef7d2",computer:"#e8f0ff",network:"#e8f0ff",grammar:"#fff3d6",story:"#fff3d6",art:"#ffe9e5",concept:"#e8f0ff"}[kind]||"#e8f0ff";
+ const ink="#0b1e3a",blue="#1769ff",red="#ff6b57",green="#65a30d",gold="#d99a00";
+ const T=(x,y,s,size=14,fill=ink,anchor="middle")=>`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="700" fill="${fill}">${esc(s)}</text>`;
+ let art="";
+ if(kind==="fraction")art=`<circle cx="105" cy="105" r="68" fill="#fff" stroke="${ink}" stroke-width="4"/><path d="M105 105 L105 37 A68 68 0 0 1 173 105Z" fill="${blue}"/><path d="M105 105 L173 105 A68 68 0 0 1 105 173Z" fill="#b7e33d"/><path d="M105 105 L105 173 A68 68 0 0 1 37 105Z" fill="${red}"/><path d="M205 62h120v34h-120zM205 62h60v34h-60zM205 118h120v34h-120zM205 118h40v34h-40z" fill="#fff" stroke="${ink}" stroke-width="3"/><rect x="205" y="62" width="60" height="34" fill="${blue}"/><rect x="205" y="118" width="40" height="34" fill="${red}"/>${T(235,50,"1/2")}${T(225,110,"1/3")}`;
+ else if(kind==="geometry")art=`<path d="M45 165 L130 45 L215 165Z" fill="#dbeafe" stroke="${ink}" stroke-width="4"/><path d="M130 45 V165" stroke="${red}" stroke-width="3" stroke-dasharray="7 6"/>${T(130,35,"A")}${T(38,185,"B")}${T(222,185,"C")}${T(145,112,"h",15,red)}<circle cx="292" cy="105" r="52" fill="#fff" stroke="${ink}" stroke-width="4"/><path d="M292 105 L337 78" stroke="${blue}" stroke-width="4"/><circle cx="292" cy="105" r="5" fill="${red}"/>${T(318,82,"r",16,blue)}`;
+ else if(kind==="data")art=`<path d="M55 175 H330 M55 175 V30" stroke="${ink}" stroke-width="4"/><rect x="82" y="112" width="38" height="63" fill="${blue}"/><rect x="145" y="72" width="38" height="103" fill="${red}"/><rect x="208" y="92" width="38" height="83" fill="#b7e33d"/><rect x="271" y="48" width="38" height="127" fill="${gold}"/>${T(101,102,"5")}${T(164,62,"9")}${T(227,82,"7")}${T(290,38,"12")}`;
+ else if(kind==="probability")art=`<circle cx="180" cy="105" r="78" fill="#fff" stroke="${ink}" stroke-width="4"/><path d="M180 105 L180 27 A78 78 0 0 1 248 144Z" fill="${blue}"/><path d="M180 105 L248 144 A78 78 0 0 1 112 144Z" fill="${red}"/><path d="M180 105 L112 144 A78 78 0 0 1 180 27Z" fill="#b7e33d"/><path d="M180 12 l14 28 h-28Z" fill="${ink}"/><circle cx="180" cy="105" r="8" fill="#fff" stroke="${ink}" stroke-width="3"/>`;
+ else if(kind==="algebra")art=`<path d="M180 35 V150 M70 70 H290" stroke="${ink}" stroke-width="6" stroke-linecap="round"/><path d="M70 70 L35 125 H105Z M290 70 L255 125 H325Z" fill="#dbeafe" stroke="${ink}" stroke-width="3"/><rect x="48" y="92" width="44" height="28" rx="6" fill="${blue}"/>${T(70,112,"x+3",15,"#fff")}${T(290,112,"7",18,red)}<path d="M135 178 h90" stroke="${ink}" stroke-width="6" stroke-linecap="round"/>${T(180,165,"x = 4",18,blue)}`;
+ else if(kind==="number")art=`<path d="M35 112 H330" stroke="${ink}" stroke-width="5" stroke-linecap="round"/><path d="M330 112 l-18-10 v20Z" fill="${ink}"/>${[-3,-2,-1,0,1,2,3].map((n,i)=>`<circle cx="${65+i*42}" cy="112" r="${n===0?9:7}" fill="${n===0?red:blue}"/>${T(65+i*42,145,String(n))}`).join("")}${T(180,70,L("ऋणात्मक ← 0 → धनात्मक","Negative ← 0 → Positive","Negative ← 0 → Positive"),16,blue)}`;
+ else if(kind==="plant")art=`<circle cx="65" cy="48" r="27" fill="#f2c94c"/><path d="M92 62 L145 92 M65 82 V112 M38 62 L18 88" stroke="${gold}" stroke-width="5" stroke-linecap="round"/><path d="M180 182 V92" stroke="#4d6b00" stroke-width="8"/><path d="M180 122 C132 122 112 92 116 62 C152 64 176 88 180 122Z" fill="#7fbf2a"/><path d="M180 108 C228 108 248 78 244 48 C208 50 184 74 180 108Z" fill="#a8d94e"/><path d="M105 188 H260" stroke="#8a5b00" stroke-width="8" stroke-linecap="round"/><path d="M292 92 q28-28 48 0 q-20 28-48 0Z" fill="${red}"/><circle cx="326" cy="88" r="4" fill="#fff"/>${T(180,205,L("धूप + पानी + हवा","Sunlight + Water + Air","Dhoop + Paani + Hawa"),14)}`;
+ else if(kind==="water")art=`<ellipse cx="105" cy="58" rx="58" ry="30" fill="#fff" stroke="${blue}" stroke-width="4"/><path d="M72 98 l-12 28 M112 98 l-12 28 M152 98 l-12 28" stroke="${blue}" stroke-width="5" stroke-linecap="round"/><path d="M35 168 C90 145 135 188 190 165 C245 142 290 182 335 160 V198 H35Z" fill="#7dd3fc"/><path d="M268 150 C250 105 278 72 315 55" fill="none" stroke="${red}" stroke-width="5" marker-end="url(#arr)"/><circle cx="318" cy="42" r="24" fill="#f2c94c"/>${T(105,64,L("बादल","Cloud","Badal"))}${T(180,190,L("वर्षा → जल","Rain → Water","Barish → Paani"))}`;
+ else if(kind==="circuit")art=`<rect x="55" y="45" width="250" height="120" rx="14" fill="none" stroke="${ink}" stroke-width="5"/><rect x="82" y="88" width="18" height="36" fill="${ink}"/><rect x="106" y="96" width="10" height="20" fill="${red}"/>${T(99,145,"+",18,red)}<circle cx="245" cy="45" r="27" fill="#fff7ae" stroke="${gold}" stroke-width="5"/><path d="M232 32 l26 26 M258 32 l-26 26" stroke="${gold}" stroke-width="4"/><path d="M160 165 L205 132" stroke="${blue}" stroke-width="6" stroke-linecap="round"/><circle cx="160" cy="165" r="6" fill="${blue}"/><circle cx="212" cy="165" r="6" fill="${blue}"/>${T(245,92,L("बल्ब","Bulb","Bulb"))}${T(185,190,L("स्विच","Switch","Switch"))}`;
+ else if(kind==="light")art=`<path d="M180 25 V185" stroke="${ink}" stroke-width="7"/><path d="M188 35 l18 14 M188 70 l18 14 M188 105 l18 14 M188 140 l18 14" stroke="#94a3b8" stroke-width="4"/><path d="M55 55 L180 105 L55 155" fill="none" stroke="${gold}" stroke-width="6"/><path d="M105 75 l-18-2 8 16 M105 135 l-18 2 8-16" fill="none" stroke="${gold}" stroke-width="5"/><path d="M80 105 H180" stroke="${red}" stroke-width="3" stroke-dasharray="7 6"/>${T(72,42,L("आपतित किरण","Incident ray","Aane wali ray"),13)}${T(72,180,L("परावर्तित किरण","Reflected ray","Wapas jaane wali ray"),13)}${T(232,110,L("दर्पण","Mirror","Mirror"))}`;
+ else if(kind==="space")art=`<circle cx="82" cy="105" r="48" fill="#f2c94c"/><ellipse cx="205" cy="105" rx="128" ry="72" fill="none" stroke="${blue}" stroke-width="3" stroke-dasharray="8 7"/><circle cx="292" cy="72" r="27" fill="#38bdf8"/><path d="M275 62 q18-12 34 2 q-15 14-34-2Z" fill="#65a30d"/><circle cx="338" cy="42" r="12" fill="#cbd5e1"/>${T(82,112,L("सूर्य","Sun","Suraj"),15)}${T(292,118,L("पृथ्वी","Earth","Dharti"))}${T(338,72,L("चंद्रमा","Moon","Chaand"),12)}`;
+ else if(kind==="body")art=`<circle cx="180" cy="38" r="24" fill="#ffd6c2" stroke="${ink}" stroke-width="3"/><path d="M180 62 V128 M112 88 L180 76 L248 88 M180 128 L138 190 M180 128 L222 190" stroke="${ink}" stroke-width="10" stroke-linecap="round"/><circle cx="163" cy="96" r="17" fill="${red}"/><circle cx="198" cy="96" r="17" fill="#fb7185"/><ellipse cx="180" cy="126" rx="24" ry="16" fill="${gold}"/>${T(112,96,L("फेफड़े","Lungs","Fefde"),13)}${T(248,126,L("पेट","Stomach","Pet"),13)}`;
+ else if(kind==="matter")art=`${[0,1,2].map(i=>`<rect x="${35+i*112}" y="48" width="92" height="112" rx="12" fill="#fff" stroke="${ink}" stroke-width="3"/>`).join("")}${[62,88,114].map(x=>[78,108,138].map(y=>`<circle cx="${x}" cy="${y}" r="10" fill="${blue}"/>`).join("")).join("")}${[[170,82],[198,96],[222,78],[178,126],[210,132],[196,112]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="10" fill="${red}"/>`).join("")}${[[282,68],[318,92],[292,126],[326,142],[270,104]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="${green}"/>`).join("")}${T(81,185,L("ठोस","Solid","Thos"))}${T(193,185,L("द्रव","Liquid","Drav"))}${T(305,185,L("गैस","Gas","Gas"))}`;
+ else if(kind==="force")art=`<rect x="138" y="82" width="84" height="62" rx="10" fill="#dbeafe" stroke="${ink}" stroke-width="4"/><path d="M35 113 H128 M325 113 H232" stroke="${red}" stroke-width="7"/><path d="M128 113 l-20-12 v24Z M232 113 l20-12 v24Z" fill="${red}"/><path d="M85 168 H285" stroke="${ink}" stroke-width="5"/><path d="M105 168 l18 14 M155 168 l18 14 M205 168 l18 14 M255 168 l18 14" stroke="#94a3b8" stroke-width="4"/>${T(75,92,L("धक्का","Push","Dhakka"))}${T(285,92,L("खिंचाव","Pull","Khinchaav"))}${T(180,202,L("घर्षण","Friction","Gharsan"))}`;
+ else if(kind==="timeline")art=`<path d="M35 112 H330" stroke="${ink}" stroke-width="6" stroke-linecap="round"/><path d="M330 112 l-18-10 v20Z" fill="${ink}"/>${[70,145,220,295].map((x,i)=>`<circle cx="${x}" cy="112" r="15" fill="${[blue,red,green,gold][i]}"/><path d="M${x} 97 V${i%2?62:48}" stroke="${ink}" stroke-width="3"/>${T(x,i%2?52:38,String(i+1),16)}`).join("")}${T(180,165,L("समय → घटनाएँ क्रम से","Time → events in order","Samay → ghatnayein order se"),15,blue)}`;
+ else if(kind==="civics"||kind==="economy")art=`${[35,140,245].map((x,i)=>`<rect x="${x}" y="72" width="82" height="66" rx="14" fill="${["#dbeafe","#ffe4e0","#e7f6c5"][i]}" stroke="${ink}" stroke-width="3"/>`).join("")}<path d="M117 105 H132 M222 105 H237" stroke="${ink}" stroke-width="5"/><path d="M132 105 l-12-8 v16Z M237 105 l-12-8 v16Z" fill="${ink}"/>${kind==="civics"?T(76,110,L("नागरिक","Citizens","Nagarik"),13)+T(181,110,L("प्रतिनिधि","Representatives","Pratinidhi"),12)+T(286,110,L("सरकार","Government","Sarkar"),13):T(76,110,L("उत्पादन","Production","Utpadan"),13)+T(181,110,L("बाज़ार","Market","Bazaar"),13)+T(286,110,L("उपभोक्ता","Consumer","Upbhokta"),13)}`;
+ else if(kind==="network")art=`<circle cx="180" cy="105" r="34" fill="${blue}"/>${T(180,112,"WWW",16,"#fff")}${[[65,48],[295,48],[65,165],[295,165]].map(p=>`<path d="M180 105 L${p[0]} ${p[1]}" stroke="#94a3b8" stroke-width="4"/><rect x="${p[0]-30}" y="${p[1]-22}" width="60" height="44" rx="9" fill="#fff" stroke="${ink}" stroke-width="3"/><circle cx="${p[0]}" cy="${p[1]}" r="7" fill="${red}"/>`).join("")}`;
+ else if(kind==="computer")art=`${[25,140,255].map((x,i)=>`<rect x="${x}" y="72" width="82" height="66" rx="14" fill="${["#dbeafe","#fff3d6","#e7f6c5"][i]}" stroke="${ink}" stroke-width="3"/>`).join("")}<path d="M107 105 H132 M222 105 H247" stroke="${ink}" stroke-width="5"/><path d="M132 105 l-12-8 v16Z M247 105 l-12-8 v16Z" fill="${ink}"/>${T(66,110,"Input",15)}${T(181,110,"Process",15)}${T(296,110,"Output",15)}${T(180,175,L("कंप्यूटर का काम","How a computer works","Computer ka kaam"),15,blue)}`;
+ else if(kind==="grammar")art=`<rect x="128" y="28" width="104" height="42" rx="12" fill="${blue}"/>${T(180,55,L("वाक्य","Sentence","Vaakya"),16,"#fff")}<path d="M180 70 L82 112 M180 70 V112 M180 70 L278 112" stroke="${ink}" stroke-width="4"/>${[[35,L("संज्ञा","Noun","Sangya")],[140,L("क्रिया","Verb","Kriya")],[245,L("विशेषण","Adjective","Visheshan")]].map((x,i)=>`<rect x="${x[0]}" y="112" width="82" height="48" rx="12" fill="${["#ffe4e0","#e7f6c5","#fff3d6"][i]}" stroke="${ink}" stroke-width="3"/>${T(x[0]+41,141,x[1],14)}`).join("")}`;
+ else if(kind==="story")art=`<path d="M55 160 C110 80 160 150 205 82 C235 38 282 58 318 42" fill="none" stroke="${gold}" stroke-width="6" stroke-dasharray="10 8"/>${[[55,160,L("आरंभ","Beginning","Shuruaat")],[180,122,L("मध्य","Middle","Beech")],[318,42,L("अंत","End","Ant")]].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="25" fill="${[blue,red,green][i]}"/>${T(p[0],p[1]+6,String(i+1),17,"#fff")}${T(p[0],p[1]+48,p[2],14)}`).join("")}`;
+ else if(kind==="art")art=`<circle cx="82" cy="82" r="48" fill="${red}"/><rect x="155" y="35" width="92" height="92" rx="14" fill="${blue}"/><path d="M65 190 L180 128 L295 190Z" fill="#b7e33d"/><path d="M292 52 l10 24 26 3-19 17 6 25-23-14-23 14 6-25-19-17 26-3Z" fill="${gold}"/>`;
+ else art=`<circle cx="180" cy="105" r="42" fill="${blue}"/>${T(180,112,chapterLabel(index+1),15,"#fff")}${[[65,48],[295,48],[65,165],[295,165]].map((p,i)=>`<path d="M180 105 L${p[0]} ${p[1]}" stroke="#94a3b8" stroke-width="4"/><circle cx="${p[0]}" cy="${p[1]}" r="27" fill="${[red,green,gold,blue][i]}"/>${T(p[0],p[1]+6,String(i+1),17,"#fff")}`).join("")}`;
+ return`<svg ${c}><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6Z" fill="${red}"/></marker></defs><rect width="360" height="210" rx="18" fill="${bg}"/>${art}</svg>`;
+}
+function conceptMapSVG(index){
+ const c=`viewBox="0 0 360 210" role="img" aria-label="${esc(chapterLabel(index+1)+" concept map")}"`;
+ const pts=[[65,48],[295,48],[65,165],[295,165]],cols=["#ff6b57","#65a30d","#d99a00","#1769ff"];
+ return`<svg ${c}><rect width="360" height="210" rx="18" fill="#eef4ff"/>${pts.map((p,i)=>`<path d="M180 105 L${p[0]} ${p[1]}" stroke="#94a3b8" stroke-width="4"/><circle cx="${p[0]}" cy="${p[1]}" r="29" fill="${cols[i]}"/><text x="${p[0]}" y="${p[1]+7}" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">${i+1}</text>`).join("")}<circle cx="180" cy="105" r="45" fill="#0b1e3a"/><text x="180" y="100" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">${esc(chapterLabel(index+1))}</text><text x="180" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#b7e33d">${esc(L("मुख्य विचार","Main ideas","Main baatein"))}</text></svg>`;
+}
+function chapterVisuals(subject,ch,index,notes){
+ const legend=((notes.defs&&notes.defs.length?notes.defs.map(d=>d[0]):notes.points)||[]).slice(0,4);
+ return`<section class="chapter-visuals" aria-label="${esc(L("अध्याय के चित्र","Chapter images","Chapter ki images"))}">
+  <h2>${L("चित्र से समझो","Understand with pictures","Image se samjho")}</h2>
+  <div class="visual-grid">
+   <figure class="visual-card">${chapterDiagramSVG(subject,ch,index)}<figcaption>${esc(chapterLabel(index+1))} · ${esc(chapterTitle(ch))} — ${L("नाम सहित diagram","Labelled diagram","Label wala diagram")}</figcaption></figure>
+   <figure class="visual-card">${conceptMapSVG(index)}<figcaption>${L("मुख्य बातों का concept map","Concept map of the main ideas","Main baaton ka concept map")}</figcaption></figure>
+  </div>
+  ${legend.length?`<ol class="visual-legend">${legend.map(x=>`<li>${esc(String(x).slice(0,110))}</li>`).join("")}</ol>`:""}
+ </section>`;
 }
 function detailedNotes(cls,subject,ch){
  const title=ch.en,hi=ch.hi,text=(title+" "+hi).toLowerCase();
@@ -351,11 +436,14 @@ async function refreshAdmission(){
  try{
   const row=await B.admissionStatus(admission.token);
   if(row){
-   admission={...admission,status:row.status,name:row.student_name,cls:row.class_name,board:row.board,note:row.admin_note||""};
+   admission={...admission,status:row.status,name:row.student_name,cls:row.class_name,board:row.board,school:row.school_name||admission.school||"",note:row.admin_note||""};
    store.set("admission",admission);
-   if(row.status==="approved"&&!profile){
-    profile={name:row.student_name,cls:row.class_name,board:row.board};
-    store.set("profile",profile);curPage="dashboard";render();refreshBackend();return;
+   if(row.status==="approved"){
+    /* Class/board/school admin ke paas lock hain — admin badle to yahan sync ho jayega */
+    const changed=!profile||profile.cls!==row.class_name||profile.board!==row.board||(profile.school||"")!==(admission.school||"");
+    profile={name:(profile&&profile.name)||row.student_name,cls:row.class_name,board:row.board,school:admission.school};
+    store.set("profile",profile);
+    if(changed&&curPage!=="admin"){notesSubject=null;curPage="dashboard";render();refreshBackend();return}
    }
   }
  }catch(e){}
@@ -444,12 +532,22 @@ function renderAdmission(){
 }
 function admissionStart(){
  if(!admission)return;
- profile={name:admission.name,cls:admission.cls,board:admission.board};
+ profile={name:admission.name,cls:admission.cls,board:admission.board,school:admission.school||""};
  store.set("profile",profile);curPage="dashboard";render();refreshBackend();
 }
 
 function setLoginBoard(b){loginBoard=b;renderLogin()}
 function renderLogin(){
+ if(admission&&admission.status==="approved"){
+  $("#page-login").innerHTML=`<div class="login-wrap"><div class="login-card">
+  <img class="login-logo-wide" src="logo.png" alt="Mohit Teaching Institute — Learn, Practice, Excel">
+  <h2>${esc(admission.name||"")}</h2>
+  <p class="muted">${esc(classLabel(admission.cls||""))} · ${esc(admission.board||"")}${admission.school?" · "+esc(admission.school):""}</p>
+  <p>${L("क्लास और school admin के पास lock हैं। बदलाव के लिए सर से कहो।","Class and school are locked with the admin. Ask sir for any change.","Class aur school admin ke paas lock hain. Badlav ke liye sir se kaho.")}</p>
+  <button class="btn primary wide" onclick="admissionStart()">${L("शुरू करो","Start","Shuru karo")}</button>
+  <button class="login-admin-link" onclick="showPage('admin')">Admin login</button>
+  </div></div>`;return;
+ }
  $("#page-login").innerHTML=`<div class="login-wrap"><div class="login-card">
   <img class="login-logo-wide" src="logo.png" alt="Mohit Teaching Institute — Learn, Practice, Excel">
   <p>${L("अपना नाम, बोर्ड और क्लास चुनकर शुरू करो।","Choose your name, board and class to start.","Apna naam, board aur class chuno, phir shuru karo.")}</p>
@@ -493,29 +591,60 @@ function renderDashboard(){
   ${tests.length?tests.slice(0,3).map(t=>`<p><strong>${esc(t.title)}</strong><br><small class="muted">${esc(t.subject)} · ${fmtDate(t.scheduled_at)}</small></p>`).join(""):`<p class="muted">${L("सर ने अभी कोई टेस्ट नहीं लगाया।","Sir has not set any test yet.","Sir ne abhi koi test nahi lagaya.")}</p>`}
   <button class="btn outline" onclick="showPage('tests')">${L("टेस्ट खोलो","Open tests","Test kholo")}</button></article>
   <article class="info-card reveal"><h3>${L("मेरे नोट्स","My notes","Mere notes")}</h3>
-  <p class="muted">${notes.length} PDF · ${subjectsOf(profile.cls).length} ${L("विषय","subjects","subjects")}</p>
+  <p class="muted">${notes.length} PDF · ${subjectsOf(profile.cls,profile.board).length} ${L("विषय","subjects","subjects")}</p>
   <button class="btn outline" onclick="showPage('notes')">${L("नोट्स खोलो","Open notes","Notes kholo")}</button></article>
  </div>`;
 }
 
 function renderNotes(){
  if(!profile){curPage="login";renderLogin();return}
- const subs=subjectsOf(profile.cls);
+ const subs=subjectsOf(profile.cls,profile.board);
  if(!notesSubject||!subs.includes(notesSubject))notesSubject=subs[0];
  const chapters=chaptersFor(profile.cls,notesSubject,profile.board);
  const book=bookFor(profile.cls,notesSubject,profile.board);
+ const tabs=`<div class="notes-tabs" role="tablist">
+  <button role="tab" aria-selected="${notesTab==="notes"}" class="${notesTab==="notes"?"on":""}" onclick="notesTab='notes';renderNotes();observeReveals()">${L("नोट्स","Notes","Notes")}</button>
+  <button role="tab" aria-selected="${notesTab==="syllabus"}" class="${notesTab==="syllabus"?"on":""}" onclick="notesTab='syllabus';renderNotes();observeReveals()">${L("पाठ्यक्रम","Syllabus","Syllabus")}</button>
+ </div>`;
+ const chips=`<div class="chips scroll">${subs.map(s=>`<button class="${notesSubject===s?"on":""}" onclick="notesSubject='${s}';renderNotes();observeReveals()">${esc(subName(s))}</button>`).join("")}</div>`;
+ let body="";
+ if(notesTab==="syllabus"){
+  const total=subs.reduce((n,s)=>n+chaptersFor(profile.cls,s,profile.board).length,0);
+  body=`<div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(profile.board)} ${L("पाठ्यक्रम","Syllabus","Syllabus")} ${esc(SYL.session||"2026-27")}</strong><small>${esc(classLabel(profile.cls))} · ${subs.length} ${L("विषय","subjects","subjects")} · ${total} ${L("अध्याय","chapters","chapters")}</small></div></div>
+  ${officialSyllabusLink()}<div class="syllabus-subjects">${subs.map(s=>{const n=chaptersFor(profile.cls,s,profile.board).length;const b=bookFor(profile.cls,s,profile.board);return`<button class="syllabus-subject ${notesSubject===s?"on":""}" onclick="notesSubject='${s}';renderNotes();observeReveals()"><strong>${esc(subName(s))}</strong><small>${n} ${L("अध्याय","chapters","chapters")}${b?" · "+esc(b):""}</small></button>`}).join("")}</div>
+  <h3 class="syllabus-head">${esc(subName(notesSubject))}${book?" · "+esc(book):""}</h3>
+  ${chapters.length?chapters.map((ch,i)=>`
+   <div class="chapter-row"><span class="num">${i+1}</span>
+    <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong></div>
+    <button class="btn outline small" onclick="notesTab='notes';openChapter(${i})">${L("नोट्स","Notes","Notes")}</button>
+   </div>`).join(""):`<div class="empty"><strong>${L("इस विषय का पाठ्यक्रम अभी नहीं है","No syllabus for this subject yet","Is subject ka syllabus abhi nahi hai")}</strong></div>`}
+  </div>
+  <p class="source-note">${profile.board==="UP Board"
+   ?L("Class 9-10 का syllabus official UPMSP website (upmsp.edu.in) के Board Syllabus page से लिया गया है। ऊपर वाले button से official PDF भी खुलेगा।","The Class 9-10 syllabus is taken from the official UPMSP website (upmsp.edu.in) Board Syllabus page. The button above also opens the official PDF.","Class 9-10 ka syllabus official UPMSP website (upmsp.edu.in) ke Board Syllabus page se liya gaya hai. Upar wale button se official PDF bhi khulega.")
+   :L("CBSE पाठ्यक्रम CBSE Academic और NCERT किताबों के अध्यायों पर आधारित है।","The CBSE syllabus is based on CBSE Academic and NCERT textbook chapters.","CBSE syllabus CBSE Academic aur NCERT book chapters par based hai.")}</p>`;
+ }else{
+  body=`<div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(subName(notesSubject))}</strong><small>${esc(book||profile.board)} · ${esc(classLabel(profile.cls))}</small></div></div>
+  ${chapters.length?chapters.map((ch,i)=>{const pdf=noteForChapter(notesSubject,ch.en);return`
+   <div class="chapter-row"><span class="num">${i+1}</span>
+    <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong><small>${pdf?L("पूरे नोट्स + PDF","Full notes + PDF","Poore notes + PDF"):L("पूरे नोट्स","Full notes","Poore notes")}</small></div>
+    <button class="btn outline small" onclick="openChapter(${i})">${L("पढ़ो","Read","Padho")}</button>
+    ${pdf?`<a class="btn primary small" href="${esc(pdf.file_url)}" target="_blank" rel="noopener" download>PDF</a>`:""}
+   </div>`}).join(""):`<div class="empty"><strong>${L("इस विषय के अध्याय अभी नहीं हैं","No chapters for this subject yet","Is subject ke chapter abhi nahi hain")}</strong></div>`}
+  </div>
+  <p class="source-note">${L("हर अध्याय के पूरे नोट्स अपने शब्दों में हैं — परिभाषा, उदाहरण, सूत्र और revision के साथ। किताब की copy नहीं है। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","Every chapter has full notes in our own words — definitions, examples, formulas and revision. Not a copy of the book. When sir uploads a PDF, it will appear with the chapter.","Har chapter ke poore notes apne shabdon mein hain — definition, example, formula, revision ke saath. Book ki copy nahi hai. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>`;
+ }
  $("#page-notes").innerHTML=pageHead(L("नोट्स","Notes","Notes"),
-  `${esc(profile.board)} · ${esc(classLabel(profile.cls))}${book?" · "+esc(book):""}`)+`
- <div class="chips scroll">${subs.map(s=>`<button class="${notesSubject===s?"on":""}" onclick="notesSubject='${s}';renderNotes();observeReveals()">${esc(subName(s))}</button>`).join("")}</div>
- <div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(subName(notesSubject))}</strong><small>${esc(book||profile.board)} · ${esc(classLabel(profile.cls))}</small></div></div>
- ${chapters.length?chapters.map((ch,i)=>{const pdf=noteForChapter(notesSubject,ch.en);return`
-  <div class="chapter-row"><span class="num">${i+1}</span>
-   <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong><small>${pdf?L("पूरे नोट्स + PDF","Full notes + PDF","Poore notes + PDF"):L("पूरे नोट्स","Full notes","Poore notes")}</small></div>
-   <button class="btn outline small" onclick="openChapter(${i})">${L("पढ़ो","Read","Padho")}</button>
-   ${pdf?`<a class="btn primary small" href="${esc(pdf.file_url)}" target="_blank" rel="noopener" download>PDF</a>`:""}
-  </div>`}).join(""):`<div class="empty"><strong>${L("इस विषय के अध्याय अभी नहीं हैं","No chapters for this subject yet","Is subject ke chapter abhi nahi hain")}</strong></div>`}
- </div>
- <p class="source-note">${L("हर अध्याय के पूरे नोट्स अपने शब्दों में हैं — परिभाषा, उदाहरण, सूत्र और revision के साथ। किताब की copy नहीं है। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","Every chapter has full notes in our own words — definitions, examples, formulas and revision. Not a copy of the book. When sir uploads a PDF, it will appear with the chapter.","Har chapter ke poore notes apne shabdon mein hain — definition, example, formula, revision ke saath. Book ki copy nahi hai. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>`;
+  `${esc(profile.board)} · ${esc(classLabel(profile.cls))}${book?" · "+esc(book):""}`)+tabs+chips+body;
+}
+
+function officialSyllabusLink(){
+ if(profile.board!=="UP Board")return "";
+ const n=classNum(profile.cls); if(n!==9&&n!==10)return "";
+ const codes={Hindi:"901-hindi",English:"917-English",Sanskrit:"923-Sanskrit",Maths:"928-Maths","Home Science":"930-Home-Science",Science:"931-Science","Social Science":"932-Social-Science",Commerce:"935-Commerce",Drawing:"936-Art(drawing)",Agriculture:"937-Agriculture",Computer:"941-Computer"};
+ const c=codes[notesSubject]; if(!c)return "";
+ const file=n===9?`${c}-Class-9.pdf`.replace("901-hindi","901-hindi").replace("930-Home-Science-Class-9","930-Home-Science-Class-09").replace("932-Social-Science-Class-9","932-Social-Science-Class-09"):`${c}-Class-10.pdf`.replace("901-hindi","901-Hindi");
+ const url=`https://www.upmsp.edu.in/Downloads/Syllabus/Class${n===9?"09":"10"}/${file}`;
+ return `<p style="margin:12px 0"><a class="btn primary" href="${url}" target="_blank" rel="noopener">${L("Official UPMSP Syllabus PDF खोलो","Open official UPMSP syllabus PDF","Official UPMSP Syllabus PDF kholo")} · ${esc(subName(notesSubject))} (${c.split("-")[0]})</a></p>`;
 }
 function openChapter(i){notesChapter={subject:notesSubject,index:i};showPage("reader")}
 function renderReader(){
@@ -530,7 +659,7 @@ function renderReader(){
  <article class="book-page" id="printArea">
   <p class="eyebrow">${chapterLabel(index+1)} · ${esc(subName(subject))} · ${esc(classLabel(profile.cls))} · ${esc(profile.board)}</p>
   <h1><span class="reader-chapter-label">${chapterLabel(index+1)}:</span> ${esc(chapterTitle(ch))}</h1>
-  <div class="diagram">${diagramSVG(subject)}</div>
+  ${chapterVisuals(subject,ch,index,notes)}
   ${notes.paras&&notes.paras.length?`<h2>${L("पूरे नोट्स — अध्याय विस्तार से","Full notes — the chapter in detail","Poore notes — chapter vistaar se")}</h2>${notes.paras.map(p=>`<p class="note-about">${esc(p)}</p>`).join("")}`:(notes.about?`<h2>${L("अध्याय में क्या है","About this chapter","Chapter mein kya hai")}</h2><p class="note-about">${esc(notes.about)}</p>`:"")}
   ${notes.defs&&notes.defs.length?`<h2>${L("परिभाषा और मुख्य शब्द","Definitions and key words","Definition aur main shabd")}</h2>
   <dl class="def-list">${notes.defs.map(d=>`<div><dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd></div>`).join("")}</dl>`:""}
@@ -645,22 +774,30 @@ function renderResults(){
 }
 function renderProfile(){
  if(!profile){curPage="login";renderLogin();return}
+ const locked=!!(admission&&admission.status==="approved");
+ const school=profile.school||(admission&&admission.school)||"";
  $("#page-profile").innerHTML=pageHead(L("प्रोफ़ाइल","Profile","Profile"),"")+`
  <article class="card reveal"><div class="profile-head"><span class="big-avatar">${esc(profile.name.charAt(0).toUpperCase())}</span>
- <div><h2>${esc(profile.name)}</h2><p class="muted">${esc(profile.board)} · ${esc(classLabel(profile.cls))}</p></div></div>
+ <div><h2>${esc(profile.name)}</h2><p class="muted">${esc(profile.board)} · ${esc(classLabel(profile.cls))}${school?" · "+esc(school):""}</p></div></div>
  <form class="form" id="profileForm">
   <label>${L("नाम","Name","Naam")}<input id="pfName" value="${esc(profile.name)}" required maxlength="60"></label>
-  <label>Board<select id="pfBoard">${BOARDS.map(b=>`<option ${profile.board===b?"selected":""}>${b}</option>`).join("")}</select></label>
-  <label>${L("क्लास","Class","Class")}<select id="pfClass">${CLASSES.map(c=>`<option ${profile.cls===c?"selected":""}>${c}</option>`).join("")}</select></label>
+  <label>Board<select id="pfBoard" ${locked?"disabled":""}>${BOARDS.map(b=>`<option ${profile.board===b?"selected":""}>${b}</option>`).join("")}</select></label>
+  <label>${L("क्लास","Class","Class")}<select id="pfClass" ${locked?"disabled":""}>${CLASSES.map(c=>`<option ${profile.cls===c?"selected":""}>${c}</option>`).join("")}</select></label>
+  <label>${L("School का नाम","School name","School ka naam")}<input id="pfSchool" value="${esc(school)}" maxlength="120" ${locked?"disabled":""}></label>
+  ${locked?`<p class="source-note">🔒 ${L("क्लास, board और school admin के पास lock हैं — बच्चा नहीं बदल सकता। बदलाव सिर्फ़ सर admin panel से करेंगे।","Class, board and school are locked with the admin — the student cannot change them. Only sir can change them from the admin panel.","Class, board aur school admin ke paas lock hain — bachha nahi badal sakta. Badlav sirf sir admin panel se karenge.")}</p>`:""}
   <button class="btn primary wide" type="submit">${L("Save करो","Save","Save karo")}</button>
  </form></article>
  <div class="stack" style="margin-top:14px">
   <button class="btn outline wide" id="installBtn2" onclick="installApp()">${L("App install करो","Install the app","App install karo")}</button>
-  <button class="btn outline wide" onclick="studentLogout()">${L("Logout / बच्चा बदलो","Logout / change student","Logout / bachha badlo")}</button>
+  <button class="btn outline wide" onclick="studentLogout()">${L("Logout","Logout","Logout")}</button>
   <button class="login-admin-link" onclick="showPage('admin')">Admin login</button>
  </div>`;
  $("#profileForm").addEventListener("submit",e=>{e.preventDefault();
-  profile={name:$("#pfName").value.trim(),board:$("#pfBoard").value,cls:$("#pfClass").value};
+  if(locked){
+   profile={...profile,name:$("#pfName").value.trim(),cls:admission.cls,board:admission.board,school:admission.school||""};
+  }else{
+   profile={name:$("#pfName").value.trim(),board:$("#pfBoard").value,cls:$("#pfClass").value,school:$("#pfSchool").value.trim()};
+  }
   store.set("profile",profile);notesSubject=null;render();toast(L("Save हो गया","Saved","Save ho gaya"));refreshBackend();});
  syncInstallButtons();
 }
@@ -728,6 +865,14 @@ function adminAdmissionsView(){
   ${r.mobile?`<p>Mobile: <a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a></p>`:""}
   ${r.school_name?`<p>School: ${esc(r.school_name)}</p>`:""}
   ${r.address?`<p>Pata: ${esc(r.address)}</p>`:""}
+  <div class="form" style="margin-top:10px">
+   <div class="grid2">
+    <label>Class<select id="admCls-${r.id}">${classOptions(r.class_name)}</select></label>
+    <label>Board<select id="admBrd-${r.id}">${boardOptions(r.board)}</select></label>
+   </div>
+   <label>School<input id="admSch-${r.id}" maxlength="120" value="${esc(r.school_name||"")}"></label>
+   <button class="btn outline wide" onclick="saveAdmissionEdit('${r.id}')">Class / School badlo (admin)</button>
+  </div>
   ${r.status==="pending"?`<div class="btn-row" style="margin-top:10px">
    <button class="btn primary grow" onclick="decideAdmission('${r.id}','approved')">Approve karo</button>
    <button class="btn outline grow" onclick="decideAdmission('${r.id}','rejected')">Reject karo</button></div>`:""}
@@ -740,6 +885,16 @@ function adminAdmissionsView(){
  ${pend.length?`<div class="stack">${pend.map(card).join("")}</div>`
   :`<div class="empty"><strong>Koi pending request nahi hai</strong><p>Naya bachha form bharega to yahan dikhega.</p></div>`}
  ${done.length?`<div class="section-head"><h2>Pehle ke faisle</h2></div><div class="stack">${done.map(card).join("")}</div>`:""}`;
+}
+async function saveAdmissionEdit(id){
+ try{
+  await window.MTI_BACKEND.adminUpdateAdmission(id,{
+   class_name:document.getElementById("admCls-"+id).value,
+   board:document.getElementById("admBrd-"+id).value,
+   school_name:document.getElementById("admSch-"+id).value.trim()||null});
+  toast("Class/School badal gaya — bachhe ke app mein sync ho jayega");
+  await loadAdmissions();
+ }catch(e){toast("Badlav save nahi hua: "+(e.message||"error"))}
 }
 async function decideAdmission(id,status){
  if(status==="rejected"&&!confirm("Is bachhe ki admission request reject kar dein?"))return;

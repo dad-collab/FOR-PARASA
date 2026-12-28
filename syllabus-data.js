@@ -123,6 +123,18 @@ UP["Class 10"].English=CBSE["Class 10"].English.filter(x=>x!=="Grammar and Writi
  .concat(["Reading Comprehension","Grammar: Tenses, Voice, Narration","Hindi to English Translation","Letter and Paragraph Writing"]);
 UP["Class 10"].Sanskrit=["शुचिपर्यावरणम्","बुद्धिर्बलवती सदा","शिशुलालनम्","जननी तुल्यवत्सला","सुभाषितानि","सौहार्दं प्रकृतेः शोभा","विचित्रः साक्षी","सूक्तयः","भूकम्पविभीषिका","अन्योक्तयः","व्याकरण: संधि, समास, प्रत्यय, वाच्य, समय, अव्यय","अपठित गद्यांश, पत्र, संवाद व अनुवाद"];
 UP["Class 10"].Computer=["C Language and Coding: Variables, Data Types, Operators|C भाषा: चर, डेटा टाइप, ऑपरेटर","C: Input-Output, If-Else, Loops|C: इनपुट-आउटपुट, if-else, लूप","Arrays, Strings and Functions|ऐरे, स्ट्रिंग व फ़ंक्शन","Pointers and File Handling|पॉइंटर व फ़ाइल हैंडलिंग","Artificial Intelligence and Drone Technology|AI व ड्रोन तकनीक","E-Commerce and Cyber Security|ई-कॉमर्स व साइबर सुरक्षा"];
+
+/* UP Board Class 9-10 optional subjects (upboardonline.com subject/paper list se
+   cross-check; units apne shabdon mein, site ka text copy nahi). */
+UP["Class 9"]["Home Science"]=["Home Management: Family, Work and Income|गृह प्रबंधन: परिवार, कार्य व आय","Health Protection: Personal and Public Health|स्वास्थ्य रक्षा: व्यक्तिगत व सार्वजनिक स्वास्थ्य","Textiles and Clothing: Fibres and Fabrics|वस्त्र विज्ञान: रेशे व कपड़े","Food and Nutrition: Balanced Diet|भोजन व पोषण: संतुलित आहार","First Aid and Home Nursing|प्राथमिक चिकित्सा व गृह परिचर्या"];
+UP["Class 10"]["Home Science"]=["Home Management: Budget, Bank and Post Office|गृह प्रबंधन: बजट, बैंक व डाकघर","Health and Traffic: Water, Diseases and Road Safety|स्वास्थ्य व यातायात: जल, रोग व सड़क सुरक्षा","Textiles and Clothing: Sewing and Care of Clothes|वस्त्र विज्ञान: सिलाई व कपड़ों की देखभाल","Food and Nutrition: Kitchen and Patient Diet|भोजन व पोषण: रसोई व रोगी का आहार","First Aid and Home Nursing: Fracture and Respiration|प्राथमिक चिकित्सा: अस्थि-भंग व श्वसन"];
+UP["Class 9"].Commerce=["Book-keeping: Journal, Cash Book and Ledger|बहीखाता: रोज़नामचा, रोकड़ बही व खाता बही","Trade and Office System|व्यापार व कार्यालय प्रणाली","Money and Banking Elements|मुद्रा व बैंकिंग तत्व","Economics: Basic Terms and Wants|अर्थशास्त्र: मूल शब्द व आवश्यकताएँ"];
+UP["Class 10"].Commerce=["Final Accounts: Trading, Profit-Loss and Balance Sheet|अंतिम खाते: व्यापार, लाभ-हानि व आर्थिक चिट्ठा","Business System: Filing, Communication and Trade|व्यापार प्रणाली: नस्तीकरण, संचार व व्यापार","Banking Elements: RBI, SBI and Other Banks|बैंकिंग तत्व: RBI, SBI व अन्य बैंक","Economics: Utility, Saving and Production|अर्थशास्त्र: उपयोगिता, बचत व उत्पादन"];
+UP["Class 9"].Agriculture=["Climate, Weather and Crops|जलवायु, मौसम व फसलें","Soil: Formation and Properties|मृदा: निर्माण व गुण","Irrigation and Drainage|सिंचाई व जल निकास","Manures and Fertilisers|खाद व उर्वरक","Tillage and Farm Implements|जुताई व कृषि यंत्र","Crop Rotation and Field Crops|फसल चक्र व खेत की फसलें","Animal Husbandry|पशुपालन","Land Records: Map and Khatauni|भूमि अभिलेख: नक्शा व खतौनी"];
+UP["Class 10"].Agriculture=["Soil Science and Soil Improvement|मृदा विज्ञान व मृदा सुधार","Irrigation and Drainage|सिंचाई व जल निकास","Manures and Fertilisers|खाद व उर्वरक","Tillage and Crop Protection Implements|जुताई व फसल सुरक्षा यंत्र","Natural Disasters and Safety|प्राकृतिक आपदाएँ व सुरक्षा","Field Crops: Paddy, Wheat and Sugarcane|खेत की फसलें: धान, गेहूँ व गन्ना","Vegetable Cultivation|सब्ज़ी उत्पादन","Horticulture: Mango, Guava, Papaya, Lemon|उद्यान विज्ञान: आम, अमरूद, पपीता, नींबू","Animal Husbandry and Dairy|पशुपालन व दुग्ध उत्पादन","Fruit and Vegetable Processing|फल व सब्ज़ी प्रसंस्करण"];
+UP["Class 9"].Drawing=["Design (Alekhan)|आलेखन कला","Technical Drawing and Lettering|प्राविधिक कला व अक्षर लेखन","Human Figure Drawing|मानव आकृति चित्रण","Memory Drawing|स्मृति चित्रण"];
+UP["Class 10"].Drawing=["Indian Painting: Introduction|भारतीय चित्रकला: परिचय","Natural Scenery Drawing|प्राकृतिक दृश्य चित्रण","Design in Circle and Quadrilateral|वृत्त व चतुर्भुज में आलेखन","Technical Drawing: Geometry and Scales|प्राविधिक कला: ज्यामिति व पैमाने","Memory Drawing|स्मृति चित्रण"];
+
 const BOOKS_UP=JSON.parse(JSON.stringify(BOOKS_CBSE));
 BOOKS_UP["Class 5"]={Hindi:"Vatika-5 (वाटिका-5)",English:"Petals-5",Maths:"Ganit Gyan-5 (गणित ज्ञान-5)",EVS:"Prakriti-5 (प्रकृति-5)"};
 BOOKS_UP["Class 9"]={Hindi:"UP Board Hindi: Gadya, Kavya, Sanskrit Khand, Ekanki",English:"Beehive + Moments",Maths:"NCERT Mathematics",Science:"NCERT Science","Social Science":"NCERT: India and the Contemporary World-I / Contemporary India-I / Democratic Politics-I / Economics",Sanskrit:"Shemushi-1 (शेमुषी-1)"};
@@ -140,7 +152,9 @@ window.MTI_SYLLABUS={
   "CBSE Academic — Curriculum 2026-27 (cbseacademic.nic.in)",
   "NCERT textbooks (ncert.nic.in)",
   "UPMSP — Syllabus 2026-27 (upmsp.edu.in)",
-  "SCERT Uttar Pradesh / UP Basic Shiksha book list (scert-up.in)"
+  "SCERT Uttar Pradesh / UP Basic Shiksha book list (scert-up.in)",
+  "UP Board subjects/chapters cross-check: upboardonline.com (unofficial site, official UPMSP nahi hai)",
+  "CBSE class/subject notes structure cross-check: learncbse.in/cbse-notes (unofficial site; notes aur diagrams apne shabdon/design mein hain, wahan se copy nahi)"
  ]
 };
 })();

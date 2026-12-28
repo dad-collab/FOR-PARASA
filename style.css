@@ -544,3 +544,29 @@ html[data-theme="dark"] .mistake-box{background:#331a16;border-color:#5c2d24}
 .mcq-opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2,#f4f6fb);color:inherit;font:inherit;line-height:1.55;overflow-wrap:anywhere}
 .mcq-letter{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:#e8f0ff;color:#0b3d91;font-weight:800;display:grid;place-items:center;font-size:13px}
 .mcq-text{flex:1}
+
+/* Notes | Syllabus tabs */
+.notes-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface-2,#eef1f7);border:1px solid var(--line);border-radius:16px;padding:6px;margin-bottom:16px}
+.notes-tabs button{padding:12px 10px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-weight:800;font-size:15px;cursor:pointer;transition:.18s}
+.notes-tabs button.on{background:var(--ink);color:var(--bg,#fff);box-shadow:0 6px 16px rgba(10,30,70,.18)}
+.syllabus-subjects{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+.syllabus-subject{text-align:left;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.syllabus-subject strong{display:block;font-size:15px}
+.syllabus-subject small{display:block;margin-top:4px;opacity:.72;line-height:1.45}
+.syllabus-subject.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.syllabus-head{margin:16px 0 8px;font-size:17px;overflow-wrap:anywhere}
+@media(max-width:420px){.syllabus-subjects{grid-template-columns:1fr 1fr}}
+
+/* Chapter-wise labelled diagram + concept map */
+.chapter-visuals{margin:18px 0 6px}
+.visual-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.visual-card{margin:0;background:#fff;border:1px solid #e3e8f2;border-radius:18px;padding:8px;box-shadow:0 8px 24px rgba(11,30,58,.08);overflow:hidden}
+.visual-card svg{width:100%;height:auto;display:block;border-radius:13px;fill:initial;stroke:none}
+.visual-card svg text{font-family:Arial,Helvetica,sans-serif;letter-spacing:0;stroke:none}
+.visual-card figcaption{padding:9px 6px 4px;font-size:13px;line-height:1.5;font-weight:700;color:#33415e;overflow-wrap:anywhere}
+.visual-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;margin:14px 0 4px;padding-left:24px;line-height:1.55}
+.visual-legend li{overflow-wrap:anywhere}
+html[data-theme="dark"] .visual-card{background:#111827;border-color:#33415e}
+html[data-theme="dark"] .visual-card figcaption{color:#dbeafe}
+@media(max-width:640px){.visual-grid,.visual-legend{grid-template-columns:1fr}.visual-card{padding:6px}}
+@media print{.visual-grid{grid-template-columns:1fr 1fr}.visual-card{box-shadow:none;break-inside:avoid}}
