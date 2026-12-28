@@ -3,7 +3,10 @@
    Sources: CBSE Academic curriculum 2026-27 (cbseacademic.nic.in),
    NCERT textbooks (ncert.nic.in), UPMSP syllabus/model papers (upmsp.edu.in).
    Sach: Class 1-10 core chapter lists upar wale sources se cross-check ki gayi hain.
-   PG ka koi board syllabus nahi hota — woh institute ka pre-primary plan hai.
+   PG/LKG/UKG ka koi board syllabus nahi hota — woh institute ka pre-primary plan hai.
+   Vedantu revision-notes page (vedantu.com/revision-notes) CBSE Class 3-10 ka
+   class-wise, subject-wise structure deta hai; Syllabus tab ka subject order
+   aur stage grouping usi structure se cross-check hai. Wahan ka text copy nahi.
    Computer/Sanskrit ke kuch chapter school ke hisaab se badal sakte hain. */
 (function(){
 const CBSE={
@@ -13,6 +16,18 @@ const CBSE={
  Maths:["Numbers 1–50|संख्याएँ 1–50","Counting and Writing|गिनती और लिखना","Before, After and Between|पहले, बाद में, बीच में","Big–Small, More–Less|बड़ा–छोटा, ज़्यादा–कम","Shapes|आकार","Simple Addition|सरल जोड़","Simple Subtraction|सरल घटाव"],
  Drawing:["Colouring|रंग भरना","Tracing Lines and Shapes|रेखा व आकार ट्रेसिंग","Paper Folding|कागज़ मोड़ना","Clay Modelling|मिट्टी के खिलौने"],
  Rhymes:["Twinkle Twinkle","Johny Johny","मछली जल की रानी है","चंदा मामा","Counting Rhymes|गिनती कविता"]},
+"LKG":{
+ Hindi:["स्वर पहचान (अ–अः)","व्यंजन पहचान (क–ज्ञ)","दो अक्षर वाले शब्द","अपना नाम लिखना","परिवार और स्कूल","रंग, फल और सब्ज़ी","जानवर और पक्षी","छोटी कविताएँ"],
+ English:["Capital Letters A-Z","Small Letters a-z","Letter Sounds (Phonics)","Two-Letter Words","My Name and My Family","Colours, Fruits and Animals","Action Words","Rhymes and Songs"],
+ Maths:["Numbers 1-50|संख्याएँ 1-50","Counting Objects|चीज़ें गिनना","Missing Numbers|बीच की संख्या","Big-Small, Long-Short|बड़ा-छोटा, लंबा-छोटा","Shapes and Colours|आकार और रंग","Before and After|पहले और बाद में","Simple Addition with Pictures|चित्र से सरल जोड़"],
+ Drawing:["Colouring Pictures|चित्र में रंग भरना","Join the Dots|बिंदु जोड़ना","Tracing Shapes|आकार ट्रेस करना","Paper Craft|कागज़ की कला"],
+ Rhymes:["Twinkle Twinkle Little Star","Baa Baa Black Sheep","मछली जल की रानी है","आलू कचालू बेटा","Counting Rhyme|गिनती कविता"]},
+"UKG":{
+ Hindi:["स्वर और व्यंजन लिखना","मात्रा परिचय (आ, इ, ई)","दो-तीन अक्षर वाले शब्द","छोटे वाक्य पढ़ना","मेरा स्कूल और मेरा घर","ऋतुएँ और त्योहार","कहानी सुनना और बोलना","कविताएँ"],
+ English:["Capital and Small Letters","Phonics: CVC Words","Three and Four Letter Words","This / That, I / You / He / She","Simple Sentences","Days, Months and Seasons","Opposite Words","Rhymes and Story Time"],
+ Maths:["Numbers 1-100|संख्याएँ 1-100","Number Names 1-20|संख्या के नाम 1-20","Before, After and Between|पहले, बाद में, बीच में","Greater Than, Less Than|बड़ा, छोटा (>, <)","Addition up to 20|20 तक जोड़","Subtraction up to 20|20 तक घटाव","Shapes, Patterns and Measurement|आकार, पैटर्न व मापन","Days of the Week and Time|सप्ताह के दिन व समय"],
+ Drawing:["Draw and Colour|बनाओ और रंग भरो","Vegetable and Fruit Drawing|फल-सब्ज़ी चित्र","My Family Drawing|मेरा परिवार चित्र","Paper Folding and Craft|कागज़ मोड़ना व क्राफ्ट"],
+ Rhymes:["Humpty Dumpty","Jack and Jill","चंदा मामा दूर के","नानी तेरी मोरनी","Action Rhymes|एक्शन कविताएँ"]},
 "Class 1":{
  Hindi:["मीना का परिवार","दादा-दादी","रीना का दिन","रानी भी","मिठाई","तीन साथी","वाह, मेरे घोड़े!","खतरे में साँप","आलू की सड़क","झूलम-झूली","भुट्टे","फूली रोटी","मेला","बरखा और मेघा","होली","जन्मदिवस पर पेड़ लगाओ","हवा","कितनी प्यारी है ये दुनिया","चाँद का बच्चा"],
  English:["Two Little Hands","Greetings","Picture Time","The Cap-seller and the Monkeys","A Farm","Fun with Pictures","The Food We Eat","The Four Seasons","Anandi's Rainbow"],
@@ -144,7 +159,7 @@ const GK_JUNIOR=["India and States|भारत व राज्य","National S
 ["Class 3","Class 4","Class 5"].forEach(c=>{CBSE[c].GK=GK_JUNIOR;if(!UP[c].GK)UP[c].GK=GK_JUNIOR});
 window.MTI_SYLLABUS={
  session:"2026-27",
- classes:["PG","Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10"],
+ classes:["PG","LKG","UKG","Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10"],
  boards:["CBSE","UP Board"],
  chapters:{CBSE:CBSE,"UP Board":UP},
  books:{CBSE:BOOKS_CBSE,"UP Board":BOOKS_UP},
@@ -154,7 +169,8 @@ window.MTI_SYLLABUS={
   "UPMSP — Syllabus 2026-27 (upmsp.edu.in)",
   "SCERT Uttar Pradesh / UP Basic Shiksha book list (scert-up.in)",
   "UP Board subjects/chapters cross-check: upboardonline.com (unofficial site, official UPMSP nahi hai)",
-  "CBSE class/subject notes structure cross-check: learncbse.in/cbse-notes (unofficial site; notes aur diagrams apne shabdon/design mein hain, wahan se copy nahi)"
+  "CBSE class/subject notes structure cross-check: learncbse.in/cbse-notes (unofficial site; notes aur diagrams apne shabdon/design mein hain, wahan se copy nahi)",
+  "CBSE Class 3-10 class-wise subject structure cross-check: vedantu.com/revision-notes (revision notes index hai, official syllabus nahi; chapter list NCERT/CBSE par hai, text copy nahi)"
  ]
 };
 })();

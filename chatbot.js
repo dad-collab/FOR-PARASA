@@ -68,9 +68,9 @@ function answer(raw){
    "Go to Notes below and choose the Syllabus tab at the top — all subjects and chapters for your board and class are listed there as Chapter 1, 2, 3. For UP Board Class 9-10 there is also an official UPMSP syllabus PDF button.",
    "Neeche Notes mein jao, upar Syllabus wala tab chuno — wahan tumhare board aur class ke sab subject aur Chapter 1, 2, 3 karke milenge. UP Board Class 9-10 ke liye official UPMSP syllabus PDF ka button bhi hai.");
  if(has(q,"notes","note","नोट्स","chapter","अध्याय","padhai","पढ़ाई","book","किताब"))
-  return pick("नीचे 'नोट्स' में विषय चुनो, फिर अध्याय 1, 2, 3 करके अध्याय खोलो — बड़े पैराग्राफ में नोट्स, चित्र/डायग्राम और सिर्फ़ सवाल मिलेंगे। PG से कक्षा 10 तक, CBSE और UP Board दोनों के नोट्स हैं।",
-   "In Notes below, choose a subject, then open Chapter 1, 2, 3 — you will get detailed paragraph notes, diagrams and questions only. Notes cover PG to Class 10 for both CBSE and UP Board.",
-   "Neeche Notes mein subject chuno, phir Chapter 1, 2, 3 karke chapter kholo — bade paragraph mein notes, diagram aur sirf sawal milenge. PG se Class 10 tak, CBSE aur UP Board dono ke notes hain.");
+  return pick("नीचे 'नोट्स' में विषय चुनो, फिर अध्याय 1, 2, 3 करके अध्याय खोलो — बड़े पैराग्राफ में नोट्स, चित्र/डायग्राम और सिर्फ़ सवाल मिलेंगे। PG, LKG, UKG से कक्षा 10 तक, CBSE और UP Board दोनों के नोट्स हैं।",
+   "In Notes below, choose a subject, then open Chapter 1, 2, 3 — you will get detailed paragraph notes, diagrams and questions only. Notes cover PG, LKG, UKG to Class 10 for both CBSE and UP Board.",
+   "Neeche Notes mein subject chuno, phir Chapter 1, 2, 3 karke chapter kholo — bade paragraph mein notes, diagram aur sirf sawal milenge. PG, LKG, UKG se Class 10 tak, CBSE aur UP Board dono ke notes hain.");
  if(has(q,"result","रिज़ल्ट","रिजल्ट","marks","number aaye","score"))
   return pick("टेस्ट देने के बाद परिणाम 'रिज़ल्ट' वाले हिस्से में दिखता है — कितने अंक आए, कौन से उत्तर सही हुए। परिणाम उसी फ़ोन पर सेव रहता है।",
    "After a test, your result appears in the Result section — marks scored and which answers were correct. Results are saved on the same phone.",
@@ -88,13 +88,13 @@ function answer(raw){
    "Open Settings inside Profile and choose Hindi / English / Hinglish — the whole app will show in the language you choose, and I will reply in that language too.",
    "Profile ke andar Settings kholo, wahan Hindi / English / Hinglish chun sakte ho — poora app usi bhasha mein dikhega, aur main bhi usi bhasha mein jawab dunga.");
  if(has(q,"sir kaun","mohit sir","सर कौन","teacher","अध्यापक","sir ke baare","sir ke bare","about sir","institute ke baare","institute kya","संस्थान"))
-  return pick("यह मोहित टीचिंग इंस्टीट्यूट का ऐप है — 'Learn · Practice · Excel'। सर खुद अकेले ट्यूशन पढ़ाते हैं। PG (प्ले ग्रुप) से कक्षा 10 तक, CBSE और UP Board दोनों के छात्र यहाँ सूचना, नोट्स, सिलेबस और सर के लगाए टेस्ट पाते हैं।",
-   "This is the Mohit Teaching Institute app — 'Learn · Practice · Excel'. Sir teaches tuition himself. Students from PG (Play Group) to Class 10, CBSE and UP Board, get updates, notes, syllabus and Sir's tests here.",
-   "Ye Mohit Teaching Institute ka app hai — 'Learn · Practice · Excel'. Sir khud akele tuition padhate hain. PG (Play Group) se Class 10 tak, CBSE aur UP Board dono ke student yahan suchna, notes, syllabus aur Sir ke lagaye test paate hain.");
+  return pick("यह मोहित टीचिंग इंस्टीट्यूट का ऐप है — 'Learn · Practice · Excel'। सर खुद अकेले ट्यूशन पढ़ाते हैं। PG (प्ले ग्रुप), LKG, UKG से कक्षा 10 तक, CBSE और UP Board दोनों के छात्र यहाँ सूचना, नोट्स, सिलेबस और सर के लगाए टेस्ट पाते हैं।",
+   "This is the Mohit Teaching Institute app — 'Learn · Practice · Excel'. Sir teaches tuition himself. Students from PG, LKG, UKG to Class 10, CBSE and UP Board, get updates, notes, syllabus and Sir's tests here.",
+   "Ye Mohit Teaching Institute ka app hai — 'Learn · Practice · Excel'. Sir khud akele tuition padhate hain. PG, LKG, UKG se Class 10 tak, CBSE aur UP Board dono ke student yahan suchna, notes, syllabus aur Sir ke lagaye test paate hain.");
  if(has(q,"class kitni","kaun si class","कौन सी कक्षा","classes","pg kya","pg matlab","board kaun"))
-  return pick("यहाँ PG (प्ले ग्रुप — नर्सरी से पहले की छोटी कक्षा) से कक्षा 10 तक की पढ़ाई है, CBSE और UP Board दोनों के लिए।",
-   "Classes here run from PG (Play Group — the small class before Nursery) to Class 10, for both CBSE and UP Board.",
-   "Yahan PG (Play Group — Nursery se pehle ki chhoti class) se Class 10 tak ki padhai hai, CBSE aur UP Board dono ke liye.");
+  return pick("यहाँ PG (प्ले ग्रुप), LKG, UKG से कक्षा 10 तक की पढ़ाई है, CBSE और UP Board दोनों के लिए।",
+   "Classes here run from PG (Play Group), LKG and UKG to Class 10, for both CBSE and UP Board.",
+   "Yahan PG (Play Group), LKG, UKG se Class 10 tak ki padhai hai, CBSE aur UP Board dono ke liye.");
  if(has(q,"subject","विषय","kaun se subject"))
   {
    const mine=p?pick(` तुम्हारी कक्षा (${p.cls}, ${p.board}) के विषय नोट्स में दिखेंगे।`,` Subjects for your class (${p.cls}, ${p.board}) are shown in Notes.`,` Tumhari class (${p.cls}, ${p.board}) ke subject Notes mein dikhenge.`):"";

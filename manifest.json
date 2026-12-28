@@ -2,8 +2,8 @@
   "name": "Mohit Teaching Institute",
   "short_name": "Mohit Institute",
   "description": "Learn · Practice · Excel — PG to Class 10, CBSE and UP Board",
-  "start_url": ".",
-  "scope": ".",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#03122e",
   "theme_color": "#03122e",
@@ -27,7 +27,7 @@
       "purpose": "maskable"
     }
   ],
-  "id": "./",
+  "id": "./index.html",
   "lang": "en",
   "dir": "ltr",
   "categories": [

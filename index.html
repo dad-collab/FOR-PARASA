@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mohit Teaching Institute</title>
-<meta name="description" content="Mohit Teaching Institute student app — PG (Play Group) to Class 10, CBSE and UP Board updates, chapter notes, tests and results (2026-27).">
+<meta name="description" content="Mohit Teaching Institute student app — PG, LKG, UKG to Class 10, CBSE and UP Board updates, chapter notes, tests and results (2026-27).">
 <script>try{var _t=JSON.parse(localStorage.getItem("mti2-theme")||"null");if(_t!=="dark"&&_t!=="light")_t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=_t}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.json">
@@ -23,7 +23,7 @@
 <header class="top">
   <button class="brand" onclick="showPage('dashboard')" aria-label="Mohit Teaching Institute">
     <img class="logo" src="logo-mark.png" alt="" width="44" height="44">
-    <span class="brand-text"><strong>Mohit Teaching Institute</strong><small id="brandSub">PG (Play Group) se Class 10 · CBSE / UP Board</small></span>
+    <span class="brand-text"><strong>Mohit Teaching Institute</strong><small id="brandSub">PG, LKG, UKG se Class 10 · CBSE / UP Board</small></span>
   </button>
   <div class="top-actions">
     <button id="installBtn" class="install" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg><span>Install</span></button>
@@ -31,6 +31,20 @@
     <button class="avatar" onclick="showPage('profile')" aria-label="Profile"><span id="avatarInitial">A</span></button>
   </div>
 </header>
+<script>
+/* Install button turant dikhao (phone par) — badi script files ka wait nahi.
+   PC par chhupa rahega, installed (standalone) app mein bhi nahi aayega. */
+(function(){try{
+ var ua=navigator.userAgent||"";
+ var w=Math.min(innerWidth||9999,(screen&&screen.width)||9999);
+ var touch=(navigator.maxTouchPoints||0)>0;
+ var phone=/Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)||w<=640||(touch&&w<=900);
+ var standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+ try{localStorage.removeItem("mti2-appInstalled")}catch(e){}
+ var b=document.getElementById("installBtn");
+ if(b){var hide=!phone||standalone;b.hidden=hide;b.style.display=hide?"none":"inline-flex"}
+}catch(e){}})();
+</script>
 
 <main class="shell">
   <section id="page-admission" class="page on"></section>

@@ -11,12 +11,12 @@ const store={
 };
 let lang=store.get("lang","hg");
 function L(hi,en,hg){return lang==="hi"?hi:lang==="en"?en:(hg??en)}
-const SYL=window.MTI_SYLLABUS||{classes:["PG","Class 10"],boards:["CBSE","UP Board"],chapters:{},books:{},session:"2026-27"};
+const SYL=window.MTI_SYLLABUS||{classes:["PG","LKG","UKG","Class 10"],boards:["CBSE","UP Board"],chapters:{},books:{},session:"2026-27"};
 const CLASSES=SYL.classes, BOARDS=SYL.boards;
-function classNum(c){return c==="PG"?0:parseInt(String(c).replace(/\D/g,""),10)||10}
-function classLabel(c){return c==="PG"?"PG (Play Group)":c}
+function classNum(c){return c==="PG"?-2:c==="LKG"?-1:c==="UKG"?0:parseInt(String(c).replace(/\D/g,""),10)||10}
+function classLabel(c){return c==="PG"?"PG (Play Group)":c==="LKG"?"LKG (Lower Kindergarten)":c==="UKG"?"UKG (Upper Kindergarten)":c}
 function subjectsOf(cls,board){const n=classNum(cls);
- if(n===0)return["Hindi","English","Maths","Drawing","Rhymes"];
+ if(n<=0)return["Hindi","English","Maths","Drawing","Rhymes"];
  if(n<=2)return["Hindi","English","Maths","EVS","Computer"];
  if(n<=5)return["Hindi","English","Maths","EVS","Computer","GK"];
  const core=["Hindi","English","Maths","Science","Social Science","Sanskrit","Computer"];
@@ -156,13 +156,48 @@ function chapterDiagramSVG(subject,ch,index){
  else if(kind==="sound")art=`<path d="M55 75 L105 55 V155 L55 135Z" fill="${blue}"/><rect x="35" y="92" width="24" height="28" rx="6" fill="${ink}"/>${[0,1,2].map(i=>`<path d="M${135+i*48} 55 A62 62 0 0 1 ${135+i*48} 155" fill="none" stroke="${[red,gold,green][i]}" stroke-width="7" stroke-linecap="round"/>`).join("")}${T(215,195,L("ध्वनि तरंगें","Sound waves","Sound waves"),15,blue)}`;
  else if(kind==="geography")art=`<path d="M25 165 L105 55 L160 125 L225 38 L335 165Z" fill="#dbeafe" stroke="${ink}" stroke-width="4"/><path d="M225 38 L198 78 L225 92 L252 78Z" fill="#fff"/><path d="M160 125 C185 150 150 168 180 195" fill="none" stroke="${blue}" stroke-width="8" stroke-linecap="round"/><circle cx="315" cy="42" r="24" fill="#f2c94c"/>${T(105,190,L("पर्वत","Mountain","Pahad"),13)}${T(255,190,L("नदी","River","Nadi"),13,blue)}`;
  else art=`<circle cx="180" cy="105" r="42" fill="${blue}"/>${T(180,112,chapterLabel(index+1),15,"#fff")}${[[65,48],[295,48],[65,165],[295,165]].map((p,i)=>`<path d="M180 105 L${p[0]} ${p[1]}" stroke="#94a3b8" stroke-width="4"/><circle cx="${p[0]}" cy="${p[1]}" r="27" fill="${[red,green,gold,blue][i]}"/>${T(p[0],p[1]+6,String(i+1),17,"#fff")}`).join("")}`;
- const seed=(index+1)*37+subject.length*11;const dots=Array.from({length:6},(_,i)=>`<circle cx="${28+((seed*(i+3))%304)}" cy="${24+((seed*(i+5))%160)}" r="${4+(i%3)*2}" fill="${[blue,red,green,gold][(seed+i)%4]}" opacity=".55"/>`).join("");
- return`<svg ${c}><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6Z" fill="${red}"/></marker></defs><rect width="360" height="210" rx="18" fill="${bg}"/>${dots}${art}<circle cx="330" cy="30" r="20" fill="${ink}"/><text x="330" y="37" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">${index+1}</text></svg>`;
+ let seed=0;for(const ch2 of (subject+"|"+ch.en+"|"+index))seed=(seed*33+ch2.charCodeAt(0))>>>0;
+ const dots=Array.from({length:7},(_,i)=>`<circle cx="${24+((seed*(i+3))%312)}" cy="${20+((seed*(i+7))%150)}" r="${3+(i%3)*2}" fill="${[blue,red,green,gold][(seed+i)%4]}" opacity=".5"/>`).join("");
+ const stripCols=["#0b1e3a","#14532d","#7c2d12","#312e81","#831843"];
+ const strip=stripCols[seed%stripCols.length];
+ const ttl=chapterTitle(ch);const ttlShort=ttl.length>34?ttl.slice(0,33)+"…":ttl;
+ return`<svg ${c}><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6Z" fill="${red}"/></marker></defs><rect width="360" height="210" rx="18" fill="${bg}"/>${dots}<g transform="translate(14,-8) scale(0.92)">${art}</g><rect x="0" y="182" width="360" height="28" fill="${strip}"/><text x="180" y="201" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">${esc(chapterLabel(index+1))} · ${esc(ttlShort)}</text><circle cx="330" cy="30" r="20" fill="${ink}"/><text x="330" y="37" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">${index+1}</text></svg>`;
 }
-function conceptMapSVG(index){
- const c=`viewBox="0 0 360 210" role="img" aria-label="${esc(chapterLabel(index+1)+" concept map")}"`;
- const pts=[[65,48],[295,48],[65,165],[295,165]],cols=["#ff6b57","#65a30d","#d99a00","#1769ff"];
- return`<svg ${c}><rect width="360" height="210" rx="18" fill="#eef4ff"/>${pts.map((p,i)=>`<path d="M180 105 L${p[0]} ${p[1]}" stroke="#94a3b8" stroke-width="4"/><circle cx="${p[0]}" cy="${p[1]}" r="29" fill="${cols[i]}"/><text x="${p[0]}" y="${p[1]+7}" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">${i+1}</text>`).join("")}<circle cx="180" cy="105" r="45" fill="#0b1e3a"/><text x="180" y="100" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">${esc(chapterLabel(index+1))}</text><text x="180" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#b7e33d">${esc(L("मुख्य विचार","Main ideas","Main baatein"))}</text></svg>`;
+function topicHash(str){let h=0;for(const c of String(str))h=(h*33+c.charCodeAt(0))>>>0;return h}
+/* Dusra diagram har chapter ka apna: chapter ke asli shabd (definitions/main points)
+   label bante hain, layout aur rang chapter ke naam se badalte hain — ek hi diagram sab mein nahi. */
+function topicMapSVG(subject,ch,index,notes){
+ const c=`viewBox="0 0 360 210" role="img" aria-label="${esc(chapterLabel(index+1)+" topic diagram")}"`;
+ const title=chapterTitle(ch);
+ const words=((notes.defs||[]).map(d=>d[0]).filter(Boolean).length>=3?(notes.defs||[]).map(d=>d[0]):(notes.points||[]).map(x=>String(x).split(/[.,;:]/)[0])).slice(0,5);
+ const labels=(words.length?words:[title]).map(w=>{w=String(w).replace(/\s*\([^)]*\)/g,"").trim();return w.length>17?w.slice(0,16)+"…":w});
+ const h=topicHash(subject+"|"+ch.en+"|"+index);
+ const layout=h%4;
+ const palettes=[["#ff6b57","#65a30d","#d99a00","#1769ff","#7c3aed"],["#0ea5e9","#f59e0b","#22c55e","#ef4444","#6366f1"],["#db2777","#0891b2","#65a30d","#ea580c","#2563eb"],["#059669","#7c3aed","#dc2626","#d97706","#0284c7"]];
+ const cols=palettes[h%palettes.length];
+ const bgs=["#eef4ff","#fff7e6","#eef7d2","#ffeef2","#e6f7ff"];
+ const bg=bgs[h%bgs.length];
+ const T=(x,y,t,size=12,fill="#0b1e3a",w=700)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="${w}" fill="${fill}">${esc(t)}</text>`;
+ const short=title.length>26?title.slice(0,25)+"…":title;
+ let art="";
+ if(layout===0){ /* radial */
+  const pts=[[62,46],[298,46],[62,168],[298,168],[180,34]];
+  art=labels.map((w,i)=>{const q=pts[i%pts.length];return`<path d="M180 112 L${q[0]} ${q[1]}" stroke="#94a3b8" stroke-width="3.5"/><rect x="${q[0]-52}" y="${q[1]-17}" width="104" height="34" rx="17" fill="${cols[i%cols.length]}"/>${T(q[0],q[1]+4,w,10,"#fff",800)}`}).join("")
+   +`<circle cx="180" cy="112" r="42" fill="#0b1e3a"/>${T(180,106,chapterLabel(index+1),13,"#fff",800)}${T(180,126,short.slice(0,14),9,"#b7e33d",700)}`;
+ }else if(layout===1){ /* chain steps */
+  art=T(180,30,short,14,"#0b1e3a",800)+labels.map((w,i)=>{const x=38+i*62;return`${i?`<path d="M${x-14} 112 H${x-2}" stroke="#0b1e3a" stroke-width="4"/><path d="M${x} 112 l-10-6 v12Z" fill="#0b1e3a"/>`:""}<circle cx="${x+24}" cy="88" r="21" fill="${cols[i%cols.length]}"/>${T(x+24,95,String(i+1),16,"#fff",800)}<rect x="${x-6}" y="122" width="60" height="52" rx="10" fill="#fff" stroke="${cols[i%cols.length]}" stroke-width="3"/>${T(x+24,144,w.slice(0,11),10)}${T(x+24,160,w.slice(11,22),10)}`}).join("");
+ }else if(layout===2){ /* pyramid */
+  const rows=[[180,42],[118,102],[242,102],[72,164],[180,164],[288,164]];
+  art=`<path d="M180 18 L332 192 H28Z" fill="#ffffff88" stroke="#0b1e3a" stroke-width="3"/>`
+   +labels.map((w,i)=>{const q=rows[i%rows.length];return`<rect x="${q[0]-50}" y="${q[1]-15}" width="100" height="30" rx="15" fill="${cols[i%cols.length]}"/>${T(q[0],q[1]+4,w.slice(0,18),10,"#fff",800)}`}).join("")
+   +T(180,206,short,11,"#0b1e3a",800);
+ }else{ /* cycle */
+  const pts=[[180,38],[292,92],[248,172],[112,172],[68,92]];
+  art=`<circle cx="180" cy="108" r="74" fill="none" stroke="#94a3b8" stroke-width="4" stroke-dasharray="9 7"/>`
+   +labels.map((w,i)=>{const q=pts[i%pts.length];return`<circle cx="${q[0]}" cy="${q[1]}" r="30" fill="${cols[i%cols.length]}"/>${T(q[0],q[1]-2,String(i+1),14,"#fff",800)}${T(q[0],q[1]+14,w.slice(0,13),9,"#fff",700)}`}).join("")
+   +T(180,104,chapterLabel(index+1),13,"#0b1e3a",800)+T(180,124,short.slice(0,20),10,"#1769ff",700);
+ }
+ return`<svg ${c}><rect width="360" height="210" rx="18" fill="${bg}"/>${art}</svg>`;
 }
 function chapterVisuals(subject,ch,index,notes){
  const legend=((notes.defs&&notes.defs.length?notes.defs.map(d=>d[0]):notes.points)||[]).slice(0,4);
@@ -170,7 +205,7 @@ function chapterVisuals(subject,ch,index,notes){
   <h2>${L("चित्र से समझो","Understand with pictures","Image se samjho")}</h2>
   <div class="visual-grid">
    <figure class="visual-card">${chapterDiagramSVG(subject,ch,index)}<figcaption>${esc(chapterLabel(index+1))} · ${esc(chapterTitle(ch))} — ${L("नाम सहित diagram","Labelled diagram","Label wala diagram")}</figcaption></figure>
-   <figure class="visual-card">${conceptMapSVG(index)}<figcaption>${L("मुख्य बातों का concept map","Concept map of the main ideas","Main baaton ka concept map")}</figcaption></figure>
+   <figure class="visual-card">${topicMapSVG(subject,ch,index,notes)}<figcaption>${esc(chapterTitle(ch))} — ${L("इस अध्याय के मुख्य शब्द","Key words of this chapter","Is chapter ke main shabd")}</figcaption></figure>
   </div>
   ${legend.length?`<ol class="visual-legend">${legend.map(x=>`<li>${esc(String(x).slice(0,110))}</li>`).join("")}</ol>`:""}
  </section>`;
@@ -416,7 +451,7 @@ function renderNav(){
  nav.innerHTML=NAV.map(([id,en,hi,icon])=>`<button class="${curPage===id?"on":""}" onclick="showPage('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><span>${L(hi,en,en)}</span></button>`).join("");
  $("#avatarInitial").textContent=profile?profile.name.trim().charAt(0).toUpperCase():"A";
  $$("[data-lang]").forEach(b=>{const on=b.dataset.lang===lang;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
- const bs=$("#brandSub");if(bs)bs.textContent=L("PG (Play Group) से Class 10 · CBSE / UP Board","PG (Play Group) to Class 10 · CBSE / UP Board","PG (Play Group) se Class 10 · CBSE / UP Board");
+ const bs=$("#brandSub");if(bs)bs.textContent=L("PG, LKG, UKG से Class 10 · CBSE / UP Board","PG, LKG, UKG to Class 10 · CBSE / UP Board","PG, LKG, UKG se Class 10 · CBSE / UP Board");
  document.documentElement.lang=lang==="hi"?"hi":"en";
 }
 function showPage(id){
@@ -512,7 +547,7 @@ function renderAdmission(){
     <label>${L("क्लास","Class","Class")}<select id="admClass">${CLASSES.map(c=>`<option ${a.cls===c?"selected":""}>${c}</option>`).join("")}</select></label>
     <label>Board<select id="admBoard">${BOARDS.map(b=>`<option ${a.board===b?"selected":""}>${b}</option>`).join("")}</select></label>
    </div>
-   <small class="muted">${L("PG मतलब Play Group — छोटे बच्चों की क्लास, Nursery से पहले।","PG means Play Group — the class for small children, before Nursery.","PG matlab Play Group — chhote bachcho ki class, Nursery se pehle.")}</small>
+   <small class="muted">${L("PG मतलब Play Group, उसके बाद LKG, फिर UKG, फिर Class 1।","PG means Play Group, then LKG, then UKG, then Class 1.","PG matlab Play Group, uske baad LKG, phir UKG, phir Class 1.")}</small>
    <label>${L("माता-पिता / अभिभावक का नाम","Parent / guardian name","Mata-pita / abhibhavak ka naam")}<input id="admGuardian" maxlength="60" value="${esc(a.guardian||"")}"></label>
    <label>${L("Mobile number","Mobile number","Mobile number")}<input id="admMobile" type="tel" inputmode="tel" maxlength="15" placeholder="98XXXXXXXX" value="${esc(a.mobile||"")}"></label>
    <label>${L("School का नाम","School name","School ka naam")}<input id="admSchool" maxlength="120" value="${esc(a.school||"")}"></label>
@@ -613,18 +648,30 @@ function renderNotes(){
  let body="";
  if(notesTab==="syllabus"){
   const total=subs.reduce((n,s)=>n+chaptersFor(profile.cls,s,profile.board).length,0);
-  body=`<div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(profile.board)} ${L("पाठ्यक्रम","Syllabus","Syllabus")} ${esc(SYL.session||"2026-27")}</strong><small>${esc(classLabel(profile.cls))} · ${subs.length} ${L("विषय","subjects","subjects")} · ${total} ${L("अध्याय","chapters","chapters")}</small></div></div>
-  ${officialSyllabusLink()}<div class="syllabus-subjects">${subs.map(s=>{const n=chaptersFor(profile.cls,s,profile.board).length;const b=bookFor(profile.cls,s,profile.board);return`<button class="syllabus-subject ${notesSubject===s?"on":""}" onclick="notesSubject='${s}';renderNotes();observeReveals()"><strong>${esc(subName(s))}</strong><small>${n} ${L("अध्याय","chapters","chapters")}${b?" · "+esc(b):""}</small></button>`}).join("")}</div>
+  const cn=classNum(profile.cls);
+  /* Vedantu revision-notes structure: CBSE Class 3-5 Hindi/English/Maths/EVS,
+     Class 6-10 Hindi/English/Maths/Social Science/Science — pehle ye main
+     subjects, baaki institute ke extra subjects uske baad. Syllabus tab mein
+     sirf syllabus hai, notes nahi. */
+  const vedantuMain=cn>=3&&cn<=5?["Hindi","English","Maths","EVS"]:cn>=6?["Hindi","English","Maths","Social Science","Science"]:[];
+  const ordered=[...vedantuMain.filter(x=>subs.includes(x)),...subs.filter(x=>!vedantuMain.includes(x))];
+  const stage=cn<=0?L("Pre-Primary (PG · LKG · UKG)","Pre-Primary (PG · LKG · UKG)","Pre-Primary (PG · LKG · UKG)")
+   :cn<=2?L("Primary (Class 1-2)","Primary (Class 1-2)","Primary (Class 1-2)")
+   :cn<=5?L("Primary (Class 3-5)","Primary (Class 3-5)","Primary (Class 3-5)")
+   :cn<=8?L("Middle School (Class 6-8)","Middle School (Class 6-8)","Middle School (Class 6-8)")
+   :L("Secondary (Class 9-10)","Secondary (Class 9-10)","Secondary (Class 9-10)");
+  const subjectBtn=s=>{const n=chaptersFor(profile.cls,s,profile.board).length;const b=bookFor(profile.cls,s,profile.board);const main=vedantuMain.includes(s);const official=!!syllabusPdfUrl(s);return`<button class="syllabus-subject ${notesSubject===s?"on":""}" onclick="openSyllabusPDF('${s}')" aria-label="${esc(subName(s))} PDF"><strong>${esc(subName(s))} <span class="pdf-badge">PDF</span></strong><small>${n} ${L("अध्याय","chapters","chapters")}${b?" · "+esc(b):""}</small><small class="pdf-hint">${official?L("दबाओ — official syllabus PDF खुलेगा","Tap — official syllabus PDF will open","Dabao — official syllabus PDF khulega"):L("दबाओ — syllabus PDF खुलेगा","Tap — syllabus PDF will open","Dabao — syllabus PDF khulega")}</small>${vedantuMain.length?`<span class="syllabus-tag">${main?L("मुख्य विषय","Main subject","Main subject"):L("अतिरिक्त विषय","Extra subject","Extra subject")}</span>`:""}</button>`};
+  body=`<div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(profile.board)} ${L("पाठ्यक्रम","Syllabus","Syllabus")} ${esc(SYL.session||"2026-27")}</strong><small>${esc(classLabel(profile.cls))} · ${stage} · ${subs.length} ${L("विषय","subjects","subjects")} · ${total} ${L("अध्याय","chapters","chapters")}</small></div></div>
+  ${officialSyllabusLink()}<div class="syllabus-subjects">${ordered.map(subjectBtn).join("")}</div>
   <h3 class="syllabus-head">${esc(subName(notesSubject))}${book?" · "+esc(book):""}</h3>
   ${chapters.length?chapters.map((ch,i)=>`
    <div class="chapter-row"><span class="num">${i+1}</span>
     <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong></div>
-    <button class="btn outline small" onclick="notesTab='notes';openChapter(${i})">${L("नोट्स","Notes","Notes")}</button>
    </div>`).join(""):`<div class="empty"><strong>${L("इस विषय का पाठ्यक्रम अभी नहीं है","No syllabus for this subject yet","Is subject ka syllabus abhi nahi hai")}</strong></div>`}
   </div>
   <p class="source-note">${profile.board==="UP Board"
-   ?L("Class 9-10 का syllabus official UPMSP website (upmsp.edu.in) के Board Syllabus page से लिया गया है। ऊपर वाले button से official PDF भी खुलेगा।","The Class 9-10 syllabus is taken from the official UPMSP website (upmsp.edu.in) Board Syllabus page. The button above also opens the official PDF.","Class 9-10 ka syllabus official UPMSP website (upmsp.edu.in) ke Board Syllabus page se liya gaya hai. Upar wale button se official PDF bhi khulega.")
-   :L("CBSE पाठ्यक्रम CBSE Academic और NCERT किताबों के अध्यायों पर आधारित है।","The CBSE syllabus is based on CBSE Academic and NCERT textbook chapters.","CBSE syllabus CBSE Academic aur NCERT book chapters par based hai.")}</p>`;
+   ?L("Class 9-10 का syllabus official UPMSP website (upmsp.edu.in) के Board Syllabus page से लिया गया है। किसी विषय पर दबाओ, उसका official PDF खुलेगा।","The Class 9-10 syllabus is taken from the official UPMSP website (upmsp.edu.in) Board Syllabus page. Tap any subject to open its official PDF.","Class 9-10 ka syllabus official UPMSP website (upmsp.edu.in) ke Board Syllabus page se liya gaya hai. Kisi subject par dabao, uska official PDF khulega.")
+   :L("CBSE Class 3-10 के विषयों का क्रम Vedantu के class-wise, subject-wise structure से मिलाया गया है; अध्याय CBSE Academic और NCERT किताबों पर आधारित हैं। Class 9-10 में विषय दबाने से official CBSE syllabus PDF खुलेगा; बाकी class में syllabus की PDF sheet खुलेगी। PG, LKG, UKG और Class 1-2 का पाठ्यक्रम institute का pre-primary/primary plan है।","For CBSE Classes 3-10, the subject order follows the class-wise, subject-wise structure used by Vedantu; chapters are based on CBSE Academic and NCERT textbooks. In Classes 9-10, tapping a subject opens the official CBSE syllabus PDF; in other classes it opens a syllabus PDF sheet. PG, LKG, UKG and Classes 1-2 follow the institute pre-primary/primary plan.","CBSE Class 3-10 ke subjects ka order Vedantu ke class-wise, subject-wise structure se milaya gaya hai; chapter CBSE Academic aur NCERT book par based hain. Class 9-10 mein subject dabane se official CBSE syllabus PDF khulega; baaki class mein syllabus ki PDF sheet khulegi. PG, LKG, UKG aur Class 1-2 ka syllabus institute ka pre-primary/primary plan hai.")}</p>`;
  }else{
   body=`<div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(subName(notesSubject))}</strong><small>${esc(book||profile.board)} · ${esc(classLabel(profile.cls))}</small></div></div>
   ${chapters.length?chapters.map((ch,i)=>{const pdf=noteForChapter(notesSubject,ch.en);return`
@@ -636,46 +683,115 @@ function renderNotes(){
   </div>
   <p class="source-note">${L("हर अध्याय के पूरे नोट्स अपने शब्दों में हैं — परिभाषा, उदाहरण, सूत्र और revision के साथ। किताब की copy नहीं है। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","Every chapter has full notes in our own words — definitions, examples, formulas and revision. Not a copy of the book. When sir uploads a PDF, it will appear with the chapter.","Har chapter ke poore notes apne shabdon mein hain — definition, example, formula, revision ke saath. Book ki copy nahi hai. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>`;
  }
- $("#page-notes").innerHTML=pageHead(L("नोट्स","Notes","Notes"),
-  `${esc(profile.board)} · ${esc(classLabel(profile.cls))}${book?" · "+esc(book):""}`)+tabs+chips+body;
+ const isSyl=notesTab==="syllabus";
+ $("#page-notes").innerHTML=pageHead(isSyl?L("पाठ्यक्रम","Syllabus","Syllabus"):L("नोट्स","Notes","Notes"),
+  `${esc(profile.board)} · ${esc(classLabel(profile.cls))}${book?" · "+esc(book):""}`)+tabs+(isSyl?"":chips)+body;
 }
 
-function officialSyllabusLink(){
- if(profile.board!=="UP Board")return "";
- const n=classNum(profile.cls); if(n!==9&&n!==10)return "";
- const codes={Hindi:"901-hindi",English:"917-English",Sanskrit:"923-Sanskrit",Maths:"928-Maths","Home Science":"930-Home-Science",Science:"931-Science","Social Science":"932-Social-Science",Commerce:"935-Commerce",Drawing:"936-Art(drawing)",Agriculture:"937-Agriculture",Computer:"941-Computer"};
- const c=codes[notesSubject]; if(!c)return "";
- const file=n===9?`${c}-Class-9.pdf`.replace("901-hindi","901-hindi").replace("930-Home-Science-Class-9","930-Home-Science-Class-09").replace("932-Social-Science-Class-9","932-Social-Science-Class-09"):`${c}-Class-10.pdf`.replace("901-hindi","901-Hindi");
- const url=`https://www.upmsp.edu.in/Downloads/Syllabus/Class${n===9?"09":"10"}/${file}`;
- return `<p style="margin:12px 0"><a class="btn primary" href="${url}" target="_blank" rel="noopener">${L("Official UPMSP Syllabus PDF खोलो","Open official UPMSP syllabus PDF","Official UPMSP Syllabus PDF kholo")} · ${esc(subName(notesSubject))} (${c.split("-")[0]})</a></p>`;
-}
-
-/* Full-full notes: chapter ke apne definitions/points/examples se gehre paragraph,
-   teeno bhasha alag. Book/site ki copy nahi, sirf questions (jawab nahi). */
-function deepNotesHTML(subject,ch,notes){
- const defs=(notes.defs||[]).slice(0,8),points=(notes.points||[]).slice(0,10),ex=(notes.examples||[]).slice(0,4);
- if(!defs.length&&!points.length)return"";
- const title=chapterTitle(ch);
- let paras=[];
- if(lang==="en"){
-  paras.push(`This chapter, "${title}", must be understood step by step, not memorised blindly. First read every definition slowly and say its meaning in your own words. ${defs.map(d=>`"${d[0]}" means: ${d[1]}`).join(" ")} When these key words are clear, the whole chapter becomes easy, because every question in the exam is built on these same words.`);
-  paras.push(`Now connect the main ideas together. ${points.join(" ")} Read this chain once, then close the app and try to speak it aloud in order. If you can explain it to a friend without looking, you have truly learned the chapter; if you stop somewhere, that exact place is what you must revise again.`);
-  if(ex.length)paras.push(`Examples make the chapter real. ${ex.map(e=>`${e[0]}: ${e[1]}`).join(" ")} Do not only read these examples — copy the method in your notebook and change the numbers or the situation yourself. In ${subject}, marks come from correct method and clear presentation, so write each step neatly and underline the final answer.`);
-  paras.push(`For revision, divide the chapter into three parts: definitions, main points, and practice questions. Revise definitions daily for five minutes, write the main points from memory once a week, and attempt the questions given below without seeing any answer. Note your mistakes separately and read that mistake list before the test — this is how toppers convert one chapter into full marks.`);
- }else if(lang==="hi"){
-  paras.push(`यह अध्याय, "${title}", रटने से नहीं, चरण-दर-चरण समझने से याद होता है। पहले हर परिभाषा धीरे-धीरे पढ़िए और उसका अर्थ अपने शब्दों में बोलिए। ${defs.map(d=>`"${d[0]}" का अर्थ है: ${d[1]}`).join(" ")} जब ये मुख्य शब्द स्पष्ट हो जाते हैं, तो पूरा अध्याय आसान हो जाता है, क्योंकि परीक्षा का हर प्रश्न इन्हीं शब्दों पर बना होता है।`);
-  paras.push(`अब मुख्य बातों को एक-दूसरे से जोड़कर समझिए। ${points.join(" ")} इस क्रम को एक बार पढ़िए, फिर app बंद करके बिना देखे बोलने का प्रयास कीजिए। यदि आप किसी मित्र को बिना देखे समझा सकते हैं, तो अध्याय सच में सीख लिया है; जहाँ रुकें, वही स्थान फिर से दोहराना है।`);
-  if(ex.length)paras.push(`उदाहरण अध्याय को वास्तविक बनाते हैं। ${ex.map(e=>`${e[0]}: ${e[1]}`).join(" ")} इन उदाहरणों को केवल पढ़िए मत — तरीका अपनी कॉपी में लिखिए और संख्या या स्थिति स्वयं बदलकर फिर हल कीजिए। ${subName(subject)} में अंक सही तरीके और साफ़ प्रस्तुति के मिलते हैं, इसलिए हर चरण साफ़ लिखिए और अंतिम उत्तर रेखांकित कीजिए।`);
-  paras.push(`दोहराने के लिए अध्याय को तीन भागों में बाँटिए: परिभाषाएँ, मुख्य बातें और अभ्यास प्रश्न। परिभाषाएँ रोज़ पाँच मिनट दोहराइए, मुख्य बातें सप्ताह में एक बार बिना देखे लिखिए, और नीचे दिए प्रश्न बिना उत्तर देखे हल कीजिए। अपनी गलतियाँ अलग लिखिए और टेस्ट से पहले वही सूची पढ़िए — इसी तरह एक अध्याय पूरे अंकों में बदलता है।`);
- }else{
-  paras.push(`Ye chapter, "${title}", ratne se nahi, step-by-step samajhne se yaad hota hai. Pehle har definition dheere-dheere padho aur uska matlab apne shabdon mein bolo. ${defs.map(d=>`"${d[0]}" ka matlab hai: ${d[1]}`).join(" ")} Jab ye main shabd clear ho jate hain, poora chapter aasan ho jata hai, kyunki exam ka har sawal inhi shabdon par bana hota hai.`);
-  paras.push(`Ab main baaton ko ek-doosre se jodkar samjho. ${points.join(" ")} Is order ko ek baar padho, phir app band karke bina dekhe bolne ki koshish karo. Agar tum kisi dost ko bina dekhe samjha sakte ho, to chapter sach mein seekh liya hai; jahan ruko, wahi jagah phir se revise karni hai.`);
-  if(ex.length)paras.push(`Example chapter ko asli banate hain. ${ex.map(e=>`${e[0]}: ${e[1]}`).join(" ")} In examples ko sirf padho mat — tareeka apni copy mein likho aur number ya situation khud badalkar phir solve karo. ${subject} mein number sahi tareeke aur saaf presentation ke milte hain, isliye har step saaf likho aur final answer underline karo.`);
-  paras.push(`Revision ke liye chapter ko teen hisso mein baanto: definitions, main baatein aur practice sawal. Definitions roz paanch minute revise karo, main baatein hafte mein ek baar bina dekhe likho, aur neeche diye sawal bina jawab dekhe solve karo. Apni galtiyan alag likho aur test se pehle wahi list padho — isi tarah ek chapter poore number mein badalta hai.`);
+function syllabusPdfUrl(subject){
+ const n=classNum(profile.cls);
+ if(n!==9&&n!==10)return "";
+ if(profile.board==="UP Board"){
+  const codes={Hindi:"901-hindi",English:"917-English",Sanskrit:"923-Sanskrit",Maths:"928-Maths","Home Science":"930-Home-Science",Science:"931-Science","Social Science":"932-Social-Science",Commerce:"935-Commerce",Drawing:"936-Art(drawing)",Agriculture:"937-Agriculture",Computer:"941-Computer"};
+  const c=codes[subject]; if(!c)return "";
+  const file=n===9?`${c}-Class-9.pdf`.replace("930-Home-Science-Class-9","930-Home-Science-Class-09").replace("932-Social-Science-Class-9","932-Social-Science-Class-09"):`${c}-Class-10.pdf`.replace("901-hindi","901-Hindi");
+  return `https://www.upmsp.edu.in/Downloads/Syllabus/Class${n===9?"09":"10"}/${file}`;
  }
+ if(profile.board==="CBSE"){
+  /* Official CBSE Academic curriculum 2026-27 PDFs (cbseacademic.nic.in) */
+  const base="https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/";
+  const files9={Hindi:"Hindi_SecP1IX_2026-27.pdf",English:"English_LL_SecP1IX_2026-27.pdf",Maths:"Maths_SecP1IX_2026-27.pdf",Science:"ScienceSt_SecP1_2026-27.pdf","Social Science":"SocialScience_SecP1IX_2026-27.pdf",Sanskrit:"Sanskrit_SecP1IX_2026-27.pdf",Computer:"Computer_Applications_SecP1IX_2026-27.pdf"};
+  const files10={Hindi:"Hindi_A_SecP1_2026-27.pdf",English:"English_LL_SecP1_2026-27.pdf",Maths:"Maths_SecP1X_2026-27.pdf",Science:"Science_SecP1_2026-27.pdf","Social Science":"SocialScience_SecP1X_2026-27.pdf",Sanskrit:"Sanskrit_SecP1_2026-27.pdf",Computer:"Computer_Applications_SecP1X_2026-27.pdf"};
+  const f=(n===9?files9:files10)[subject];
+  return f?base+f:"";
+ }
+ return "";
+}
+function officialSyllabusLink(){
+ const url=syllabusPdfUrl(notesSubject);
+ if(!url)return `<p class="syllabus-pdf-note">${L("किसी विषय पर दबाओ — उसका syllabus PDF खुलेगा।","Tap any subject — its syllabus PDF will open.","Kisi subject par dabao — uska syllabus PDF khulega.")}</p>`;
+ const boardName=profile.board==="UP Board"?"UPMSP":"CBSE";
+ return `<p style="margin:12px 0"><a class="btn primary" href="${url}" target="_blank" rel="noopener">${L(`Official ${boardName} Syllabus PDF खोलो`,`Open official ${boardName} syllabus PDF`,`Official ${boardName} Syllabus PDF kholo`)} · ${esc(subName(notesSubject))}</a></p>`;
+}
+/* Subject click = syllabus PDF open. Official PDF jahan hai wahan wahi,
+   baaki class/board mein app ke syllabus ki saaf PDF sheet (Save/Print). */
+function openSyllabusPDF(subject){
+ notesSubject=subject;
+ const url=syllabusPdfUrl(subject);
+ if(url){window.open(url,"_blank","noopener");renderNotes();observeReveals();return}
+ const chapters=chaptersFor(profile.cls,subject,profile.board);
+ const book=bookFor(profile.cls,subject,profile.board);
+ const title=`${profile.board} ${classLabel(profile.cls)} ${subName(subject)} ${L("पाठ्यक्रम","Syllabus","Syllabus")} ${SYL.session||"2026-27"}`;
+ const rows=chapters.map((ch,i)=>`<tr><td class="no">${i+1}</td><td><span class="lab">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong></td></tr>`).join("");
+ const html=`<!doctype html><html lang="${lang==="hi"?"hi":"en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
+  *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#eef2f8;color:#17233a}
+  .bar{position:sticky;top:0;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;background:#0b2a5b;color:#fff}
+  .bar strong{font-size:15px;overflow-wrap:anywhere}.bar button{flex:0 0 auto;border:0;border-radius:10px;padding:11px 16px;background:#c8f169;color:#17233a;font-weight:800;font-size:15px;cursor:pointer}
+  .sheet{max-width:820px;margin:18px auto;background:#fff;border-radius:16px;padding:28px 24px;box-shadow:0 10px 30px rgba(11,42,91,.14)}
+  .head{border-bottom:3px solid #0b2a5b;padding-bottom:14px;margin-bottom:8px}.head small{color:#5b6b84;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  h1{margin:6px 0 4px;font-size:27px;line-height:1.25;overflow-wrap:anywhere}.meta{color:#5b6b84;margin:0}
+  table{width:100%;border-collapse:collapse}td{padding:12px 8px;border-bottom:1px solid #e3eaf4;vertical-align:top;overflow-wrap:anywhere}
+  td.no{width:44px;font-weight:800;color:#0b2a5b}.lab{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#2f6fed}
+  .foot{margin-top:18px;color:#5b6b84;font-size:13px;line-height:1.6}
+  @media print{.bar{display:none}body{background:#fff}.sheet{box-shadow:none;margin:0;border-radius:0;max-width:none}}
+ </style></head><body>
+ <div class="bar"><strong>${esc(title)}</strong><button onclick="window.print()">${L("PDF Save / Print करो","Save / Print PDF","PDF Save / Print karo")}</button></div>
+ <main class="sheet"><div class="head"><small>Mohit Teaching Institute · ${esc(SYL.session||"2026-27")}</small>
+ <h1>${esc(subName(subject))} ${L("पाठ्यक्रम","Syllabus","Syllabus")}</h1>
+ <p class="meta">${esc(profile.board)} · ${esc(classLabel(profile.cls))}${book?" · "+esc(book):""} · ${chapters.length} ${L("अध्याय","chapters","chapters")}</p></div>
+ ${chapters.length?`<table>${rows}</table>`:`<p>${L("इस विषय का पाठ्यक्रम अभी नहीं है।","No syllabus for this subject yet.","Is subject ka syllabus abhi nahi hai.")}</p>`}
+ <p class="foot">${L("ऊपर वाले button से इस syllabus को PDF में save कर सकते हो।","Use the button above to save this syllabus as a PDF.","Upar wale button se is syllabus ko PDF mein save kar sakte ho.")}</p></main>
+ </body></html>`;
+ const w=window.open("","_blank");
+ if(w){w.document.open();w.document.write(html);w.document.close()}
+ else toast(L("PDF खोलने के लिए popup allow करो","Allow popups to open the PDF","PDF kholne ke liye popup allow karo"));
+ renderNotes();observeReveals();
+}
+
+/* Revision-notes format (Vedantu-style structure, apne shabdon mein — copy nahi):
+   Overview -> Key Concepts -> Definitions -> Formulas -> Diagram -> Examples
+   -> Important Questions (sirf sawal) -> MCQ (sirf sawal) -> Mistakes -> Quick Revision */
+function revSection(num,hi,en,hg,body){
+ if(!body)return"";
+ return`<section class="rev-sec"><h2><span class="rev-num">${num}</span>${L(hi,en,hg)}</h2>${body}</section>`;
+}
+function revisionNotesHTML(subject,ch,index,notes){
+ const title=chapterTitle(ch);
+ const paras=notes.paras&&notes.paras.length?notes.paras:(notes.about?[notes.about]:[]);
+ const defs=notes.defs||[],points=notes.points||[],formulas=notes.formulas||[],
+       examples=notes.examples||[],qa=notes.qa||[],mcq=notes.mcq||[],
+       mistakes=notes.mistakes||[],practice=notes.practice||[],revision=notes.revision||[];
+ const keyTerms=defs.slice(0,8).map(d=>d[0]);
+ const learn=keyTerms.length?`<div class="rev-learn"><strong>${L("इस अध्याय में क्या सीखोगे","What you will learn in this chapter","Is chapter mein kya seekhoge")}</strong><div class="rev-chips">${keyTerms.map(t=>`<span>${esc(t)}</span>`).join("")}</div></div>`:"";
+ let n=0;const sec=(hi,en,hg,body)=>body?revSection(++n,hi,en,hg,body):"";
+ const overview=sec("अध्याय का परिचय","Chapter overview","Chapter ka parichay",
+   paras.length?paras.map(x=>`<p class="note-about">${esc(x)}</p>`).join(""):"");
+ const concepts=sec("मुख्य बातें — एक-एक करके समझो","Key concepts — understand one by one","Main baatein — ek-ek karke samjho",
+   points.length?points.map((pt,i)=>`<div class="concept-card"><span class="concept-num">${i+1}</span><p>${esc(pt)}</p></div>`).join(""):"");
+ const definitions=sec("महत्त्वपूर्ण परिभाषाएँ","Important definitions","Important definitions",
+   defs.length?`<dl class="def-list">${defs.map(d=>`<div><dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd></div>`).join("")}</dl>`:"");
+ const formulaSec=sec("सूत्र / नियम — एक जगह","Formulas / rules — in one place","Formula / Niyam — ek jagah",
+   formulas.length?`<div class="formula-box">${formulas.map(f=>`<p>${esc(f)}</p>`).join("")}</div>`:"");
+ const diagram=sec("चित्र से समझो","Understand with pictures","Image se samjho",chapterVisuals(subject,ch,index,notes));
+ const exampleSec=sec("हल किए हुए उदाहरण","Solved examples","Hal kiye hue example",
+   examples.length?examples.map(e=>`<div class="example-card"><strong>${esc(e[0])}</strong><p>${esc(e[1])}</p></div>`).join(""):"");
  const extraQ=defs.slice(0,6).map(d=>L(`"${d[0]}" की परिभाषा अपने शब्दों में लिखो और एक उदाहरण दो।`,`Write the definition of "${d[0]}" in your own words and give one example.`,`"${d[0]}" ki definition apne shabdon mein likho aur ek example do.`));
- return`<h2>${L("पूरे नोट्स — विस्तार से समझो","Full notes — understand in detail","Poore notes — vistaar se samjho")}</h2>${paras.map(p=>`<p class="note-about">${esc(p)}</p>`).join("")}
- ${extraQ.length?`<h2>${L("अभ्यास प्रश्न — सिर्फ़ प्रश्न","Practice questions — questions only","Practice sawal — sirf sawal")}</h2>${extraQ.map((q,i)=>`<div class="qa-card"><strong>${L(`प्रश्न ${i+1}`,`Question ${i+1}`,`Sawal ${i+1}`)}. ${esc(q)}</strong></div>`).join("")}`:""}`;
+ const allQ=[...qa.map(e=>e[0]),...extraQ,...practice];
+ const seen=new Set(),uniqQ=allQ.filter(q=>{const k=String(q).trim().toLowerCase();if(!k||seen.has(k))return false;seen.add(k);return true});
+ const questions=sec("महत्त्वपूर्ण प्रश्न — सिर्फ़ प्रश्न, खुद हल करो","Important questions — questions only, solve yourself","Important sawal — sirf sawal, khud hal karo",
+   uniqQ.length?uniqQ.map((q,i)=>`<div class="qa-card"><strong>${L(`प्रश्न ${i+1}`,`Question ${i+1}`,`Sawal ${i+1}`)}. ${esc(q)}</strong></div>`).join(""):"");
+ const mcqSec=sec("MCQ अभ्यास — सिर्फ़ प्रश्न","MCQ practice — questions only","MCQ practice — sirf sawal",
+   mcq.length?mcq.map((m,i)=>`<div class="mcq-q"><strong>${i+1}. ${esc(m.q)}</strong><div class="mcq-opts">${m.options.map((o,j)=>`<div class="mcq-opt"><span class="mcq-letter">${"ABCD"[j]}</span><span class="mcq-text">${esc(o)}</span></div>`).join("")}</div></div>`).join(""):"");
+ const mistakeSec=sec("आम गलतियाँ — ये मत करना","Common mistakes — avoid these","Aam galtiyan — ye mat karna",
+   mistakes.length?`<div class="mistake-box"><ul class="note-points">${mistakes.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:"");
+ const quickBody=`<div class="quick-rev">
+   ${keyTerms.length?`<p><strong>${L("मुख्य शब्द","Key words","Main shabd")}:</strong> ${keyTerms.map(esc).join(" · ")}</p>`:""}
+   ${points.length?`<ul class="note-points">${points.slice(0,6).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+   ${formulas.length?`<p><strong>${L("सूत्र","Formulas","Formula")}:</strong> ${formulas.map(esc).join(" | ")}</p>`:""}
+  </div>
+  ${revision.length?`<ul class="check-list">${revision.map(x=>`<li><label><input type="checkbox"> ${esc(x)}</label></li>`).join("")}</ul>`:""}`;
+ const quick=sec("झटपट दोहराव — परीक्षा से पहले यही पढ़ो","Quick revision — read this before the exam","Jhatpat revision — exam se pehle yahi padho",quickBody);
+ return`<p class="rev-badge">${L("Revision Notes — पूरे नोट्स, अपने शब्दों में","Revision Notes — full notes in our own words","Revision Notes — poore notes, apne shabdon mein")}</p>${learn}${overview}${concepts}${definitions}${formulaSec}${diagram}${exampleSec}${questions}${mcqSec}${mistakeSec}${quick}`;
 }
 function openChapter(i){notesChapter={subject:notesSubject,index:i};showPage("reader")}
 function renderReader(){
@@ -690,28 +806,8 @@ function renderReader(){
  <article class="book-page" id="printArea">
   <p class="eyebrow">${chapterLabel(index+1)} · ${esc(subName(subject))} · ${esc(classLabel(profile.cls))} · ${esc(profile.board)}</p>
   <h1><span class="reader-chapter-label">${chapterLabel(index+1)}:</span> ${esc(chapterTitle(ch))}</h1>
-  ${chapterVisuals(subject,ch,index,notes)}${deepNotesHTML(subject,ch,notes)}
-  ${notes.paras&&notes.paras.length?`<h2>${L("पूरे नोट्स — अध्याय विस्तार से","Full notes — the chapter in detail","Poore notes — chapter vistaar se")}</h2>${notes.paras.map(p=>`<p class="note-about">${esc(p)}</p>`).join("")}`:(notes.about?`<h2>${L("अध्याय में क्या है","About this chapter","Chapter mein kya hai")}</h2><p class="note-about">${esc(notes.about)}</p>`:"")}
-  ${notes.defs&&notes.defs.length?`<h2>${L("परिभाषा और मुख्य शब्द","Definitions and key words","Definition aur main shabd")}</h2>
-  <dl class="def-list">${notes.defs.map(d=>`<div><dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd></div>`).join("")}</dl>`:""}
-  <h2>${L("मुख्य बातें — पूरे नोट्स","Main points — full notes","Main baatein — poora notes")}</h2>
-  <ul class="note-points">${notes.points.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>
-  ${notes.formulas&&notes.formulas.length?`<h2>${L("सूत्र / नियम","Formulas / Rules","Formula / Niyam")}</h2>
-  <div class="formula-box">${notes.formulas.map(f=>`<p>${esc(f)}</p>`).join("")}</div>`:""}
-  ${notes.examples&&notes.examples.length?`<h2>${L("उदाहरण","Examples","Example")}</h2>
-  ${notes.examples.map(e=>`<div class="example-card"><strong>${esc(e[0])}</strong><p>${esc(e[1])}</p></div>`).join("")}`:""}
-  ${notes.qa&&notes.qa.length?`<h2>${L("महत्त्वपूर्ण प्रश्न","Important questions","Important sawal")}</h2>
-  ${notes.qa.map((e,i)=>`<div class="qa-card"><strong>${L(`प्रश्न ${i+1}`,`Question ${i+1}`,`Sawal ${i+1}`)}. ${esc(e[0])}</strong></div>`).join("")}`:""}
-  ${notes.mcq&&notes.mcq.length?`<h2>${L("MCQ प्रश्न","MCQ questions","MCQ sawal")}</h2>
-  ${notes.mcq.map((m,i)=>`<div class="mcq-q"><strong>${i+1}. ${esc(m.q)}</strong>
-   <div class="mcq-opts">${m.options.map((o,j)=>`<div class="mcq-opt"><span class="mcq-letter">${"ABCD"[j]}</span><span class="mcq-text">${esc(o)}</span></div>`).join("")}</div></div>`).join("")}`:""}
-  ${notes.mistakes&&notes.mistakes.length?`<h2>${L("आम गलतियाँ — ये मत करना","Common mistakes — avoid these","Aam galtiyan — ye mat karna")}</h2>
-  <div class="mistake-box"><ul class="note-points">${notes.mistakes.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`:""}
-  ${notes.practice&&notes.practice.length?`<h2>${L("खुद अभ्यास करो","Practice yourself","Khud practice karo")}</h2>
-  <ol class="note-points">${notes.practice.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>`:""}
-  <h2>${L("Revision की सूची","Revision checklist","Revision checklist")}</h2>
-  <ul class="check-list">${notes.revision.map(p=>`<li><label><input type="checkbox"> ${esc(p)}</label></li>`).join("")}</ul>
-  <p class="source-note">${L("ये नोट्स अपने शब्दों में पूरे नोट्स हैं, किताब की copy नहीं। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","These are full notes in our own words, not a copy of the book. When sir uploads a PDF, it will appear with the chapter.","Ye notes apne shabdon mein poore notes hain, book ki copy nahi. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>
+  ${revisionNotesHTML(subject,ch,index,notes)}
+  <p class="source-note">${L("ये revision notes अपने शब्दों में हैं, किताब या किसी website की copy नहीं। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","These revision notes are in our own words, not a copy of the book or any website. When sir uploads a PDF, it will appear with the chapter.","Ye revision notes apne shabdon mein hain, book ya kisi website ki copy nahi. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>
  </article>
  <div class="btn-row" style="margin-top:12px">
   ${index>0?`<button class="btn outline grow" onclick="openChapter(${index-1})">← ${L(`पिछला अध्याय ${index}`,`Previous Chapter ${index}`,`Pichla Chapter ${index}`)}</button>`:""}
@@ -1085,28 +1181,46 @@ function toggleTheme(){const n=document.documentElement.dataset.theme==="dark"?"
 let deferredPrompt=null;
 function isPhone(){
  const ua=navigator.userAgent||"";
- const mobileUA=/Android|iPhone|iPad|iPod|Mobile/i.test(ua);
- const smallTouch=matchMedia("(max-width: 820px)").matches&&matchMedia("(pointer: coarse)").matches;
- return mobileUA||smallTouch;
+ const mobileUA=/Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+ const w=Math.min(innerWidth||9999,screen.width||9999);
+ const touch=(navigator.maxTouchPoints||0)>0||matchMedia("(pointer: coarse)").matches;
+ /* Phone hamesha: mobile UA, ya chhoti screen, ya touch wali 900px tak ki screen.
+    PC (badi screen, bina touch) par button nahi aayega. */
+ return mobileUA||w<=640||(touch&&w<=900);
 }
 window.addEventListener("beforeinstallprompt",e=>{
  if(!isPhone())return; /* PC par install button nahi dikhana */
  e.preventDefault();deferredPrompt=e;syncInstallButtons();
 });
-window.addEventListener("appinstalled",()=>{store.set("appInstalled",true);deferredPrompt=null;syncInstallButtons()});
+window.addEventListener("appinstalled",()=>{window.__mtiInstalledNow=true;try{localStorage.removeItem("mti2-appInstalled")}catch(e){}deferredPrompt=null;syncInstallButtons()});
 window.addEventListener("resize",syncInstallButtons);
+window.addEventListener("orientationchange",()=>setTimeout(syncInstallButtons,120));
 function isStandalone(){return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}
-function appInstalled(){return isStandalone()||store.get("appInstalled",false)===true}
+function appInstalled(){
+ /* Purana localStorage flag button ko hamesha ke liye chhupa deta tha — use saaf karo.
+    Asli installed haal sirf standalone mode ya isi session ke appinstalled se mano. */
+ try{localStorage.removeItem("mti2-appInstalled")}catch(e){}
+ return isStandalone()||window.__mtiInstalledNow===true||window.__mtiRelatedInstalled===true;
+}
+let relatedCheckDone=false;
+function checkRelatedInstalled(){
+ if(relatedCheckDone||!navigator.getInstalledRelatedApps)return;
+ relatedCheckDone=true;
+ navigator.getInstalledRelatedApps().then(apps=>{
+  if(apps&&apps.length){window.__mtiRelatedInstalled=true;syncInstallButtons()}
+ }).catch(()=>{});
+}
 function syncInstallButtons(){
  /* Sirf phone par, install hote hi gayab. Prompt aaye ya na aaye, button dikhega. */
  const hide=!isPhone()||appInstalled();
- const b=$("#installBtn");if(b)b.hidden=hide;
+ const b=$("#installBtn");if(b){b.hidden=hide;b.style.display=hide?"none":"inline-flex"}
  const b2=$("#installBtn2");if(b2)b2.style.display=hide?"none":"";
+ if(!hide)checkRelatedInstalled();
 }
 async function installApp(){
  if(!isPhone()||appInstalled()){syncInstallButtons();return}
  if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;
-  if(r.outcome==="accepted")store.set("appInstalled",true);deferredPrompt=null;syncInstallButtons();return}
+  if(r.outcome==="accepted")window.__mtiInstalledNow=true;deferredPrompt=null;syncInstallButtons();return}
  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent||"");
  toast(ios
   ?L("Safari mein Share dabao, phir 'Add to Home Screen' चुनो","In Safari tap Share, then choose 'Add to Home Screen'","Safari mein Share dabao, phir 'Add to Home Screen' chuno")
@@ -1122,4 +1236,4 @@ render();
 refreshBackend();
 if(admission&&admission.status==="pending")refreshAdmission();
 setTimeout(()=>{const s=$("#splash");if(s)s.classList.add("hide")},700);
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
