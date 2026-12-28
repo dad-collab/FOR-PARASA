@@ -105,7 +105,7 @@ function detailedNotes(cls,subject,ch){
  fb.matched=false;
  return fb;
 }
-/* Tick-mark MCQ: chapter ki definitions se bante hain, sahi jawab par tick lagta hai */
+/* MCQ: sirf sawal aur options dikhenge — sahi jawab/tick nahi rakha gaya hai */
 function mcqFor(defs,points){
  const pool=(defs||[]).filter(d=>d[0]&&d[1]);
  if(pool.length<2)return[];
@@ -116,28 +116,15 @@ function mcqFor(defs,points){
   const opts=[d[1],...others.slice(0,3)];
   const seed=hash(d[0]+d[1]);
   const shuffled=opts.map((o,j)=>({o,k:hash(seed+"-"+j)})).sort((a,b)=>a.k-b.k).map(x=>x.o);
-  return{q:qText(d[0]),options:shuffled,answer:shuffled.indexOf(d[1])};
+  return{q:qText(d[0]),options:shuffled};
  }).filter(m=>m.options.length>=2);
-}
-function mcqPick(btn,correct){
- const box=btn.closest(".mcq-q");if(!box||box.dataset.done)return;
- box.dataset.done="1";
- box.querySelectorAll(".mcq-opt").forEach((b,j)=>{
-  b.disabled=true;
-  if(j===correct){b.classList.add("right");b.querySelector(".mcq-mark").textContent="✓"}
-  else if(b===btn){b.classList.add("wrong");b.querySelector(".mcq-mark").textContent="✗"}
- });
- const fb=box.querySelector(".mcq-feedback");
- if(fb)fb.textContent=Number(btn.dataset.i)===correct
-  ?L("सही जवाब! ✓","Correct answer! ✓","Sahi jawab! ✓")
-  :L("गलत — सही जवाब पर ✓ लगा है।","Wrong — the correct answer has the ✓ tick.","Galat — sahi jawab par ✓ laga hai.");
 }
 function revisionFor(subject,title,junior){
  if(lang==="en"){
   if(junior)return["Read the chapter aloud once more","Write the difficult words in your copy and learn them","Tell the chapter's main points to your parents or a friend","Understand it by drawing a picture or an example"];
   const base=[`Write the main points of "${title}" in your copy without looking`,
    "Say the definitions in your own words",
-   "Solve the examples yourself again, then match the answers",
+   "Solve the examples yourself again",
    "Read the common-mistakes list so you do not repeat those mistakes"];
   if(subject==="Maths")base.push("Write all formulas on one page and revise for 5 minutes daily");
   if(subject==="Science")base.push("Draw the diagram once yourself with labels");
@@ -149,7 +136,7 @@ function revisionFor(subject,title,junior){
   if(junior)return["अध्याय को एक बार फिर ज़ोर से पढ़ो","मुश्किल शब्द कॉपी में लिखकर याद करो","मम्मी-पापा या दोस्त को अध्याय की बातें सुनाओ","चित्र या उदाहरण बनाकर समझो"];
   const base=[`"${title}" के मुख्य बिंदु बिना देखे कॉपी में लिखो`,
    "परिभाषाएँ अपने शब्दों में बोलकर देखो",
-   "उदाहरण दोबारा खुद हल करके देखो, जवाब बाद में मिलाओ",
+   "उदाहरण दोबारा खुद हल करके देखो",
    "गलतियों वाली सूची पढ़कर वही गलती दोबारा न करो"];
   if(subject==="Maths")base.push("सूत्र एक पेज पर लिखकर रोज़ 5 मिनट दोहराओ");
   if(subject==="Science")base.push("चित्र (diagram) नाम के साथ एक बार खुद बनाओ");
@@ -160,7 +147,7 @@ function revisionFor(subject,title,junior){
  if(junior)return["Chapter ko ek baar phir zor se padho","Mushkil shabd copy mein likhkar yaad karo","Mummy-papa ya dost ko chapter ki baatein sunao","Drawing ya example banakar samjho"];
  const base=[`"${title}" ke main points bina dekhe copy mein likho`,
   "Definitions apne shabdon mein bolkar dekho",
-  "Examples dobara khud hal karke dekho, jawab baad mein milao",
+  "Examples dobara khud hal karke dekho",
   "Galtiyon wali list padhkar wahi galti dobara na karo"];
  if(subject==="Maths")base.push("Formula ek page par likhkar roz 5 minute dohrao");
  if(subject==="Science")base.push("Diagram label ke saath ek baar khud banao");
@@ -175,7 +162,7 @@ function practiceFor(subject,title,defs){
   if(subject==="Maths")qs.push("Write this chapter's formulas and make one question yourself and solve it.");
   else if(subject==="Science")qs.push("Draw this chapter's diagram and label its parts.");
   else if(["Hindi","English","Sanskrit"].includes(subject))qs.push("Write the summary and the lesson of the chapter in your own words.");
-  else qs.push("Make 3 exam questions from this chapter yourself and write their answers.");
+  else qs.push("Make 3 exam questions from this chapter yourself.");
   return qs;
  }
  if(lang==="hi"){
@@ -184,7 +171,7 @@ function practiceFor(subject,title,defs){
   if(subject==="Maths")qs.push("इस अध्याय के सूत्र लिखो और एक सवाल खुद बनाकर हल करो।");
   else if(subject==="Science")qs.push("इस अध्याय का चित्र बनाकर उसके हिस्सों के नाम लिखो।");
   else if(["Hindi","English","Sanskrit"].includes(subject))qs.push("पाठ का सार और उससे मिली सीख अपने शब्दों में लिखो।");
-  else qs.push("इस अध्याय से परीक्षा में आने वाले 3 सवाल खुद बनाओ और जवाब लिखो।");
+  else qs.push("इस अध्याय से परीक्षा में आने वाले 3 सवाल खुद बनाओ।");
   return qs;
  }
  const qs=[`"${title}" chapter ki sabse main baat apne shabdon mein likho.`];
@@ -192,7 +179,7 @@ function practiceFor(subject,title,defs){
  if(subject==="Maths")qs.push("Is chapter ke formula likho aur ek sawal khud banakar hal karo.");
  else if(subject==="Science")qs.push("Is chapter ka diagram banakar uske hisso ke naam likho.");
  else if(["Hindi","English","Sanskrit"].includes(subject))qs.push("Path ka saar aur usse mili seekh apne shabdon mein likho.");
- else qs.push("Is chapter se exam mein aane wale 3 sawal khud banao aur jawab likho.");
+ else qs.push("Is chapter se exam mein aane wale 3 sawal khud banao.");
  return qs;
 }
 function fallbackNotes(cls,subject,ch,junior){
@@ -553,13 +540,11 @@ function renderReader(){
   <div class="formula-box">${notes.formulas.map(f=>`<p>${esc(f)}</p>`).join("")}</div>`:""}
   ${notes.examples&&notes.examples.length?`<h2>${L("उदाहरण","Examples","Example")}</h2>
   ${notes.examples.map(e=>`<div class="example-card"><strong>${esc(e[0])}</strong><p>${esc(e[1])}</p></div>`).join("")}`:""}
-  ${notes.qa&&notes.qa.length?`<h2>${L("महत्त्वपूर्ण प्रश्न-उत्तर","Important questions and answers","Important sawal-jawab")}</h2>
-  ${notes.qa.map((e,i)=>`<div class="qa-card"><strong>${L(`प्रश्न ${i+1}`,`Question ${i+1}`,`Sawal ${i+1}`)}. ${esc(e[0])}</strong><p><span class="qa-ans">${L("उत्तर","Answer","Jawab")}:</span> ${esc(e[1])}</p></div>`).join("")}`:""}
-  ${notes.mcq&&notes.mcq.length?`<h2>${L("टिक-मार्क अभ्यास (MCQ)","Tick-mark practice (MCQ)","Tick-mark practice (MCQ)")}</h2>
-  <p class="muted">${L("सही विकल्प पर टिक लगाओ — जवाब चुनते ही सही पर ✓ लगेगा।","Tick the correct option — the ✓ tick will appear on the right answer.","Sahi option par tick lagao — jawab chunte hi sahi par ✓ lagega.")}</p>
+  ${notes.qa&&notes.qa.length?`<h2>${L("महत्त्वपूर्ण प्रश्न","Important questions","Important sawal")}</h2>
+  ${notes.qa.map((e,i)=>`<div class="qa-card"><strong>${L(`प्रश्न ${i+1}`,`Question ${i+1}`,`Sawal ${i+1}`)}. ${esc(e[0])}</strong></div>`).join("")}`:""}
+  ${notes.mcq&&notes.mcq.length?`<h2>${L("MCQ प्रश्न","MCQ questions","MCQ sawal")}</h2>
   ${notes.mcq.map((m,i)=>`<div class="mcq-q"><strong>${i+1}. ${esc(m.q)}</strong>
-   <div class="mcq-opts">${m.options.map((o,j)=>`<button type="button" class="mcq-opt" data-i="${j}" onclick="mcqPick(this,${m.answer})"><span class="mcq-letter">${"ABCD"[j]}</span><span class="mcq-text">${esc(o)}</span><span class="mcq-mark"></span></button>`).join("")}</div>
-   <p class="mcq-feedback" aria-live="polite"></p></div>`).join("")}`:""}
+   <div class="mcq-opts">${m.options.map((o,j)=>`<div class="mcq-opt"><span class="mcq-letter">${"ABCD"[j]}</span><span class="mcq-text">${esc(o)}</span></div>`).join("")}</div></div>`).join("")}`:""}
   ${notes.mistakes&&notes.mistakes.length?`<h2>${L("आम गलतियाँ — ये मत करना","Common mistakes — avoid these","Aam galtiyan — ye mat karna")}</h2>
   <div class="mistake-box"><ul class="note-points">${notes.mistakes.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`:""}
   ${notes.practice&&notes.practice.length?`<h2>${L("खुद अभ्यास करो","Practice yourself","Khud practice karo")}</h2>
