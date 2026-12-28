@@ -67,9 +67,9 @@ async function refreshBackend(){
 /* Summary notes — apne shabdon mein, book ki copy nahi. Diagram bhi apna banaya SVG. */
 function diagramSVG(subject){
  const c='viewBox="0 0 320 180" role="img" aria-label="diagram"';
- if(subject==="Maths")return`<svg ${c}><rect width="320" height="180" rx="16" fill="#e8f0ff"/><path d="M55 150 H285 M55 150 V30" stroke="#0b1e3a" stroke-width="4" stroke-linecap="round"/><path d="M70 135 C130 130 165 95 205 70 C235 52 260 45 278 42" fill="none" stroke="#0d4fd1" stroke-width="5" stroke-linecap="round"/><circle cx="130" cy="118" r="7" fill="#ff6b57"/><circle cx="205" cy="70" r="7" fill="#7fbf2a"/><text x="238" y="168" font-size="15" font-weight="700" fill="#0b1e3a">x</text><text x="38" y="40" font-size="15" font-weight="700" fill="#0b1e3a">y</text><text x="120" y="55" font-size="15" font-weight="700" fill="#0d4fd1">Graph</text></svg>`;
- if(subject==="Science"||subject==="EVS")return`<svg ${c}><rect width="320" height="180" rx="16" fill="#eef7d2"/><circle cx="70" cy="45" r="24" fill="#f2c94c"/><path d="M160 155 V85" stroke="#4d6b00" stroke-width="7"/><path d="M160 105 C120 105 105 80 108 58 C138 60 158 78 160 105Z" fill="#7fbf2a"/><path d="M160 95 C200 95 215 70 212 48 C182 50 162 68 160 95Z" fill="#a8d94e"/><path d="M95 158 H230" stroke="#8a5b00" stroke-width="7" stroke-linecap="round"/><text x="105" y="176" font-size="14" font-weight="700" fill="#0b1e3a">Sunlight + Water + Air</text></svg>`;
- if(subject==="Social Science")return`<svg ${c}><rect width="320" height="180" rx="16" fill="#e4eaf6"/><path d="M55 35 L125 22 L195 42 L268 28 V145 L195 158 L125 138 L55 150Z" fill="#fff" stroke="#0b1e3a" stroke-width="4"/><path d="M125 22 V138 M195 42 V158" stroke="#bcd4ff" stroke-width="4"/><circle cx="160" cy="88" r="13" fill="#ff6b57"/><path d="M160 101 L148 126 H172Z" fill="#ff6b57"/><text x="128" y="174" font-size="14" font-weight="700" fill="#0b1e3a">Map / Place</text></svg>`;
+ if(subject==="Maths")return`<svg ${c}><rect width="320" height="180" rx="16" fill="#e8f0ff"/><path d="M55 150 H285 M55 150 V30" stroke="#0b1e3a" stroke-width="4" stroke-linecap="round"/><path d="M70 135 C130 130 165 95 205 70 C235 52 260 45 278 42" fill="none" stroke="#0d4fd1" stroke-width="5" stroke-linecap="round"/><circle cx="130" cy="118" r="7" fill="#ff6b57"/><circle cx="205" cy="70" r="7" fill="#7fbf2a"/><text x="238" y="168" font-size="15" font-weight="700" fill="#0b1e3a">x</text><text x="38" y="40" font-size="15" font-weight="700" fill="#0b1e3a">y</text><text x="120" y="55" font-size="15" font-weight="700" fill="#0d4fd1">${L("आलेख","Graph","Graph")}</text></svg>`;
+ if(subject==="Science"||subject==="EVS")return`<svg ${c}><rect width="320" height="180" rx="16" fill="#eef7d2"/><circle cx="70" cy="45" r="24" fill="#f2c94c"/><path d="M160 155 V85" stroke="#4d6b00" stroke-width="7"/><path d="M160 105 C120 105 105 80 108 58 C138 60 158 78 160 105Z" fill="#7fbf2a"/><path d="M160 95 C200 95 215 70 212 48 C182 50 162 68 160 95Z" fill="#a8d94e"/><path d="M95 158 H230" stroke="#8a5b00" stroke-width="7" stroke-linecap="round"/><text x="105" y="176" font-size="14" font-weight="700" fill="#0b1e3a">${L("धूप + पानी + हवा","Sunlight + Water + Air","Dhoop + Paani + Hawa")}</text></svg>`;
+ if(subject==="Social Science")return`<svg ${c}><rect width="320" height="180" rx="16" fill="#e4eaf6"/><path d="M55 35 L125 22 L195 42 L268 28 V145 L195 158 L125 138 L55 150Z" fill="#fff" stroke="#0b1e3a" stroke-width="4"/><path d="M125 22 V138 M195 42 V158" stroke="#bcd4ff" stroke-width="4"/><circle cx="160" cy="88" r="13" fill="#ff6b57"/><path d="M160 101 L148 126 H172Z" fill="#ff6b57"/><text x="128" y="174" font-size="14" font-weight="700" fill="#0b1e3a">${L("मानचित्र / स्थान","Map / Place","Map / Jagah")}</text></svg>`;
  if(subject==="Computer")return`<svg ${c}><rect width="320" height="180" rx="16" fill="#e8f0ff"/><rect x="72" y="32" width="176" height="104" rx="12" fill="#0b1e3a"/><rect x="86" y="46" width="148" height="76" rx="8" fill="#fff"/><path d="M102 68 h70 M102 88 h105 M102 108 h48" stroke="#1769ff" stroke-width="7" stroke-linecap="round"/><path d="M130 156 h60 M160 136 v20" stroke="#0b1e3a" stroke-width="7" stroke-linecap="round"/></svg>`;
  if(["Hindi","English","Sanskrit","Rhymes"].includes(subject))
   return`<svg ${c}><rect width="320" height="180" rx="16" fill="#fff3d6"/><path d="M160 42 C130 25 92 24 58 36 V142 C92 130 130 131 160 148 C190 131 228 130 262 142 V36 C228 24 190 25 160 42Z" fill="#fff" stroke="#8a5b00" stroke-width="4"/><path d="M160 42 V148" stroke="#e8c66a" stroke-width="4"/><path d="M78 62 h58 M78 84 h58 M78 106 h42 M184 62 h58 M184 84 h58 M184 106 h42" stroke="#c9a44a" stroke-width="6" stroke-linecap="round"/></svg>`;
@@ -87,13 +87,16 @@ function detailedNotes(cls,subject,ch){
  const n=classNum(cls);
  const junior=n<=5;
  if(picked.length){
-  const about=picked.map(t=>t.about).filter(Boolean).join(" ");
-  const defs=picked.flatMap(t=>t.defs||[]);
-  const points=picked.flatMap(t=>t.points||[]);
-  const formulas=picked.flatMap(t=>t.formulas||[]);
-  const examples=picked.flatMap(t=>t.examples||[]);
-  const mistakes=picked.flatMap(t=>t.mistakes||[]);
-  return{about,defs,points,formulas,examples,mistakes,matched:true,
+  const loc=t=>t[lang]||t.hg||t;
+  const paras=picked.flatMap(t=>loc(t).paras||(loc(t).about?[loc(t).about]:[]));
+  const defs=picked.flatMap(t=>loc(t).defs||[]);
+  const points=picked.flatMap(t=>loc(t).points||[]);
+  const formulas=picked.flatMap(t=>loc(t).formulas||[]);
+  const examples=picked.flatMap(t=>loc(t).examples||[]);
+  const qa=picked.flatMap(t=>loc(t).qa||[]);
+  const mistakes=picked.flatMap(t=>loc(t).mistakes||[]);
+  return{paras,about:paras.join("\n\n"),defs,points,formulas,examples,qa,mistakes,matched:true,
+   mcq:mcqFor(defs,points),
    revision:revisionFor(subject,title,junior),
    practice:practiceFor(subject,title,defs)};
  }
@@ -101,6 +104,33 @@ function detailedNotes(cls,subject,ch){
  const fb=fallbackNotes(cls,subject,ch,junior);
  fb.matched=false;
  return fb;
+}
+/* Tick-mark MCQ: chapter ki definitions se bante hain, sahi jawab par tick lagta hai */
+function mcqFor(defs,points){
+ const pool=(defs||[]).filter(d=>d[0]&&d[1]);
+ if(pool.length<2)return[];
+ const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
+ const qText=term=>L(`"${term}" किसे कहते हैं?`,`What is "${term}"?`,`"${term}" kise kehte hain?`);
+ return pool.slice(0,6).map((d,i)=>{
+  const others=pool.filter((x,j)=>j!==i).map(x=>x[1]);
+  const opts=[d[1],...others.slice(0,3)];
+  const seed=hash(d[0]+d[1]);
+  const shuffled=opts.map((o,j)=>({o,k:hash(seed+"-"+j)})).sort((a,b)=>a.k-b.k).map(x=>x.o);
+  return{q:qText(d[0]),options:shuffled,answer:shuffled.indexOf(d[1])};
+ }).filter(m=>m.options.length>=2);
+}
+function mcqPick(btn,correct){
+ const box=btn.closest(".mcq-q");if(!box||box.dataset.done)return;
+ box.dataset.done="1";
+ box.querySelectorAll(".mcq-opt").forEach((b,j)=>{
+  b.disabled=true;
+  if(j===correct){b.classList.add("right");b.querySelector(".mcq-mark").textContent="✓"}
+  else if(b===btn){b.classList.add("wrong");b.querySelector(".mcq-mark").textContent="✗"}
+ });
+ const fb=box.querySelector(".mcq-feedback");
+ if(fb)fb.textContent=Number(btn.dataset.i)===correct
+  ?L("सही जवाब! ✓","Correct answer! ✓","Sahi jawab! ✓")
+  :L("गलत — सही जवाब पर ✓ लगा है।","Wrong — the correct answer has the ✓ tick.","Galat — sahi jawab par ✓ laga hai.");
 }
 function revisionFor(subject,title,junior){
  if(lang==="en"){
@@ -116,13 +146,13 @@ function revisionFor(subject,title,junior){
   return base;
  }
  if(lang==="hi"){
-  if(junior)return["अध्याय को एक बार फिर ज़ोर से पढ़ो","मुश्किल शब्द copy में लिखकर याद करो","मम्मी-पापा या दोस्त को अध्याय की बातें सुनाओ","Drawing या उदाहरण बनाकर समझो"];
-  const base=[`"${title}" के मुख्य बिंदु बिना देखे copy में लिखो`,
+  if(junior)return["अध्याय को एक बार फिर ज़ोर से पढ़ो","मुश्किल शब्द कॉपी में लिखकर याद करो","मम्मी-पापा या दोस्त को अध्याय की बातें सुनाओ","चित्र या उदाहरण बनाकर समझो"];
+  const base=[`"${title}" के मुख्य बिंदु बिना देखे कॉपी में लिखो`,
    "परिभाषाएँ अपने शब्दों में बोलकर देखो",
    "उदाहरण दोबारा खुद हल करके देखो, जवाब बाद में मिलाओ",
    "गलतियों वाली सूची पढ़कर वही गलती दोबारा न करो"];
   if(subject==="Maths")base.push("सूत्र एक पेज पर लिखकर रोज़ 5 मिनट दोहराओ");
-  if(subject==="Science")base.push("Diagram नाम के साथ एक बार खुद बनाओ");
+  if(subject==="Science")base.push("चित्र (diagram) नाम के साथ एक बार खुद बनाओ");
   if(["Hindi","English","Sanskrit"].includes(subject))base.push("पाठ का सार 5-6 पंक्तियों में अपने शब्दों में लिखो");
   if(subject==="Social Science")base.push("महत्त्वपूर्ण नाम, जगह और साल अलग से याद करो");
   return base;
@@ -152,7 +182,7 @@ function practiceFor(subject,title,defs){
   const qs=[`"${title}" अध्याय की सबसे मुख्य बात अपने शब्दों में लिखो।`];
   (defs||[]).slice(0,3).forEach(d=>qs.push(`"${d[0]}" किसे कहते हैं? उदाहरण के साथ समझाओ।`));
   if(subject==="Maths")qs.push("इस अध्याय के सूत्र लिखो और एक सवाल खुद बनाकर हल करो।");
-  else if(subject==="Science")qs.push("इस अध्याय का diagram बनाकर उसके हिस्सों के नाम लिखो।");
+  else if(subject==="Science")qs.push("इस अध्याय का चित्र बनाकर उसके हिस्सों के नाम लिखो।");
   else if(["Hindi","English","Sanskrit"].includes(subject))qs.push("पाठ का सार और उससे मिली सीख अपने शब्दों में लिखो।");
   else qs.push("इस अध्याय से परीक्षा में आने वाले 3 सवाल खुद बनाओ और जवाब लिखो।");
   return qs;
@@ -168,55 +198,123 @@ function practiceFor(subject,title,defs){
 function fallbackNotes(cls,subject,ch,junior){
  const title=ch.en,hi=ch.hi;
  const name=lang==="hi"?hi:title;
- const bySub={
-  Maths:{about:`Is chapter ka topic hai "${name}". Maths mein koi bhi chapter teen hisso mein samajh aata hai — pehle matlab (definition), phir niyam/formula, phir practice. Ye notes usi order mein hain.`,
-   defs:[["Given","Sawal mein jo jaankari di gayi hai"],["Formula","Woh niyam jisse jawab nikalta hai"],["Check","Jawab ko ulta karke jaanchna ki sahi hai ya nahi"]],
-   points:["Pehle chapter ke saare naye shabd aur unka matlab samjho, bina matlab samjhe sawal mat karo.","Har niyam ko ek asaan example se samjho, phir mushkil sawal par jao.","Sawal padhkar pehle given values alag line mein likho.","Kaun sa formula lagega, ye sawal ke shabdon se pehchano.","Calculation step-by-step karo, ek step mein do kaam mat karo.","Unit (cm, m, kg, rupaye) jawab ke saath zaroor likho.","Aakhir mein jawab ka andaza lagao — kya itna bada/chhota jawab ho sakta hai?"],
+ const T={
+ Maths:{
+  en:{paras:[`This chapter is about "${name}". Every Maths chapter becomes easy when you learn it in three steps: first the meaning of the new words, then the rule or formula, and finally enough practice. If you only memorise formulas without understanding what they mean, questions that look slightly different will stop you in the exam. So read this chapter slowly, underline every new term, and write its meaning in your own words in your copy.`,
+   `After the meanings are clear, look at the rule carefully and ask yourself why it works. A good way is to test the rule on a very small, easy number first. When the small example works, try the book's examples one by one, covering the solution with your hand and solving on your own before you check. Always write the given values in a separate line, choose the formula, put the values in, and solve step by step without skipping steps, because most marks are lost in skipped steps, not in the final answer.`,
+   `In the last stage, practise mixed questions and check every answer by working backwards or by estimating whether the answer can really be that big or that small. Write the unit — cm, m, kg, rupees — with every answer. Keep one page in your copy only for this chapter's formulas and revise it for five minutes daily; within a week the whole chapter will feel easy and you will be ready for the test.`],
+   defs:[["Given","The information already provided in the question"],["Formula","The rule used to find the answer"],["Check","Verifying the answer by working backwards"]],
+   points:["First learn every new word and its meaning; do not start questions without understanding the meaning.","Understand every rule with one easy example, then move to harder questions.","After reading a question, write the given values in a separate line.","Decide which formula fits by reading the words of the question carefully.","Solve step by step; never do two things in one step.","Always write the unit (cm, m, kg, rupees) with the answer.","At the end, estimate whether such a big or small answer is really possible."],
+   examples:[["Method","Question → Write the given values → Choose the formula → Put in the values → Solve → Check. Do every question in this order."]],
+   qa:[["How should I start any question of this chapter?","First read the question slowly and write down what is given and what has to be found. Then decide which rule or formula connects the two. Only after that put in the numbers and solve step by step. Starting with numbers before understanding is the most common reason for wrong answers."],
+    ["Why is checking the answer important?","Checking catches small calculation slips that cost full marks. You can check by working backwards, by estimating the size of the answer, or by solving with a second method. If both ways give the same answer, you can be confident."],
+    ["What should I do if I forget a formula in the exam?","Do not panic. Recall one easy example where the formula was used and rebuild the rule from it. Writing the meanings of the terms often brings the formula back. This is why understanding matters more than memorising."],
+    ["How much practice is enough for this chapter?","Solve the book examples yourself first, then at least ten mixed questions without looking at solutions. When you can solve a new question of the same type in one try, the chapter is ready. Revise the formula page daily for five minutes."],
+    ["Why do we write units with answers?","The unit tells what the number means — length, weight, money or area. An answer without a unit is incomplete and can lose marks even when the number is correct. Always match the unit to what the question asked."]],
+   mistakes:["Putting numbers in without learning the formula","Skipping middle steps, so the mistake cannot be found later","Forgetting to write the unit"]},
+  hi:{paras:[`इस अध्याय का विषय है "${name}"। गणित का हर अध्याय तीन चरणों में आसान हो जाता है — पहले नए शब्दों का अर्थ, फिर नियम या सूत्र, और अंत में पर्याप्त अभ्यास। यदि आप अर्थ समझे बिना केवल सूत्र रटेंगे, तो परीक्षा में थोड़ा-सा बदला हुआ प्रश्न आपको रोक देगा। इसलिए इस अध्याय को धीरे-धीरे पढ़िए, हर नए शब्द को रेखांकित कीजिए और उसका अर्थ अपने शब्दों में copy में लिखिए।`,
+   `अर्थ स्पष्ट हो जाने के बाद नियम को ध्यान से देखिए और स्वयं से पूछिए कि यह नियम काम क्यों करता है। अच्छा तरीका है कि पहले नियम को किसी बहुत छोटे और आसान अंक पर जाँचिए। जब छोटा उदाहरण सही हो जाए, तो किताब के उदाहरण एक-एक करके स्वयं हल कीजिए — हल को हाथ से ढककर पहले खुद कीजिए, फिर मिलाइए। हर प्रश्न में दी गई जानकारी अलग पंक्ति में लिखिए, सूत्र चुनिए, मान रखिए और चरण-दर-चरण हल कीजिए; चरण छोड़ने से ही सबसे अधिक अंक कटते हैं।`,
+   `अंतिम चरण में मिले-जुले प्रश्नों का अभ्यास कीजिए और हर उत्तर को उल्टी गणना से या अनुमान से जाँचिए कि उत्तर सचमुच इतना बड़ा या छोटा हो सकता है या नहीं। हर उत्तर के साथ इकाई — cm, m, kg, रुपये — अवश्य लिखिए। Copy में एक पेज केवल इस अध्याय के सूत्रों के लिए रखिए और रोज़ पाँच मिनट दोहराइए; एक सप्ताह में पूरा अध्याय आसान लगने लगेगा।`],
+   defs:[["दिया गया (Given)","प्रश्न में पहले से दी गई जानकारी"],["सूत्र","वह नियम जिससे उत्तर निकलता है"],["जाँच","उत्तर को उल्टा करके सत्यापित करना"]],
+   points:["पहले हर नया शब्द और उसका अर्थ समझिए; अर्थ समझे बिना प्रश्न शुरू मत कीजिए।","हर नियम को एक आसान उदाहरण से समझिए, फिर कठिन प्रश्नों पर जाइए।","प्रश्न पढ़कर दी गई जानकारी अलग पंक्ति में लिखिए।","प्रश्न के शब्द ध्यान से पढ़कर तय कीजिए कि कौन-सा सूत्र लगेगा।","चरण-दर-चरण हल कीजिए; एक चरण में दो काम मत कीजिए।","उत्तर के साथ इकाई (cm, m, kg, रुपये) अवश्य लिखिए।","अंत में अनुमान लगाइए कि इतना बड़ा या छोटा उत्तर संभव है या नहीं।"],
+   examples:[["तरीका","प्रश्न → दी गई जानकारी लिखो → सूत्र चुनो → मान रखो → हल करो → जाँच करो। हर प्रश्न इसी क्रम में कीजिए।"]],
+   qa:[["इस अध्याय का कोई भी प्रश्न कैसे शुरू करूँ?","पहले प्रश्न धीरे-धीरे पढ़िए और लिखिए कि क्या दिया गया है और क्या ज्ञात करना है। फिर तय कीजिए कि दोनों को कौन-सा नियम या सूत्र जोड़ता है। उसके बाद ही अंक रखकर चरण-दर-चरण हल कीजिए। समझे बिना अंकों से शुरू करना गलत उत्तर का सबसे आम कारण है।"],
+    ["उत्तर की जाँच क्यों ज़रूरी है?","जाँच से छोटी गणना-भूलें पकड़ में आती हैं जिनसे पूरे अंक कट जाते हैं। आप उल्टी गणना से, उत्तर के आकार के अनुमान से, या दूसरी विधि से जाँच सकते हैं। दोनों तरीकों से एक ही उत्तर आए तो आत्मविश्वास पक्का होता है।"],
+    ["परीक्षा में सूत्र भूल जाऊँ तो क्या करूँ?","घबराइए मत। वह आसान उदाहरण याद कीजिए जिसमें सूत्र लगा था और उसी से नियम दोबारा बनाइए। शब्दों के अर्थ लिखने से अक्सर सूत्र याद आ जाता है। इसीलिए समझना रटने से अधिक महत्त्वपूर्ण है।"],
+    ["इस अध्याय के लिए कितना अभ्यास पर्याप्त है?","पहले किताब के उदाहरण स्वयं हल कीजिए, फिर बिना हल देखे कम से कम दस मिले-जुले प्रश्न कीजिए। जब उसी प्रकार का नया प्रश्न एक बार में हो जाए, तो अध्याय तैयार है। सूत्र वाला पेज रोज़ पाँच मिनट दोहराइए।"],
+    ["उत्तर के साथ इकाई क्यों लिखते हैं?","इकाई बताती है कि अंक का अर्थ क्या है — लंबाई, भार, धन या क्षेत्रफल। बिना इकाई का उत्तर अधूरा होता है और अंक सही होने पर भी नंबर कट सकते हैं। इकाई हमेशा प्रश्न के अनुसार रखिए।"]],
+   mistakes:["सूत्र सीखे बिना सीधे अंक रख देना","बीच के चरण छोड़ देना, फिर गलती पकड़ में नहीं आती","इकाई लिखना भूल जाना"]},
+  hg:{paras:[`Is chapter ka topic hai "${name}". Maths ka har chapter teen hisso mein asaan ho jata hai — pehle naye shabdon ka matlab, phir niyam ya formula, aur aakhir mein khoob practice. Agar matlab samjhe bina sirf formula ratoge, to exam mein thoda sa badla hua sawal tumhe rok dega. Isliye chapter ko dheere-dheere padho, har naya shabd underline karo aur uska matlab apne shabdon mein copy mein likho.`,
+   `Matlab saaf ho jane ke baad niyam ko dhyaan se dekho aur khud se poochho ki ye niyam kaam kyun karta hai. Achha tareeka hai pehle niyam ko kisi bahut chhote aur asaan number par jaanchna. Jab chhota example sahi ho jaye, to book ke examples ek-ek karke khud hal karo — hal ko haath se dhakkar pehle khud karo, phir milao. Har sawal mein given values alag line mein likho, formula chuno, values rakho aur step-by-step hal karo; step chhodne se hi sabse zyada number katte hain.`,
+   `Aakhri hisse mein mile-jule sawalon ki practice karo aur har jawab ko ulti ginati se ya andaze se jaancho ki jawab sach mein itna bada ya chhota ho sakta hai ya nahi. Har jawab ke saath unit — cm, m, kg, rupaye — zaroor likho. Copy mein ek page sirf is chapter ke formulas ke liye rakho aur roz paanch minute dohrao; ek hafte mein poora chapter asaan lagne lagega.`],
+   defs:[["Given","Sawal mein pehle se di gayi jaankari"],["Formula","Woh niyam jisse jawab nikalta hai"],["Check","Jawab ko ulta karke jaanchna"]],
+   points:["Pehle har naya shabd aur uska matlab samjho; matlab samjhe bina sawal shuru mat karo.","Har niyam ko ek asaan example se samjho, phir mushkil sawalon par jao.","Sawal padhkar given values alag line mein likho.","Sawal ke shabd dhyaan se padhkar tay karo ki kaun sa formula lagega.","Step-by-step hal karo; ek step mein do kaam mat karo.","Jawab ke saath unit (cm, m, kg, rupaye) zaroor likho.","Aakhir mein andaza lagao ki itna bada ya chhota jawab ho sakta hai ya nahi."],
    examples:[["Tareeka","Sawal → Given likho → Formula chuno → Values rakho → Hal karo → Check karo. Har sawal isi order mein karo."]],
-   mistakes:["Formula yaad kiye bina seedha number rakh dena","Beech ke step chhod dena, phir galti pakad mein nahi aati","Unit likhna bhool jana"]},
-  Science:{about:`Is chapter ka topic hai "${name}". Science mein har topic par chaar sawal poochho — kya hota hai, kyun hota hai, kaise hota hai, aur hamari zindagi mein kahan kaam aata hai.`,
+   qa:[["Is chapter ka koi bhi sawal kaise shuru karun?","Pehle sawal dheere-dheere padho aur likho ki kya diya gaya hai aur kya nikalna hai. Phir tay karo ki dono ko kaun sa niyam ya formula jodta hai. Uske baad hi number rakhkar step-by-step hal karo. Samjhe bina number se shuru karna galat jawab ki sabse aam wajah hai."],
+    ["Jawab ki jaanch kyun zaroori hai?","Jaanch se chhoti calculation ki bhool pakad mein aati hai jisse poore number kat jate hain. Tum ulti ginati se, jawab ke size ke andaze se, ya dusre tareeke se jaanch sakte ho. Dono tareekon se ek hi jawab aaye to bharosa pakka hota hai."],
+    ["Exam mein formula bhool jaun to kya karun?","Ghabrao mat. Woh asaan example yaad karo jisme formula laga tha aur usi se niyam dobara banao. Shabdon ke matlab likhne se aksar formula yaad aa jata hai. Isiliye samajhna ratne se zyada zaroori hai."],
+    ["Is chapter ke liye kitni practice kaafi hai?","Pehle book ke examples khud hal karo, phir bina hal dekhe kam se kam das mile-jule sawal karo. Jab usi type ka naya sawal ek baar mein ho jaye, to chapter taiyaar hai. Formula wala page roz paanch minute dohrao."],
+    ["Jawab ke saath unit kyun likhte hain?","Unit batati hai ki number ka matlab kya hai — lambai, wazan, paisa ya kshetrafal. Bina unit ka jawab adhoora hota hai aur number sahi hone par bhi marks kat sakte hain. Unit hamesha sawal ke hisaab se rakho."]],
+   mistakes:["Formula seekhe bina seedha number rakh dena","Beech ke step chhod dena, phir galti pakad mein nahi aati","Unit likhna bhool jana"]}},
+ Science:{
+  en:{paras:[`This chapter is about "${name}". In Science, ask four questions about every topic: what happens, why it happens, how it happens step by step, and where we see it in daily life. If you can answer these four questions in your own words, you have understood the chapter; if you can only repeat the book's lines, the understanding is not yet complete. Read the chapter once fully, then read it again underlining the difficult words.`,
+   `Write the definition of every difficult word in your own words, because examiners give marks for correct meaning, not for copied lines. Where there is a process, learn its steps in the correct order and understand what each step does. Draw the diagram yourself with neat labels — in Science, a labelled diagram often carries separate marks and also helps you remember the whole topic at a glance.`,
+   `Finally, connect the chapter to daily life with one or two examples from your home, school or surroundings, and prepare the "why" questions specially, because they are asked most in exams. Revise by closing the book and speaking the main points aloud; wherever you stop, open the book only for that part. This way the chapter stays in memory for a long time.`],
+   defs:[["Observation","Watching carefully and writing what you see"],["Process","Steps that happen one after another"],["Diagram","A drawing with the names of its parts written"]],
+   points:["Read the whole chapter first and underline difficult words.","Write the definition of every difficult word in your own words.","Learn the steps of any process in the correct order.","Draw the diagram and label every part neatly — diagrams carry separate marks.","Connect the chapter with examples from daily life.","Prepare the 'why' questions specially."],
+   examples:[["Method","What → Why → How → Example. Divide every topic into these four parts and it will stay in memory."]],
+   qa:[["How should I learn the definitions of this chapter?","First understand the meaning, then write the definition in your own simple words and give one example with it. A definition with an example is remembered longer and earns better marks than a memorised line."],
+    ["Why is the diagram important in Science?","A labelled diagram shows the parts and their positions clearly, carries separate marks in the exam, and helps you recall the whole process quickly during revision. Always draw it yourself once instead of only looking at it."],
+    ["How do I prepare 'why' questions?","For every fact in the chapter, ask why it happens and find the reason in the text. Write the reason in two or three lines in your own words. Most long-answer questions in Science are built on these reasons."],
+    ["What is the best way to revise this chapter?","Close the book and speak the main points aloud in order. Wherever you get stuck, open the book only for that part and read it again. Repeat after two days; this spacing makes memory strong."],
+    ["How is this chapter useful in daily life?","Look for the chapter's ideas in your home, kitchen, garden or school and note two examples. Examiners often ask application questions, and your own examples make such answers easy and original."]],
+   mistakes:["Only memorising without understanding the meaning","Not labelling the diagram","Leaving out important words in definitions"]},
+  hi:{paras:[`इस अध्याय का विषय है "${name}"। विज्ञान में हर विषय पर चार प्रश्न पूछिए — क्या होता है, क्यों होता है, चरण-दर-चरण कैसे होता है, और रोज़ के जीवन में यह कहाँ दिखाई देता है। यदि आप इन चारों प्रश्नों के उत्तर अपने शब्दों में दे सकते हैं, तो अध्याय समझ आ गया है; यदि केवल किताब की पंक्तियाँ दोहरा सकते हैं, तो समझ अभी अधूरी है। अध्याय को एक बार पूरा पढ़िए, फिर मुश्किल शब्दों को रेखांकित करते हुए दोबारा पढ़िए।`,
+   `हर मुश्किल शब्द की परिभाषा अपने शब्दों में लिखिए, क्योंकि परीक्षक सही अर्थ के अंक देता है, नकल की पंक्तियों के नहीं। जहाँ कोई प्रक्रिया है, उसके चरण सही क्रम में सीखिए और समझिए कि हर चरण क्या करता है। Diagram नामों के साथ स्वयं बनाइए — विज्ञान में नाम सहित diagram के अलग अंक मिलते हैं और उससे पूरा विषय एक नज़र में याद भी हो जाता है।`,
+   `अंत में अध्याय को घर, विद्यालय या आस-पास के एक-दो उदाहरणों से रोज़ के जीवन से जोड़िए, और "क्यों" वाले प्रश्न विशेष रूप से तैयार कीजिए, क्योंकि परीक्षा में वही सबसे अधिक पूछे जाते हैं। किताब बंद करके मुख्य बिंदु ज़ोर से बोलकर दोहराइए; जहाँ अटकें, केवल वही हिस्सा खोलकर पढ़िए। इस प्रकार अध्याय लंबे समय तक याद रहता है।`],
+   defs:[["अवलोकन (Observation)","ध्यान से देखना और जो दिखा वह लिखना"],["प्रक्रिया (Process)","एक के बाद एक होने वाले चरण"],["Diagram","चित्र बनाकर उसके हिस्सों के नाम लिखना"]],
+   points:["अध्याय पहले पूरा पढ़िए और मुश्किल शब्द रेखांकित कीजिए।","हर मुश्किल शब्द की परिभाषा अपने शब्दों में लिखिए।","किसी भी प्रक्रिया के चरण सही क्रम में सीखिए।","Diagram बनाकर हर हिस्से का नाम साफ़ लिखिए — diagram के अलग अंक मिलते हैं।","अध्याय को रोज़ के जीवन के उदाहरणों से जोड़िए।","'क्यों' वाले प्रश्न विशेष रूप से तैयार कीजिए।"],
+   examples:[["तरीका","क्या → क्यों → कैसे → उदाहरण। हर विषय को इन चार हिस्सों में बाँटिए, याद पक्का होगा।"]],
+   qa:[["इस अध्याय की परिभाषाएँ कैसे सीखूँ?","पहले अर्थ समझिए, फिर परिभाषा अपने सरल शब्दों में लिखिए और साथ में एक उदाहरण दीजिए। उदाहरण सहित परिभाषा अधिक समय तक याद रहती है और रटी हुई पंक्ति से अच्छे अंक दिलाती है।"],
+    ["विज्ञान में diagram क्यों महत्त्वपूर्ण है?","नाम सहित diagram हिस्सों और उनकी स्थिति को स्पष्ट दिखाता है, परीक्षा में उसके अलग अंक मिलते हैं, और दोहराते समय पूरी प्रक्रिया शीघ्र याद आ जाती है। उसे केवल देखने के बजाय एक बार स्वयं अवश्य बनाइए।"],
+    ["'क्यों' वाले प्रश्न कैसे तैयार करूँ?","अध्याय के हर तथ्य पर पूछिए कि ऐसा क्यों होता है और कारण पाठ में खोजिए। कारण को अपने शब्दों में दो-तीन पंक्तियों में लिखिए। विज्ञान के अधिकांश दीर्घ-उत्तरीय प्रश्न इन्हीं कारणों पर बनते हैं।"],
+    ["इस अध्याय को दोहराने का सबसे अच्छा तरीका क्या है?","किताब बंद करके मुख्य बिंदु क्रम से ज़ोर से बोलिए। जहाँ अटकें, केवल वही हिस्सा खोलकर फिर पढ़िए। दो दिन बाद फिर दोहराइए; यह अंतराल स्मृति को मज़बूत करता है।"],
+    ["यह अध्याय रोज़ के जीवन में कैसे उपयोगी है?","अध्याय के विचारों को अपने घर, रसोई, बगीचे या विद्यालय में खोजिए और दो उदाहरण नोट कीजिए। परीक्षक अक्सर अनुप्रयोग वाले प्रश्न पूछता है, और अपने उदाहरण ऐसे उत्तरों को आसान और मौलिक बनाते हैं।"]],
+   mistakes:["अर्थ समझे बिना केवल रटना","Diagram में नाम न लिखना","परिभाषा में महत्त्वपूर्ण शब्द छोड़ देना"]},
+  hg:{paras:[`Is chapter ka topic hai "${name}". Science mein har topic par chaar sawal poochho — kya hota hai, kyun hota hai, step-by-step kaise hota hai, aur roz ki zindagi mein ye kahan dikhta hai. Agar tum in chaaron sawalon ke jawab apne shabdon mein de sakte ho, to chapter samajh aa gaya hai; agar sirf book ki line dohra sakte ho, to samajh abhi adhoori hai. Chapter ko ek baar poora padho, phir mushkil shabd underline karte hue dobara padho.`,
+   `Har mushkil shabd ki definition apne shabdon mein likho, kyunki examiner sahi matlab ke number deta hai, copy ki line ke nahi. Jahan koi process hai, uske steps sahi order mein seekho aur samjho ki har step kya karta hai. Diagram label ke saath khud banao — Science mein label wale diagram ke alag number milte hain aur usse poora topic ek nazar mein yaad bhi ho jata hai.`,
+   `Aakhir mein chapter ko ghar, school ya aas-paas ke ek-do examples se roz ki zindagi se jodo, aur "kyun" wale sawal khaas taur par taiyaar karo, kyunki exam mein wahi sabse zyada poochhe jate hain. Book band karke main points zor se bolkar dohrao; jahan atko, sirf wahi hissa kholkar padho. Is tareeke se chapter lambe samay tak yaad rehta hai.`],
    defs:[["Observation","Dhyaan se dekhna aur jo dikha woh likhna"],["Process","Ek ke baad ek hone wale steps"],["Diagram","Tasveer banakar hisso ke naam likhna"]],
-   points:["Chapter ko pehle poora padho, mushkil shabd underline karo.","Har mushkil shabd ki definition apne shabdon mein likho.","Jo process hai, uske steps sahi order mein yaad karo.","Diagram banao aur har hisse ka naam saaf likho — exam mein diagram ke alag number milte hain.","Chapter ki baat ko roz ki zindagi ke example se jodo.","'Kyun' wale sawalon ke jawab khaas taur par taiyaar karo."],
-   examples:[["Tareeka","Kya → Kyun → Kaise → Example. Har topic ko in chaar hisso mein baantkar padho, yaad pakka hoga."]],
-   mistakes:["Sirf ratta marna, matlab na samajhna","Diagram mein label na likhna","Definition mein important shabd chhod dena"]},
-  "Social Science":{about:`Is chapter ka topic hai "${name}". Social Science mein har baat ko jagah, samay aur kaaran se jodkar yaad karo — kahan hua, kab hua, kyun hua, aur uska asar kya pada.`,
-   defs:[["Kaaran","Koi baat kyun hui"],["Asar/Parinaam","Us baat ke baad kya badla"],["Srot","Jaankari kahan se mili — book, map, purani cheez"]],
-   points:["Pehle chapter ki main baat ek line mein likho.","Important naam, jagah aur saal alag list mein yaad karo.","Kaaran aur asar ko jodkar samjho, alag-alag ratta mat maro.","Map wala hissa hai to jagah map par dhoondhkar practice karo.","Answer points mein likho, har point nayi line se shuru karo.","Aaj ke samay se jodo — ye baat aaj kahan dikhti hai?"],
-   examples:[["Tareeka","Kahan + Kab + Kyun + Asar — har bade topic ke ye chaar jawab taiyaar karo."]],
-   mistakes:["Saal aur naam aapas mein mila dena","Answer ek bade paragraph mein likhna, points na banana","Map practice na karna"]},
-  Hindi:{about:`Is path ka naam hai "${hi}". Path ko samajhne ka sahi tareeka hai — pehle poora padho, phir mushkil shabd, phir saar, aur aakhir mein path se mili seekh.`,
-   defs:[["Saar","Poore path ki main baat chhote mein"],["Kathin shabd","Jin shabdon ka arth na aata ho"],["Seekh","Path se hamein kya samajh aaya"]],
-   points:["Path ko pehle bina ruke poora padho, kahani/vaishay samjho.","Dusri baar padhte hue mushkil shabd underline karke arth likho.","Kahani hai to ghatnayein order mein likho — pehle kya, phir kya, aakhir mein kya.","Kavita hai to har band (stanza) ki main baat ek line mein likho.","Lekhak/kavi kya kehna chahta hai, ye apne shabdon mein likho.","Path se mili seekh ek-do line mein zaroor taiyaar karo, exam mein poochhi jaati hai."],
-   examples:[["Tareeka","Padho → Shabd-arth → Saar → Seekh. Har path isi order mein taiyaar karo."]],
-   mistakes:["Path padhe bina sirf prashn-uttar ratna","Saar mein poori kahani dobara likh dena","Mushkil shabdon ke arth na likhna"]},
-  English:{about:`This chapter is "${title}". Read it in four steps — full reading, difficult words, summary, and the message of the chapter.`,
-   defs:[["Summary","The main story/idea in short, in your own words"],["Difficult words","Words whose meaning you do not know"],["Theme","The main idea or message of the chapter"]],
-   points:["Read the full chapter once without stopping, just to understand the story/idea.","Read again and underline difficult words; write their meanings in your copy.","Note the main characters and what each one does.","Write the summary in 5-6 lines in your own words — do not copy lines from the book.","Write the theme/message in one or two lines.","Learn answers in points so you can write them quickly in the exam."],
-   examples:[["Method","Read → Word meanings → Summary → Theme. Prepare every chapter in this order."]],
-   mistakes:["Memorising answers without reading the chapter","Copying book lines in the summary","Not writing word meanings"]},
-  Sanskrit:{about:`Is path ka naam hai "${hi}". Sanskrit mein pehle sahi uchchaaran, phir shabd-arth, phir anuvaad — isi order mein path pakka hota hai.`,
-   defs:[["Shabd-arth","Sanskrit shabd ka Hindi arth"],["Anuvaad","Sanskrit vaakya ko Hindi mein kehna"],["Uchchaaran","Shabd ko sahi awaaz mein bolna"]],
-   points:["Path ko zor se, sahi uchchaaran ke saath padho.","Har mushkil shabd ka Hindi arth copy mein likho.","Vaakya ka anuvaad apne shabdon mein karo.","Shabd-roop aur dhatu-roop alag se dohrao.","Shlok hai to uska bhaav (matlab) apne shabdon mein likho."],
-   examples:[["Tareeka","Uchchaaran → Shabd-arth → Anuvaad → Bhaav."]],
-   mistakes:["Arth samjhe bina ratta marna","Uchchaaran par dhyaan na dena","Vibhakti ke chinh bhool jana"]},
-  Computer:{about:`Is chapter ka topic hai "${name}". Computer mein pehle concept samjho, phir steps yaad karo, phir khud karke dekho — bina practice ke yaad nahi rehta.`,
-   defs:[["Hardware","Computer ke woh hisse jinhe chhoo sakte hain"],["Software","Program jinse computer kaam karta hai"],["Shortcut","Keyboard se jaldi kaam karne ka tareeka"]],
-   points:["Pehle samjho ye cheez hai kya aur kaam kya aati hai.","Steps ko sahi order mein likhkar yaad karo.","Important terms aur shortcut keys alag se likho.","Ghar/school ke computer par khud try karo.","Internet par apni jaankari (naam, photo, password) kisi ko mat do."],
-   examples:[["Tareeka","Samjho → Steps likho → Khud karo → Dobara bina dekhe karo."]],
-   mistakes:["Steps ka order bhool jana","Bina save kiye file band kar dena","Password sabko bata dena"]},
-  EVS:{about:`Is chapter ka topic hai "${name}". EVS hamare aas-paas ki duniya hai — ghar, school, ped-paudhe, jaanwar, paani aur hawa. Apni zindagi se jodkar padho.`,
-   defs:[["Paryavaran","Hamare aas-paas ki sab cheezein"],["Aadat","Roz kiya jaane wala kaam"]],
-   points:["Chapter ki baat ko apne ghar aur school mein dhoondho.","Drawing banakar hisso ke naam likho.","Ped, jaanwar aur paani ki raksha kyun zaroori hai, ye samjho.","Safai aur achhi aadatein roz apnao.","Jo dekha, woh apne shabdon mein bolo aur likho."],
-   examples:[["Tareeka","Dekho → Samjho → Drawing banao → Apne shabdon mein likho."]],
-   mistakes:["Sirf book ratna, aas-paas na dekhna","Drawing mein naam na likhna"]}
+   points:["Chapter pehle poora padho aur mushkil shabd underline karo.","Har mushkil shabd ki definition apne shabdon mein likho.","Kisi bhi process ke steps sahi order mein seekho.","Diagram banakar har hisse ka naam saaf likho — diagram ke alag number milte hain.","Chapter ko roz ki zindagi ke examples se jodo.","'Kyun' wale sawal khaas taur par taiyaar karo."],
+   examples:[["Tareeka","Kya → Kyun → Kaise → Example. Har topic ko in chaar hisso mein baanto, yaad pakka hoga."]],
+   qa:[["Is chapter ki definitions kaise seekhun?","Pehle matlab samjho, phir definition apne asaan shabdon mein likho aur saath mein ek example do. Example ke saath wali definition zyada der yaad rehti hai aur rati hui line se achhe number dilati hai."],
+    ["Science mein diagram kyun important hai?","Label wala diagram hisso aur unki jagah ko saaf dikhata hai, exam mein uske alag number milte hain, aur revision ke samay poora process jaldi yaad aa jata hai. Use sirf dekhne ke bajaye ek baar khud zaroor banao."],
+    ["'Kyun' wale sawal kaise taiyaar karun?","Chapter ki har baat par poochho ki aisa kyun hota hai aur kaaran text mein dhoondho. Kaaran ko apne shabdon mein do-teen line mein likho. Science ke zyadatar bade sawal inhi kaaranon par bante hain."],
+    ["Is chapter ko dohrane ka sabse achha tareeka kya hai?","Book band karke main points order mein zor se bolo. Jahan atko, sirf wahi hissa kholkar phir padho. Do din baad phir dohrao; ye gap yaad ko mazboot karta hai."],
+    ["Ye chapter roz ki zindagi mein kaise kaam ka hai?","Chapter ki baaton ko apne ghar, rasoi, bagiche ya school mein dhoondho aur do example note karo. Examiner aksar istemal wale sawal poochhta hai, aur apne example aise jawabon ko asaan aur asli banate hain."]],
+   mistakes:["Matlab samjhe bina sirf ratna","Diagram mein label na likhna","Definition mein important shabd chhod dena"]}}
  };
- const d=bySub[subject]||{about:`Is chapter ka topic hai "${name}". Pehle poora padho, main baatein likho, phir revision karo.`,
-  defs:[["Main baat","Chapter ki sabse zaroori baat"]],
-  points:["Chapter poora dhyaan se padho.","Main points copy mein likho.","Mushkil shabdon ke matlab likho.","Apne shabdon mein saar likho."],
-  examples:[["Tareeka","Padho → Points likho → Saar likho → Revision karo."]],
-  mistakes:["Bina padhe ratta marna"]};
- return{about:d.about,defs:d.defs,points:d.points,formulas:d.formulas||[],examples:d.examples,mistakes:d.mistakes,
-  revision:revisionFor(subject,title,junior),practice:practiceFor(subject,title,d.defs)};
+ const generic={
+  en:{paras:[`This chapter is about "${name}". Read it first in full, without stopping, so that the whole idea becomes clear in your mind. Then read it a second time slowly, underlining difficult words and writing their meanings in your copy. Learning any chapter in this two-reading way is far better than memorising answers directly, because once the idea is clear, answers can be written in your own words for any form of question.`,
+   `Next, divide the chapter into small parts and write the main point of each part in one or two lines. Note important names, terms and facts separately, and think about why each thing happens or why the writer says it. Wherever possible, connect the chapter with an example from daily life; such connections make memory strong and help in application questions in the exam.`,
+   `Finally, prepare answers in points, practise writing the summary in five or six lines in your own words, and revise by speaking the main points aloud with the book closed. Repeat the revision after two days. If you follow this method for every chapter, revision before the exam becomes quick and you will not need to memorise anything at the last moment.`],
+   defs:[["Main point","The most important idea of the chapter"],["Summary","The whole chapter in short, in your own words"]],
+   points:["Read the chapter fully once to understand the whole idea.","Read again and underline difficult words; write their meanings.","Write the main point of each part in one or two lines.","Note important names, terms and facts separately.","Connect the chapter with a daily-life example.","Prepare answers in points and revise with the book closed."],
+   examples:[["Method","Read → Word meanings → Main points → Summary → Revision. Prepare every chapter in this order."]],
+   qa:[["How should I start studying this chapter?","Read it fully once without stopping so the whole idea becomes clear. Then read it again slowly, underlining difficult words and writing their meanings. Only after this should you look at questions and answers."],
+    ["How do I write a good answer from this chapter?","Write in points, begin with the main idea, and support it with reasons or examples from the chapter in your own words. Avoid copying book lines; examiners reward clear understanding written simply."],
+    ["Why should I write the summary in my own words?","A summary in your own words proves you have understood the chapter and helps you answer any question form. Copying lines only shows memorising and fails when the question is asked differently."],
+    ["How should I revise this chapter?","Close the book and speak the main points aloud in order. Wherever you stop, open only that part and read it again. Repeat after two days to make the memory lasting."],
+    ["What should I note separately while studying?","Note difficult words with meanings, important names and facts, and one daily-life example. This one page becomes your quick revision sheet before the test."]],
+   mistakes:["Memorising answers without reading the chapter","Copying book lines instead of writing in your own words","Not revising after two days"]},
+  hi:{paras:[`इस अध्याय का विषय है "${name}"। पहले इसे बिना रुके पूरा पढ़िए, ताकि पूरी बात मन में स्पष्ट हो जाए। फिर दूसरी बार धीरे-धीरे पढ़िए, मुश्किल शब्दों को रेखांकित कीजिए और उनके अर्थ copy में लिखिए। किसी भी अध्याय को इस दो बार पढ़ने की विधि से सीखना सीधे उत्तर रटने से कहीं बेहतर है, क्योंकि बात स्पष्ट हो जाने पर किसी भी प्रकार के प्रश्न का उत्तर अपने शब्दों में लिखा जा सकता है।`,
+   `इसके बाद अध्याय को छोटे हिस्सों में बाँटिए और हर हिस्से की मुख्य बात एक-दो पंक्तियों में लिखिए। महत्त्वपूर्ण नाम, शब्द और तथ्य अलग से नोट कीजिए, और सोचिए कि हर बात क्यों होती है या लेखक ऐसा क्यों कहता है। जहाँ संभव हो, अध्याय को रोज़ के जीवन के उदाहरण से जोड़िए; ऐसे संबंध स्मृति को मज़बूत करते हैं और परीक्षा के अनुप्रयोग वाले प्रश्नों में सहायता करते हैं।`,
+   `अंत में उत्तर बिंदुओं में तैयार कीजिए, सार पाँच-छह पंक्तियों में अपने शब्दों में लिखने का अभ्यास कीजिए, और किताब बंद करके मुख्य बिंदु ज़ोर से बोलकर दोहराइए। दो दिन बाद फिर दोहराइए। यदि हर अध्याय में यही विधि अपनाएँगे, तो परीक्षा से पहले दोहराना शीघ्र होगा और अंतिम समय में कुछ रटना नहीं पड़ेगा।`],
+   defs:[["मुख्य बात","अध्याय का सबसे महत्त्वपूर्ण विचार"],["सार","पूरा अध्याय संक्षेप में, अपने शब्दों में"]],
+   points:["पूरी बात समझने के लिए अध्याय एक बार पूरा पढ़िए।","दोबारा पढ़कर मुश्किल शब्द रेखांकित कीजिए; उनके अर्थ लिखिए।","हर हिस्से की मुख्य बात एक-दो पंक्तियों में लिखिए।","महत्त्वपूर्ण नाम, शब्द और तथ्य अलग से नोट कीजिए।","अध्याय को रोज़ के जीवन के उदाहरण से जोड़िए।","उत्तर बिंदुओं में तैयार कीजिए और किताब बंद करके दोहराइए।"],
+   examples:[["तरीका","पढ़ो → शब्द-अर्थ → मुख्य बिंदु → सार → दोहराना। हर अध्याय इसी क्रम में तैयार कीजिए।"]],
+   qa:[["इस अध्याय की पढ़ाई कैसे शुरू करूँ?","इसे बिना रुके एक बार पूरा पढ़िए ताकि पूरी बात स्पष्ट हो जाए। फिर धीरे-धीरे दोबारा पढ़िए, मुश्किल शब्द रेखांकित कीजिए और उनके अर्थ लिखिए। इसके बाद ही प्रश्न-उत्तर देखिए।"],
+    ["इस अध्याय से अच्छा उत्तर कैसे लिखूँ?","बिंदुओं में लिखिए, मुख्य विचार से शुरू कीजिए, और अध्याय के कारणों या उदाहरणों से अपने शब्दों में समर्थन कीजिए। किताब की पंक्तियाँ नकल मत कीजिए; परीक्षक सरल भाषा में स्पष्ट समझ के अंक देता है।"],
+    ["सार अपने शब्दों में क्यों लिखना चाहिए?","अपने शब्दों का सार सिद्ध करता है कि अध्याय समझ आ गया है और किसी भी प्रकार के प्रश्न का उत्तर देने में सहायता करता है। पंक्तियों की नकल केवल रटना दिखाती है और प्रश्न बदलकर पूछे जाने पर काम नहीं आती।"],
+    ["इस अध्याय को कैसे दोहराऊँ?","किताब बंद करके मुख्य बिंदु क्रम से ज़ोर से बोलिए। जहाँ अटकें, केवल वही हिस्सा खोलकर फिर पढ़िए। स्मृति स्थायी करने के लिए दो दिन बाद फिर दोहराइए।"],
+    ["पढ़ते समय अलग से क्या नोट करूँ?","मुश्किल शब्द अर्थ सहित, महत्त्वपूर्ण नाम और तथ्य, और रोज़ के जीवन का एक उदाहरण नोट कीजिए। यही एक पेज परीक्षा से पहले शीघ्र दोहराने की sheet बन जाता है।"]],
+   mistakes:["अध्याय पढ़े बिना उत्तर रटना","अपने शब्दों के बजाय किताब की पंक्तियाँ नकल करना","दो दिन बाद दोहराना न करना"]},
+  hg:{paras:[`Is chapter ka topic hai "${name}". Pehle ise bina ruke poora padho, taaki poori baat mann mein saaf ho jaye. Phir dusri baar dheere-dheere padho, mushkil shabd underline karo aur unke matlab copy mein likho. Kisi bhi chapter ko is do baar padhne wale tareeke se seekhna seedha jawab ratne se kahin behtar hai, kyunki baat saaf ho jane par kisi bhi type ke sawal ka jawab apne shabdon mein likha ja sakta hai.`,
+   `Iske baad chapter ko chhote hisso mein baanto aur har hisse ki main baat ek-do line mein likho. Important naam, shabd aur facts alag se note karo, aur socho ki har baat kyun hoti hai ya lekhak aisa kyun kehta hai. Jahan ho sake, chapter ko roz ki zindagi ke example se jodo; aise connection yaad ko mazboot karte hain aur exam ke istemal wale sawalon mein madad karte hain.`,
+   `Aakhir mein jawab points mein taiyaar karo, saar paanch-chhah line mein apne shabdon mein likhne ki practice karo, aur book band karke main points zor se bolkar dohrao. Do din baad phir dohrao. Agar har chapter mein yahi tareeka apnaoge, to exam se pehle revision jaldi hoga aur aakhri samay mein kuch ratna nahi padega.`],
+   defs:[["Main baat","Chapter ka sabse important vichaar"],["Saar","Poora chapter chhote mein, apne shabdon mein"]],
+   points:["Poori baat samajhne ke liye chapter ek baar poora padho.","Dobara padhkar mushkil shabd underline karo; unke matlab likho.","Har hisse ki main baat ek-do line mein likho.","Important naam, shabd aur facts alag se note karo.","Chapter ko roz ki zindagi ke example se jodo.","Jawab points mein taiyaar karo aur book band karke dohrao."],
+   examples:[["Tareeka","Padho → Shabd-arth → Main points → Saar → Revision. Har chapter isi order mein taiyaar karo."]],
+   qa:[["Is chapter ki padhai kaise shuru karun?","Ise bina ruke ek baar poora padho taaki poori baat saaf ho jaye. Phir dheere-dheere dobara padho, mushkil shabd underline karo aur unke matlab likho. Iske baad hi sawal-jawab dekho."],
+    ["Is chapter se achha jawab kaise likhun?","Points mein likho, main vichaar se shuru karo, aur chapter ke kaaranon ya examples se apne shabdon mein support karo. Book ki line copy mat karo; examiner asaan bhasha mein saaf samajh ke number deta hai."],
+    ["Saar apne shabdon mein kyun likhna chahiye?","Apne shabdon ka saar dikhata hai ki chapter samajh aa gaya hai aur kisi bhi type ke sawal ka jawab dene mein madad karta hai. Line copy karna sirf ratna dikhata hai aur sawal badalkar poochhe jane par kaam nahi aata."],
+    ["Is chapter ko kaise dohraun?","Book band karke main points order mein zor se bolo. Jahan atko, sirf wahi hissa kholkar phir padho. Yaad pakki karne ke liye do din baad phir dohrao."],
+    ["Padhte samay alag se kya note karun?","Mushkil shabd matlab ke saath, important naam aur facts, aur roz ki zindagi ka ek example note karo. Yahi ek page test se pehle jaldi revision ki sheet ban jata hai."]],
+   mistakes:["Chapter padhe bina jawab ratna","Apne shabdon ke bajaye book ki line copy karna","Do din baad revision na karna"]}};
+ const src=(T[subject==="EVS"?"Science":subject]||generic)[lang]||(T[subject]||generic).hg;
+ return{paras:src.paras,about:src.paras.join("\n\n"),defs:src.defs,points:src.points,formulas:src.formulas||[],
+  examples:src.examples,qa:src.qa||[],mistakes:src.mistakes,mcq:mcqFor(src.defs,src.points),
+  revision:revisionFor(subject,title,junior),practice:practiceFor(subject,title,src.defs)};
 }
 const NAV=[
  ["dashboard","Dashboard","डैशबोर्ड",'<path d="M4 11 12 4l8 7v9h-6v-6h-4v6H4z"/>'],
@@ -442,12 +540,11 @@ function renderReader(){
  const notes=detailedNotes(profile.cls,subject,ch);
  $("#page-reader").innerHTML=`
  <button class="back" onclick="showPage('notes')">← ${L("सभी अध्याय","All chapters","Sab chapter")}</button>
- <article class="book-page reveal" id="printArea">
+ <article class="book-page" id="printArea">
   <p class="eyebrow">${chapterLabel(index+1)} · ${esc(subName(subject))} · ${esc(classLabel(profile.cls))} · ${esc(profile.board)}</p>
   <h1><span class="reader-chapter-label">${chapterLabel(index+1)}:</span> ${esc(chapterTitle(ch))}</h1>
-  ${lang!=="hi"&&ch.hi!==ch.en?`<p class="muted">${esc(ch.hi)}</p>`:""}
   <div class="diagram">${diagramSVG(subject)}</div>
-  ${notes.about?`<h2>${L("अध्याय में क्या है","About this chapter","Chapter mein kya hai")}</h2><p class="note-about">${esc(notes.about)}</p>`:""}
+  ${notes.paras&&notes.paras.length?`<h2>${L("पूरे नोट्स — अध्याय विस्तार से","Full notes — the chapter in detail","Poore notes — chapter vistaar se")}</h2>${notes.paras.map(p=>`<p class="note-about">${esc(p)}</p>`).join("")}`:(notes.about?`<h2>${L("अध्याय में क्या है","About this chapter","Chapter mein kya hai")}</h2><p class="note-about">${esc(notes.about)}</p>`:"")}
   ${notes.defs&&notes.defs.length?`<h2>${L("परिभाषा और मुख्य शब्द","Definitions and key words","Definition aur main shabd")}</h2>
   <dl class="def-list">${notes.defs.map(d=>`<div><dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd></div>`).join("")}</dl>`:""}
   <h2>${L("मुख्य बातें — पूरे नोट्स","Main points — full notes","Main baatein — poora notes")}</h2>
@@ -456,6 +553,13 @@ function renderReader(){
   <div class="formula-box">${notes.formulas.map(f=>`<p>${esc(f)}</p>`).join("")}</div>`:""}
   ${notes.examples&&notes.examples.length?`<h2>${L("उदाहरण","Examples","Example")}</h2>
   ${notes.examples.map(e=>`<div class="example-card"><strong>${esc(e[0])}</strong><p>${esc(e[1])}</p></div>`).join("")}`:""}
+  ${notes.qa&&notes.qa.length?`<h2>${L("महत्त्वपूर्ण प्रश्न-उत्तर","Important questions and answers","Important sawal-jawab")}</h2>
+  ${notes.qa.map((e,i)=>`<div class="qa-card"><strong>${L(`प्रश्न ${i+1}`,`Question ${i+1}`,`Sawal ${i+1}`)}. ${esc(e[0])}</strong><p><span class="qa-ans">${L("उत्तर","Answer","Jawab")}:</span> ${esc(e[1])}</p></div>`).join("")}`:""}
+  ${notes.mcq&&notes.mcq.length?`<h2>${L("टिक-मार्क अभ्यास (MCQ)","Tick-mark practice (MCQ)","Tick-mark practice (MCQ)")}</h2>
+  <p class="muted">${L("सही विकल्प पर टिक लगाओ — जवाब चुनते ही सही पर ✓ लगेगा।","Tick the correct option — the ✓ tick will appear on the right answer.","Sahi option par tick lagao — jawab chunte hi sahi par ✓ lagega.")}</p>
+  ${notes.mcq.map((m,i)=>`<div class="mcq-q"><strong>${i+1}. ${esc(m.q)}</strong>
+   <div class="mcq-opts">${m.options.map((o,j)=>`<button type="button" class="mcq-opt" data-i="${j}" onclick="mcqPick(this,${m.answer})"><span class="mcq-letter">${"ABCD"[j]}</span><span class="mcq-text">${esc(o)}</span><span class="mcq-mark"></span></button>`).join("")}</div>
+   <p class="mcq-feedback" aria-live="polite"></p></div>`).join("")}`:""}
   ${notes.mistakes&&notes.mistakes.length?`<h2>${L("आम गलतियाँ — ये मत करना","Common mistakes — avoid these","Aam galtiyan — ye mat karna")}</h2>
   <div class="mistake-box"><ul class="note-points">${notes.mistakes.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`:""}
   ${notes.practice&&notes.practice.length?`<h2>${L("खुद अभ्यास करो","Practice yourself","Khud practice karo")}</h2>
@@ -811,7 +915,7 @@ async function installApp(){
   if(r.outcome==="accepted")store.set("appInstalled",true);deferredPrompt=null;syncInstallButtons();return}
  toast("Browser menu se 'Install app' / 'Add to Home screen' chuno");
 }
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("in")}),{threshold:.08});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("in")}),{threshold:0,rootMargin:"0px 0px -5% 0px"});
 function observeReveals(){$$(".reveal:not(.in)").forEach((el,i)=>{el.style.transitionDelay=(i%5*55)+"ms";io.observe(el)})}
 
 $$(".lang button").forEach(b=>b.addEventListener("click",()=>{lang=b.dataset.lang;store.set("lang",lang);render()}));

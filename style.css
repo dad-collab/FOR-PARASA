@@ -536,3 +536,24 @@ html[data-theme="dark"] .mistake-box{background:#331a16;border-color:#5c2d24}
 .adm-status.approved .adm-dot::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:900;color:#4d6b00}
 .adm-status.rejected .adm-dot{background:#ffe9e5;border:3px solid #ff6b57}
 .adm-status.rejected .adm-dot::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-weight:900;color:#d63f2b}
+.qa-card{background:var(--surface-2,#f4f6fb);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.qa-card strong{display:block;line-height:1.6;margin-bottom:6px;overflow-wrap:anywhere}
+.qa-card p{margin:0;line-height:1.75;overflow-wrap:anywhere}
+.qa-ans{font-weight:800;color:var(--blue-dark,#0b3d91)}
+html[data-theme="dark"] .qa-ans{color:#9dbcf5}
+.mcq-q{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;background:var(--surface,#fff)}
+.mcq-q>strong{display:block;line-height:1.6;margin-bottom:10px;overflow-wrap:anywhere}
+.mcq-opts{display:grid;gap:8px}
+.mcq-opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2,#f4f6fb);color:inherit;font:inherit;line-height:1.55;cursor:pointer;overflow-wrap:anywhere}
+.mcq-opt:hover:not(:disabled){border-color:#1769ff}
+.mcq-opt:disabled{cursor:default;opacity:.92}
+.mcq-letter{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:#e8f0ff;color:#0b3d91;font-weight:800;display:grid;place-items:center;font-size:13px}
+.mcq-text{flex:1}
+.mcq-mark{flex:0 0 auto;font-weight:900;font-size:18px;line-height:1.3}
+.mcq-opt.right{border-color:#3f9e1f;background:#eef7d2}
+.mcq-opt.right .mcq-mark{color:#2e7d12}
+.mcq-opt.wrong{border-color:#e05252;background:#ffe9e5}
+.mcq-opt.wrong .mcq-mark{color:#c0392b}
+html[data-theme="dark"] .mcq-opt.right{background:#1d2a12}
+html[data-theme="dark"] .mcq-opt.wrong{background:#331a16}
+.mcq-feedback{margin:8px 0 0;font-weight:700;min-height:1.2em}
