@@ -302,6 +302,15 @@ function feeBadge(f){
  if(st==="soon")return`<span class="badge amber">${L("आख़िरी तारीख़ पास है","Due date is near","Aakhri date paas hai")}</span>`;
  return`<span class="badge amber">${L("फ़ीस बाकी है","Fees remaining","Fees baki hai")}</span>`;
 }
+function feeReminderCardHTML(){
+ const r=notifInbox.find(n=>n.type==="fees"&&!n.read);
+ if(!r)return"";
+ return`<article class="info-card reveal" style="border:2px solid #b3261e">
+  <h3>${L("फ़ीस reminder","Fees reminder","Fees reminder")}</h3>
+  <p>${esc(r.body||"")}</p>
+  <button class="btn primary wide" onclick="openNotifItem('${r.id}')">${L("समझ गया","Got it","Samajh gaya")}</button>
+ </article>`;
+}
 function feeCardHTML(){
  if(!myFee)return`<article class="info-card reveal"><h3>${L("मेरी फ़ीस","My fees","Meri fees")}</h3>
   <p class="muted">${L("सर ने अभी तुम्हारी फ़ीस की जानकारी नहीं डाली है। डालेंगे तो यहाँ दिखेगी — कुल कितनी है, कितनी दे दी, कितनी बची है और आख़िरी तारीख़ कब है।","Sir has not added your fees details yet. Once he does, you will see the total, how much is paid, how much remains and the due date here.","Sir ne abhi tumhari fees ki jaankari nahi dali hai. Dalenge to yahan dikhegi — kul kitni hai, kitni de di, kitni bachi hai aur aakhri date kab hai.")}</p></article>`;
@@ -931,7 +940,7 @@ function showPage(id){
  if(id!=="exam")stopExam();
  curPage=id;render();window.scrollTo({top:0});
  if(["dashboard","notes","tests"].includes(id))refreshBackend();
- if(id!=="admin")refreshAdmission();
+ if(id!=="admin"){refreshAdmission();refreshMyFee()}
 }
 /* Student app par lautne ki sahi jagah: profile hai to dashboard,
    admission approve hai to login/start screen, warna admission form.
@@ -1188,7 +1197,7 @@ function renderDashboard(){
   <p class="muted">${notes.length} ${L("अपलोड किए PDF","uploaded PDFs","uploaded PDFs")} · ${subjectsOf(profile.cls,profile.board).length} ${L("विषय","subjects","subjects")}<br>${L("अध्याय के नोट्स नोट्स वाले हिस्से में हैं।","Chapter notes are in the Notes section.","Chapter ke notes Notes wale hisse mein hain.")}</p>
   <button class="btn outline" onclick="showPage('notes')">${L("नोट्स खोलो","Open notes","Notes kholo")}</button></article>
  </div>
- <div style="margin-top:16px">${feeCardHTML()}</div>`;
+ <div style="margin-top:16px">${feeReminderCardHTML()}${feeCardHTML()}</div>`;
  refreshMyFee();
 }
 
@@ -2210,7 +2219,7 @@ refreshAdmission(true);
 setInterval(()=>{if(!document.hidden)refreshAdmission()},15000);
 /* Notification check: app khula/background tab mein har minute naya
    suchna/test/notes/fees dekho; app par wapas aate hi bhi check karo. */
-setInterval(()=>{if(!document.hidden){refreshBackend(true);refreshMyFee()}},60000);
+setInterval(()=>{if(!document.hidden){refreshBackend(true);refreshMyFee()}},15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshAdmission(true);refreshBackend(true);refreshMyFee()}});
 window.addEventListener("focus",()=>{refreshAdmission();refreshBackend(true)});
 window.addEventListener("pageshow",()=>{refreshAdmission(true);refreshBackend(true)});
