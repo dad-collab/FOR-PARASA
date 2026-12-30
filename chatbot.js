@@ -1,20 +1,21 @@
 "use strict";
 /* Mohit Teaching Institute — help chatbot.
    Sirf app/institute ki jaankari deta hai jo app mein hai.
-   Koi fake number, fees ya timing nahi banata. */
+   Sir ka contact user ne diya hai: Mohit Massey, 96349 03083.
+   Help sirf Profile Settings se khulti hai — floating button nahi hai. */
 (function(){
 const get=(k,d)=>{try{const v=localStorage.getItem("mti2-"+k);return v?JSON.parse(v):d}catch(e){return d}};
 const lang=()=>{const l=get("lang","hg");return["hi","en","hg"].includes(l)?l:"hg"};
 const T={
  hi:{title:"मदद चैट",sub:"ऐप और इंस्टीट्यूट की जानकारी",ph:"अपना सवाल लिखो…",send:"भेजो",
   hello:n=>`नमस्ते${n?", "+n:""}! मैं मोहित टीचिंग इंस्टीट्यूट ऐप की मदद चैट हूँ। एडमिशन, नोट्स, सिलेबस, टेस्ट या सर के बारे में कुछ भी पूछो।`,
-  chips:["एडमिशन कैसे होगा?","नोट्स कहाँ मिलेंगे?","टेस्ट कैसे दूँ?","सर के बारे में बताओ","ऐप इंस्टॉल कैसे करूँ?"]},
+  chips:["एडमिशन कैसे होगा?","नोट्स कहाँ मिलेंगे?","टेस्ट कैसे दूँ?","सर के बारे में बताओ","ऐप इंस्टॉल कैसे करूँ?","सर से संपर्क कैसे करूँ?"]},
  en:{title:"Help Chat",sub:"App and institute information",ph:"Type your question…",send:"Send",
   hello:n=>`Hello${n?", "+n:""}! I am the Mohit Teaching Institute app help chat. Ask me about admission, notes, syllabus, tests or Sir.`,
-  chips:["How does admission work?","Where are the notes?","How do I take a test?","Tell me about Sir","How do I install the app?"]},
+  chips:["How does admission work?","Where are the notes?","How do I take a test?","Tell me about Sir","How do I install the app?","How do I contact Sir?"]},
  hg:{title:"Help Chat",sub:"App aur institute ki jaankari",ph:"Apna sawal likho…",send:"Bhejo",
   hello:n=>`Namaste${n?", "+n:""}! Main Mohit Teaching Institute app ki help chat hun. Admission, notes, syllabus, test ya Sir ke baare mein kuch bhi poochho.`,
-  chips:["Admission kaise hoga?","Notes kahan milenge?","Test kaise dun?","Sir ke baare mein batao","App install kaise karun?"]}
+  chips:["Admission kaise hoga?","Notes kahan milenge?","Test kaise dun?","Sir ke baare mein batao","App install kaise karun?","Sir se contact kaise karun?"]}
 };
 function profile(){return get("profile",null)}
 function admission(){return get("admission",null)}
@@ -40,10 +41,10 @@ function answer(raw){
     "Sir has not added your fees details in the app yet. Once he does, the Dashboard 'My fees' card will show the total, paid, remaining and due date. I cannot make up an amount.",
     "Sir ne abhi tumhari fees ki jaankari app mein nahi dali hai. Dalenge to Dashboard par 'Meri fees' mein kul, de di, bachi aur aakhri date dikhegi. Main koi rakam nahi bana sakta.");
   }
- if(has(q,"phone number","mobile number","contact","whatsapp","call kar","फ़ोन","फोन नंबर","संपर्क","number do","number bata"))
-  return pick("ऐप में सर का फ़ोन नंबर नहीं दिया गया है, इसलिए मैं कोई नंबर नहीं दे सकता। कोई सूचना हो तो डैशबोर्ड पर सर की सूचना में आएगी।",
-   "Sir's phone number is not given in this app, so I cannot share a number. Any update from Sir appears on the Dashboard.",
-   "App mein Sir ka phone number nahi diya gaya hai, isliye main koi number nahi de sakta. Koi update ho to Dashboard par Sir ki suchna mein aayega.");
+ if(has(q,"phone number","mobile number","contact","whatsapp","call kar","फ़ोन","फोन नंबर","संपर्क","number do","number bata","sir se baat"))
+  return pick("सर का नाम मोहित मैसी (Mohit Massey) है, नंबर 96349 03083 है। Profile में Settings खोलो — वहाँ 'Need help?' के नीचे Call और WhatsApp दोनों बटन हैं, दबाते ही कॉल/WhatsApp खुल जाएगा।",
+   "Sir's name is Mohit Massey, number 96349 03083. Open Settings inside Profile — under 'Need help?' there are Call and WhatsApp buttons; tap one and the call/WhatsApp will open.",
+   "Sir ka naam Mohit Massey hai, number 96349 03083 hai. Profile mein Settings kholo — wahan 'Need help?' ke neeche Call aur WhatsApp dono button hain, dabate hi call/WhatsApp khul jayega.");
  if(has(q,"timing","time kya","kitne baje","class kab","समय","कितने बजे","batch"))
   return pick("क्लास का समय ऐप में नहीं दिया गया है। समय में बदलाव होगा तो सर डैशबोर्ड पर सूचना भेजेंगे।",
    "Class timings are not listed in this app. If timings change, Sir will send an update on the Dashboard.",
@@ -95,14 +96,18 @@ function answer(raw){
   return pick("फ़ोन पर ऊपर 'Install' बटन दबाओ, फिर Install की पुष्टि करो — होम स्क्रीन पर मोहित इंस्टीट्यूट का आइकन बन जाएगा। इंस्टॉल होते ही बटन गायब हो जाएगा। PC पर यह बटन नहीं आता।",
    "On your phone, tap the Install button at the top and confirm — a Mohit Institute icon will appear on your home screen. The button disappears after installing. It does not appear on PC.",
    "Phone par upar Install button dabao, phir Install confirm karo — home screen par Mohit Institute ka icon ban jayega. Install hote hi button gayab ho jayega. PC par ye button nahi aata.");
+ if(has(q,"notification","notif","alert","ghanti","bell","नोटिफिकेशन"))
+  return pick("Profile → Settings में 'हर update का notification' चालू करो और browser की permission allow करो। फिर सर की सूचना, नया टेस्ट, नोट्स PDF और फ़ीस update पर phone पर notification आएगा, और app के ऊपर bell 🔔 में भी मिलेगा। App पूरी तरह बंद हो तो अगली बार खोलने पर bell में नया update दिखेगा।",
+   "Turn on 'Notification for every update' in Profile → Settings and allow the browser permission. Then Sir's updates, new tests, notes PDFs and fees changes will notify you on your phone, and also appear in the bell 🔔 at the top of the app. If the app is fully closed, the new update will show in the bell when you open it next.",
+   "Profile → Settings mein 'Har update ka notification' chalu karo aur browser ki permission allow karo. Phir Sir ki suchna, naya test, notes PDF aur fees update par phone par notification aayega, aur app ke upar bell 🔔 mein bhi milega. App poori tarah band ho to agli baar kholne par bell mein naya update dikhega.");
  if(has(q,"language","bhasha","भाषा","hindi kar","english kar","hinglish"))
   return pick("Profile में Settings खोलो, वहाँ हिंदी / English / Hinglish चुन सकते हो — पूरा ऐप उसी भाषा में दिखेगा, और मैं भी उसी भाषा में जवाब दूँगा।",
    "Open Settings inside Profile and choose Hindi / English / Hinglish — the whole app will show in the language you choose, and I will reply in that language too.",
    "Profile ke andar Settings kholo, wahan Hindi / English / Hinglish chun sakte ho — poora app usi bhasha mein dikhega, aur main bhi usi bhasha mein jawab dunga.");
  if(has(q,"sir kaun","mohit sir","सर कौन","teacher","अध्यापक","sir ke baare","sir ke bare","about sir","institute ke baare","institute kya","संस्थान"))
-  return pick("यह मोहित टीचिंग इंस्टीट्यूट का ऐप है — 'Learn · Practice · Excel'। सर खुद अकेले ट्यूशन पढ़ाते हैं। PG (प्ले ग्रुप), LKG, UKG से कक्षा 10 तक, CBSE और UP Board दोनों के छात्र यहाँ सूचना, नोट्स, सिलेबस और सर के लगाए टेस्ट पाते हैं।",
-   "This is the Mohit Teaching Institute app — 'Learn · Practice · Excel'. Sir teaches tuition himself. Students from PG, LKG, UKG to Class 10, CBSE and UP Board, get updates, notes, syllabus and Sir's tests here.",
-   "Ye Mohit Teaching Institute ka app hai — 'Learn · Practice · Excel'. Sir khud akele tuition padhate hain. PG, LKG, UKG se Class 10 tak, CBSE aur UP Board dono ke student yahan suchna, notes, syllabus aur Sir ke lagaye test paate hain.");
+  return pick("यह मोहित टीचिंग इंस्टीट्यूट का ऐप है — 'Learn · Practice · Excel'। सर का नाम मोहित मैसी (Mohit Massey) है, वह खुद अकेले ट्यूशन पढ़ाते हैं। संपर्क: 96349 03083 (Profile → Settings → Need help? से Call/WhatsApp)। PG (प्ले ग्रुप), LKG, UKG से कक्षा 10 तक, CBSE और UP Board दोनों के छात्र यहाँ सूचना, नोट्स, सिलेबस और सर के लगाए टेस्ट पाते हैं।",
+   "This is the Mohit Teaching Institute app — 'Learn · Practice · Excel'. Sir's name is Mohit Massey and he teaches tuition himself. Contact: 96349 03083 (Call/WhatsApp from Profile → Settings → Need help?). Students from PG, LKG, UKG to Class 10, CBSE and UP Board, get updates, notes, syllabus and Sir's tests here.",
+   "Ye Mohit Teaching Institute ka app hai — 'Learn · Practice · Excel'. Sir ka naam Mohit Massey hai, woh khud akele tuition padhate hain. Contact: 96349 03083 (Profile → Settings → Need help? se Call/WhatsApp). PG, LKG, UKG se Class 10 tak, CBSE aur UP Board dono ke student yahan suchna, notes, syllabus aur Sir ke lagaye test paate hain.");
  if(has(q,"class kitni","kaun si class","कौन सी कक्षा","classes","pg kya","pg matlab","board kaun"))
   return pick("यहाँ PG (प्ले ग्रुप), LKG, UKG से कक्षा 10 तक की पढ़ाई है, CBSE और UP Board दोनों के लिए।",
    "Classes here run from PG (Play Group), LKG and UKG to Class 10, for both CBSE and UP Board.",
@@ -145,10 +150,6 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const root=document.createElement("div");
 root.id="mtiChat";
 root.innerHTML=`
-<button id="mtiChatFab" aria-label="Help chat">
- <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12Z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>
- <span id="mtiChatFabText"></span>
-</button>
 <section id="mtiChatPanel" hidden aria-label="Help chat">
  <header>
   <img src="logo-mark.png" alt="" width="38" height="38">
@@ -180,7 +181,6 @@ function paint(){
  const t=T[lang()];
  $("#mtiChatTitle").textContent=t.title;
  $("#mtiChatSub").textContent=t.sub;
- $("#mtiChatFabText").textContent=t.title;
  $("#mtiChatInput").placeholder=t.ph;
  $("#mtiChatSend").textContent=t.send;
  const chips=$("#mtiChatChips"); chips.innerHTML="";
@@ -188,12 +188,12 @@ function paint(){
   b.onclick=()=>ask(c);chips.appendChild(b);});
 }
 function open(){
- $("#mtiChatPanel").hidden=false; $("#mtiChatFab").hidden=true; paint();
+ $("#mtiChatPanel").hidden=false; paint();
  if(!greeted){greeted=true;const p=profile();bubble(T[lang()].hello(p?p.name:""),"bot");}
  setTimeout(()=>$("#mtiChatInput").focus(),60);
 }
-function close(){$("#mtiChatPanel").hidden=true;$("#mtiChatFab").hidden=false;paint();}
-$("#mtiChatFab").onclick=open;
+function close(){$("#mtiChatPanel").hidden=true;paint();}
+window.MTI_HELP={open,close};
 $("#mtiChatClose").onclick=close;
 $("#mtiChatForm").onsubmit=e=>{e.preventDefault();const i=$("#mtiChatInput");ask(i.value);i.value="";};
 document.addEventListener("click",e=>{if(e.target.closest("[data-lang]"))setTimeout(paint,30)});

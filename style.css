@@ -576,10 +576,6 @@ html[data-theme="dark"] .visual-card figcaption{color:#dbeafe}
 @media (min-width:821px){#installBtn,#installBtn2{display:none!important}}
 
 /* Help chatbot */
-#mtiChatFab{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:55;display:flex;align-items:center;gap:8px;background:var(--blue);color:#fff;font-weight:800;font-size:14px;padding:13px 17px;border-radius:999px;box-shadow:0 14px 30px rgba(23,105,255,.35);transition:transform .15s}
-#mtiChatFab:active{transform:scale(.96)}
-#mtiChatFab svg{width:21px;height:21px;stroke:#fff}
-#mtiChatFab[hidden]{display:none!important}
 #mtiChatPanel{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:56;width:min(380px,calc(100vw - 28px));height:min(560px,calc(100dvh - 190px));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 60px rgba(11,30,58,.28);overflow:hidden;animation:pageIn .25s ease both}
 #mtiChatPanel[hidden]{display:none!important}
 #mtiChatPanel header{display:flex;align-items:center;gap:11px;padding:13px 15px;background:var(--ink);color:#fff}
@@ -598,7 +594,6 @@ html[data-theme="dark"] .visual-card figcaption{color:#dbeafe}
 #mtiChatInput{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:999px;padding:11px 16px;background:var(--surface);outline:none;font-size:15px}
 #mtiChatInput:focus{border-color:var(--blue)}
 #mtiChatSend{background:var(--blue);color:#fff;font-weight:800;padding:11px 18px;border-radius:999px}
-@media(min-width:821px){#mtiChatFab{bottom:26px}#mtiChatPanel{bottom:26px;height:min(580px,calc(100dvh - 60px))}}
 @media print{#mtiChat{display:none!important}}
 
 .developer-credit{text-align:center;color:var(--muted);font-weight:700;letter-spacing:.04em;margin:26px 0 8px;font-size:14px}
@@ -611,6 +606,20 @@ html[data-theme="dark"] .visual-card figcaption{color:#dbeafe}
 .settings-lang button{min-width:0;padding:12px 6px;border:0;border-radius:12px;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:800;cursor:pointer;overflow-wrap:anywhere;transition:.18s}
 .settings-lang button.on{background:var(--surface);color:var(--ink);box-shadow:0 4px 14px rgba(11,30,58,.14)}
 .settings-lang button:active{transform:scale(.98)}
+
+/* Need help — sirf Profile Settings mein, floating button nahi */
+.settings-label-gap{margin-top:22px}
+.help-chat-btn{margin-bottom:14px}
+.help-chat-btn svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sir-contact{display:flex;align-items:center;gap:12px;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:13px 14px}
+.sir-contact-avatar{flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--blue);color:#fff;font-weight:800;font-size:19px}
+.sir-contact div{min-width:0}
+.sir-contact strong{display:block;font-size:16px;overflow-wrap:anywhere}
+.sir-contact small{display:block;color:var(--muted);font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.contact-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.contact-actions .btn{text-decoration:none;min-width:0}
+.btn.whatsapp{background:#128c4b;color:#fff;box-shadow:0 10px 22px rgba(18,140,75,.25)}
+.btn.whatsapp:hover{background:#0e7a40}
 
 /* Revision-notes reader (Vedantu-style structure) */
 .rev-badge{display:inline-block;background:#eef7d2;border:1px solid #cfe39a;color:#3f5c00;font-weight:800;font-size:13px;border-radius:999px;padding:7px 13px;margin:4px 0 12px}
@@ -678,3 +687,169 @@ a.syllabus-subject{display:block;text-decoration:none}
 .fee-grid strong{font-size:19px;overflow-wrap:anywhere}
 .fee-preview{font-weight:800;color:var(--blue-dark,#0d4fd1);margin:4px 0 0;min-height:1.2em}
 @media(min-width:760px){.fee-grid{grid-template-columns:repeat(4,1fr)}}
+
+
+/* Notifications: bell, inbox, settings switch */
+.notif-bell{position:relative;width:40px;height:40px;border-radius:50%;background:var(--soft);color:var(--ink);display:grid;place-items:center;border:1px solid var(--line);flex:0 0 auto}
+.notif-bell svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.notif-count{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#c62828;color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;border:2px solid var(--bg)}
+.notif-count[hidden]{display:none}
+.notif-setting{display:flex;align-items:center;gap:14px;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:14px}
+.notif-setting>div{flex:1;min-width:0}
+.notif-setting strong{display:block;overflow-wrap:anywhere}
+.notif-setting small{display:block;color:var(--muted);font-weight:600;margin-top:3px;overflow-wrap:anywhere}
+.notif-switch{flex:0 0 auto;width:56px;height:32px;border-radius:999px;background:#c9d2e0;position:relative;transition:background .2s;padding:0}
+.notif-switch span{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(11,30,58,.3);transition:left .2s}
+.notif-switch.on{background:var(--blue)}
+.notif-switch.on span{left:28px}
+.notif-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.notif-head h2{margin:0}
+.notif-list{display:flex;flex-direction:column;gap:8px}
+.notif-item{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:13px 14px;min-width:0}
+.notif-item.unread{border-color:var(--blue);background:#e8f0ff}
+html[data-theme="dark"] .notif-item.unread{background:#16233f}
+.notif-ico{flex:0 0 auto;font-size:20px;line-height:1.3}
+.notif-main{flex:1;min-width:0}
+.notif-main strong,.notif-main small{display:block;overflow-wrap:anywhere}
+.notif-main small{color:var(--muted);font-weight:600;margin-top:2px}
+
+/* ===== v48 Poora structure change — premium layout =====
+   Naya structure: PC par full-height left rail, phone par floating
+   kaala pill nav, dashboard quick tiles, profile 2-column (PC).
+   Dark mode = sirf kaala/grey, blue bilkul nahi. */
+:root{--radius:22px;--shadow:0 12px 34px rgba(0,0,0,.08);--shadow-lg:0 26px 60px rgba(0,0,0,.14)}
+body{background:linear-gradient(180deg,#f4f4f2 0,#fafaf8 340px,#f1f1ee 100%)}
+.top{background:rgba(250,250,248,.86);border-bottom:1px solid rgba(0,0,0,.07)}
+.shell{max-width:960px}
+.card,.info-card,.test-card2,.login-card,.admin-card{border-radius:24px;border:1px solid rgba(0,0,0,.06);box-shadow:var(--shadow)}
+.hero-erp{background:linear-gradient(135deg,#101010 0%,#1d1d1d 58%,#2b2b2b 100%);border-radius:30px;padding:30px;box-shadow:0 28px 60px rgba(0,0,0,.28)}
+.hero-erp::after{border-color:rgba(255,255,255,.13)}
+.hero-erp::before{background:radial-gradient(circle,rgba(183,227,61,.28),transparent 65%)}
+.hero-erp .eyebrow{color:#cdea8a}
+.hero-erp .btn.outline{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#fff}
+.btn{border-radius:999px}
+.btn.primary{background:#111;box-shadow:0 14px 30px rgba(0,0,0,.24)}
+.btn.primary:hover{background:#000}
+.install{background:#111}
+.avatar{background:#111;color:#fff}
+.big-avatar{background:linear-gradient(135deg,#2a2a2a,#000)}
+.section-head{margin:32px 0 14px}
+.section-head h2{font-size:22px}
+.empty{border:1.5px dashed rgba(0,0,0,.16);border-radius:24px;background:rgba(255,255,255,.55)}
+/* Dashboard quick tiles — naya structure */
+.quick-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 4px}
+.quick-tiles button{display:flex;flex-direction:column;align-items:flex-start;gap:22px;text-align:left;background:var(--surface);border:1px solid rgba(0,0,0,.06);border-radius:22px;padding:18px;box-shadow:var(--shadow);font-weight:800;font-size:15px;transition:transform .18s,box-shadow .18s}
+.quick-tiles button small{display:block;color:var(--muted);font-weight:600;font-size:12.5px;margin-top:3px;line-height:1.35}
+.quick-tiles .qt-ico{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:#111;color:#fff}
+.quick-tiles .qt-ico svg{width:22px;height:22px}
+.quick-tiles button:nth-child(2) .qt-ico{background:#3a3a3a}
+.quick-tiles button:nth-child(3) .qt-ico{background:#5a5a5a}
+.quick-tiles button:nth-child(4) .qt-ico{background:#7a7a7a}
+@media(hover:hover){.quick-tiles button:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}}
+@media(max-width:640px){.quick-tiles{grid-template-columns:repeat(2,1fr)}.quick-tiles button{gap:14px;padding:16px}.hero-erp{padding:24px;border-radius:26px}}
+/* Phone: floating kaala pill nav */
+.bottomnav{background:rgba(12,12,12,.94);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:7px;box-shadow:0 24px 54px rgba(0,0,0,.34)}
+.bottomnav button{color:#a8a8a8;border-radius:999px}
+.bottomnav button.on{background:#fff;color:#000;box-shadow:none}
+/* PC: full-height left rail structure */
+@media(min-width:1024px){
+ body{padding-left:252px}
+ .top{margin-left:-252px;padding-left:286px}
+ .shell{max-width:1240px;padding:40px 42px 84px}
+ .bottomnav{left:0;top:0;bottom:0;width:252px;height:100dvh;border-radius:0;border:0;border-right:1px solid rgba(255,255,255,.08);padding:104px 16px 22px;align-content:start;gap:6px;background:#0a0a0a}
+ .bottomnav button{flex-direction:row;justify-content:flex-start;gap:13px;padding:15px 16px;font-size:15.5px;min-height:54px;border-radius:16px;text-align:left}
+ .bottomnav button.on{background:#fff;color:#000}
+ body.admin-mode{padding-left:0}
+ body.admin-mode .top{margin-left:0;padding-left:34px}
+ body.admin-mode .shell{max-width:1280px}
+ /* Profile PC par 2 column */
+ #page-profile.on{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+ #page-profile .page-head,#page-profile .developer-credit{grid-column:1/-1}
+ #page-profile .card{margin:0}
+ #page-profile .stack{grid-column:1/-1}
+ .grid2{gap:18px}
+}
+/* Admin premium kaala/grey */
+body.admin-mode{background:#ececea}
+body.admin-mode .top{background:rgba(10,10,10,.97);border-bottom-color:#262626}
+.admin-side{background:#0a0a0a;border-radius:26px}
+.admin-nav button{color:#b5b5b5}
+.admin-nav button:hover{background:#1c1c1c;color:#fff}
+.admin-nav button.on{background:#fff;color:#000;box-shadow:none}
+.admin-login{background:linear-gradient(150deg,#111,#262626);border-radius:30px}
+.admin-login::after{border-color:rgba(255,255,255,.12)}
+.admin-login input{background:#1c1c1c;border-color:#383838}
+.admin-login input:focus{border-color:#fff}
+.login-card{border-radius:28px}
+/* ===== Dark mode: sirf kaala / grey, blue nahi ===== */
+html[data-theme="dark"]{
+ --bg:#000;--surface:#111;--surface-2:#1a1a1a;--ink:#f5f5f5;--muted:#a3a3a3;
+ --blue:#f5f5f5;--blue-dark:#fff;--lime:#d4d4d4;--coral:#e5e5e5;
+ --line:#262626;--soft:#1c1c1c;
+ --shadow:0 14px 38px rgba(0,0,0,.55);--shadow-lg:0 26px 62px rgba(0,0,0,.7);
+ --glass:rgba(0,0,0,.86);--nav-glass:rgba(10,10,10,.94);
+ color-scheme:dark;
+}
+html[data-theme="dark"] body{background:#000}
+html[data-theme="dark"] .top{background:rgba(0,0,0,.86);border-bottom-color:#1f1f1f}
+html[data-theme="dark"] .card,html[data-theme="dark"] .info-card,html[data-theme="dark"] .test-card2,html[data-theme="dark"] .login-card,html[data-theme="dark"] .admin-card,html[data-theme="dark"] .quick-tiles button{border-color:#262626}
+html[data-theme="dark"] .hero-erp{background:linear-gradient(135deg,#161616,#050505 60%,#1f1f1f);border:1px solid #2b2b2b;box-shadow:0 28px 60px rgba(0,0,0,.8)}
+html[data-theme="dark"] .hero-erp .eyebrow{color:#d4d4d4}
+html[data-theme="dark"] .hero-erp::before{background:radial-gradient(circle,rgba(255,255,255,.14),transparent 65%)}
+html[data-theme="dark"] .btn.primary,html[data-theme="dark"] .install{background:#fff;color:#000;box-shadow:none}
+html[data-theme="dark"] .btn.primary:hover{background:#e5e5e5}
+html[data-theme="dark"] .btn.outline{background:#141414;border-color:#2e2e2e;color:#f5f5f5}
+html[data-theme="dark"] .btn.coral{background:#e5e5e5;color:#000;box-shadow:none}
+html[data-theme="dark"] .btn.whatsapp{background:#262626;color:#fff;box-shadow:none}
+html[data-theme="dark"] .avatar{background:#f5f5f5;color:#000}
+html[data-theme="dark"] .big-avatar{background:linear-gradient(135deg,#404040,#111);color:#fff}
+html[data-theme="dark"] .theme-btn{background:#1c1c1c;color:#f5f5f5}
+html[data-theme="dark"] .quick-tiles .qt-ico{background:#f5f5f5;color:#000}
+html[data-theme="dark"] .quick-tiles button:nth-child(2) .qt-ico{background:#d4d4d4}
+html[data-theme="dark"] .quick-tiles button:nth-child(3) .qt-ico{background:#a3a3a3}
+html[data-theme="dark"] .quick-tiles button:nth-child(4) .qt-ico{background:#737373;color:#fff}
+html[data-theme="dark"] .empty{background:#0d0d0d;border-color:#2e2e2e}
+html[data-theme="dark"] .bottomnav{background:rgba(10,10,10,.96);border-color:#2b2b2b}
+html[data-theme="dark"] .bottomnav button{color:#8a8a8a}
+html[data-theme="dark"] .bottomnav button.on{background:#fff;color:#000}
+html[data-theme="dark"] .eyebrow,html[data-theme="dark"] .back,html[data-theme="dark"] .chapter-label,html[data-theme="dark"] .reader-chapter-label,html[data-theme="dark"] .syllabus-pdf-note,html[data-theme="dark"] .fee-preview{color:#d4d4d4}
+html[data-theme="dark"] .pill{background:#262626;color:#f5f5f5}
+html[data-theme="dark"] .pill.lime{background:#2e2e2e;color:#e5e5e5}
+html[data-theme="dark"] .progress i{background:#f5f5f5}
+html[data-theme="dark"] .ring{background:conic-gradient(#f5f5f5 calc(var(--p,0)*1%),var(--soft) 0)}
+html[data-theme="dark"] .chips button.on{background:#fff;color:#000;border-color:#fff}
+html[data-theme="dark"] .search:focus-within,html[data-theme="dark"] .form input:focus,html[data-theme="dark"] .form select:focus,html[data-theme="dark"] .form textarea:focus{border-color:#737373;box-shadow:0 0 0 4px rgba(255,255,255,.1)}
+html[data-theme="dark"] .opt.sel{background:#222}
+html[data-theme="dark"] .chapter-row .num,html[data-theme="dark"] .syl-sheet-no{background:#262626;color:#f5f5f5}
+html[data-theme="dark"] .book-cover{background:#111}
+html[data-theme="dark"] .book-cover small{color:#a3a3a3}
+html[data-theme="dark"] .book-page{background:#111;color:#f5f5f5;border-color:#2b2b2b;border-left-color:#525252}
+html[data-theme="dark"] .rev-badge{background:#262626;border-color:#404040;color:#e5e5e5}
+html[data-theme="dark"] .rev-learn{background:#161616;border-color:#2e2e2e}
+html[data-theme="dark"] .rev-chips span{background:#1c1c1c;border-color:#383838;color:#e5e5e5}
+html[data-theme="dark"] .rev-num{background:#f5f5f5;color:#000}
+html[data-theme="dark"] .concept-num{background:#262626;border-color:#404040;color:#e5e5e5}
+html[data-theme="dark"] .quick-rev{background:#161616;border-color:#525252}
+html[data-theme="dark"] .example-card{background:#161616;border-color:#333}
+html[data-theme="dark"] .mistake-box{background:#1a1a1a;border-color:#404040}
+html[data-theme="dark"] .def-list>div{background:#161616;border-color:#2e2e2e}
+html[data-theme="dark"] .def-list dt{color:#e5e5e5}
+html[data-theme="dark"] .notif-item.unread{background:#1f1f1f;border-color:#737373}
+html[data-theme="dark"] .notif-switch.on{background:#f5f5f5}
+html[data-theme="dark"] .notif-switch.on span{background:#000}
+html[data-theme="dark"] body.admin-mode{background:#000}
+html[data-theme="dark"] .admin-card,html[data-theme="dark"] .admin-kpis>*{background:#111;border-color:#262626}
+html[data-theme="dark"] #splash{background:#000}
+.hero-erp .btn.primary{background:#fff;color:#000;box-shadow:none}
+html[data-theme="dark"] .hero-erp .btn.primary{background:#fff;color:#000}
+.hero-erp p,.admin-login p{color:#c9c9c9}
+html[data-theme="dark"] .badge.green,html[data-theme="dark"] .badge.amber,html[data-theme="dark"] .badge.grey{background:#2b2b2b;color:#e5e5e5;border-color:#404040}
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#737373}
+/* Dark fix v49: safed par safed text wale hisse (chat, badge, board, test palette) */
+html[data-theme="dark"] .mti-msg.me{background:#f5f5f5;color:#000}
+html[data-theme="dark"] .sir-contact-avatar{background:#f5f5f5;color:#000}
+html[data-theme="dark"] .palette button.answered{background:#f5f5f5;border-color:#f5f5f5;color:#000}
+html[data-theme="dark"] .opt.sel b{background:#f5f5f5;color:#000}
+html[data-theme="dark"] .badge,html[data-theme="dark"] .mini-avatar,html[data-theme="dark"] .chapter-head .num{background:#262626;color:#f5f5f5}
+html[data-theme="dark"] .board-grid button.on{background:#262626;color:#fff;box-shadow:none}
+html[data-theme="dark"] .login-card::before{background:linear-gradient(90deg,#f5f5f5,#737373)}

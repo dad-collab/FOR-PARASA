@@ -1107,6 +1107,12 @@ function renderDashboard(){
  <p>${L("यहाँ सर की सूचना, छुट्टी और टेस्ट की जानकारी मिलेगी।","Sir's updates, holidays and test information will appear here.","Yahan sir ki suchna, chutti aur test ki jaankari milegi.")}</p>
  <div class="btn-row"><button class="btn primary" onclick="showPage('notes')">${L("नोट्स पढ़ो","Read notes","Notes padho")}</button>
  <button class="btn outline" onclick="showPage('tests')">${L("टेस्ट देखो","View tests","Test dekho")}</button></div></section>
+ <div class="quick-tiles reveal">
+  <button onclick="showPage('notes')"><span class="qt-ico"><svg viewBox="0 0 24 24"><path d="M6 3h9l5 5v13H6z"/><path d="M15 3v5h5M9 13h7M9 17h7"/></svg></span><span>${L("नोट्स","Notes","Notes")}<small>${L("अध्याय के नोट्स और सिलेबस","Chapter notes and syllabus","Chapter notes aur syllabus")}</small></span></button>
+  <button onclick="showPage('tests')"><span class="qt-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><span>${L("टेस्ट","Test","Test")}<small>${L("सर के लगाए टेस्ट","Tests set by Sir","Sir ke lagaye test")}</small></span></button>
+  <button onclick="showPage('results')"><span class="qt-ico"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-8"/></svg></span><span>${L("रिज़ल्ट","Result","Result")}<small>${L("अपना स्कोर देखो","See your score","Apna score dekho")}</small></span></button>
+  <button onclick="showPage('profile')"><span class="qt-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg></span><span>${L("प्रोफ़ाइल","Profile","Profile")}<small>${L("सेटिंग्स, मदद और फीस","Settings, help and fees","Settings, help aur fees")}</small></span></button>
+ </div>
  ${!ann.length&&!tests.length?`<article class="info-card reveal onboarding"><h3>${L("स्वागत है! शुरू कैसे करें","Welcome! How to start","Welcome! Shuru kaise karein")}</h3>
  <p>${L("सर की सूचना और टेस्ट यहाँ आएंगे — जब सर भेजेंगे या टेस्ट लगाएंगे। तब तक नीचे से नोट्स पढ़ना शुरू करो। टेस्ट देने के बाद रिज़ल्ट रिज़ल्ट वाले हिस्से में आएगा।","Sir's updates and tests will appear here — when Sir sends an update or sets a test. Till then, start reading the notes below. After you take a test, your result will appear in the Result section.","Sir ki suchna aur test yahan aayenge — jab Sir bhejenge ya test lagayenge. Tab tak neeche se notes padhna shuru karo. Test dene ke baad result Result wale hisse mein aayega.")}</p>
  <ol class="onboarding-steps">
@@ -1127,11 +1133,12 @@ function renderDashboard(){
  refreshMyFee();
 }
 
-/* Notes section abhi band (down) hai — Aman ke kehne par 2026-12-28.
-   Wapas chalu karna ho to bas NOTES_DOWN ko false kar do, poora
-   notes/syllabus section pehle jaisa khul jayega. Admin ka Notes PDF
-   upload isse band nahi hota, sirf student ko notes nahi dikhte. */
-const NOTES_DOWN=true;
+/* Notes section 2026-12-28 ko Under Maintenance karke band kiya tha,
+   2026-12-30 ko Aman ke kehne par wapas chalu kar diya.
+   Phir band karna ho to bas NOTES_DOWN ko true kar do — student ko
+   Under Maintenance screen dikhegi, admin ka Notes PDF upload
+   band nahi hoga aur notes ka data delete nahi hoga. */
+const NOTES_DOWN=false;
 function renderNotes(){
  if(!profile){curPage="login";renderLogin();return}
  renderNav(); /* syllabus screen par neeche wala label bhi Syllabus ho jata hai */
