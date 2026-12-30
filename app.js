@@ -201,12 +201,32 @@ function askNotifPermission(){
   <button class="btn primary wide" style="margin-top:12px" onclick="allowNotificationsOnly()">${L("Allow करो","Allow","Allow karo")}</button>
  </div>`);
 }
+/* Band app par notification ke liye phone ka push address backend
+   mein save karo. Permission milte hi aur har app open par (agar
+   permission pehle se hai) ye chalega. */
+async function ensurePushSubscription(){
+ try{
+  const B=window.MTI_BACKEND;
+  if(!B||!B.enabled||!B.savePushSubscription||!admission||!admission.token)return;
+  if(!("serviceWorker" in navigator)||!("PushManager" in window))return;
+  if(notifPermission()!=="granted")return;
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub){
+   const key=B.vapidPublicKey;
+   const raw=atob(key.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-key.length%4)%4));
+   const arr=new Uint8Array([...raw].map(c=>c.charCodeAt(0)));
+   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:arr});
+  }
+  await B.savePushSubscription(admission.token,sub);
+ }catch(e){/* push setup na ho to bell/card wala reminder chalega hi */}
+}
 async function allowNotificationsOnly(){
  if(!notifSupported()){closeModal();return}
  let perm=Notification.permission;
  if(perm==="default"){try{perm=await Notification.requestPermission()}catch(e){}}
  if(perm==="granted"){
-  closeModal();
+  closeModal();ensurePushSubscription();
   toast(L("Notification चालू हो गया","Notifications are on","Notification chalu ho gaya"));
   browserNotify("Mohit Teaching Institute",
    L("अब सर की सूचना, टेस्ट और फ़ीस reminder पर notification आएगा।","You will now get notifications for Sir's updates, tests and fees reminders.","Ab Sir ki suchna, test aur fees reminder par notification aayega."),
@@ -2004,6 +2024,10 @@ async function sendFeeReminders(onlyId){
   message:`Fees reminder: bachi fees ${fmtMoney(feeRemaining(f))}${f&&f.due_date?" · aakhri date "+fmtDate(f.due_date):""}. Kripya fees jama kar dein. — Mohit Teaching Institute`}});
  try{
   await window.MTI_BACKEND.adminSendFeeReminders(rows);
+  /* Band app par bhi notification — push setup ho to jayega */
+  try{await window.MTI_BACKEND.adminSendPush(students.map(r=>r.id),
+   L("फ़ीस reminder","Fees reminder","Fees reminder"),
+   rows[0].message)}catch(e){}
   toast(L(`${students.length} student को fees reminder भेज दिया`,`Fees reminder sent to ${students.length} student(s)`,`${students.length} student ko fees reminder bhej diya`));
  }catch(e){toast(L("Reminder नहीं गया — पहले supabase-fees-reminder.sql चलाओ। ","Reminder was not sent — first run supabase-fees-reminder.sql. ","Reminder nahi gaya — pehle supabase-fees-reminder.sql chalao. ")+(e.message||""))}
 }
@@ -2211,7 +2235,7 @@ function setLang(next){if(!["hi","en","hg"].includes(next))return;lang=next;stor
 const ib=$("#installBtn");if(ib)ib.addEventListener("click",installApp);
 syncInstallButtons();
 render();
-setTimeout(askNotifPermission,600);
+setTimeout(()=>{askNotifPermission();ensurePushSubscription()},600);
 refreshBackend();
 refreshAdmission(true);
 /* Live sync: har 15 second (screen dikh rahi ho tab), app par wapas

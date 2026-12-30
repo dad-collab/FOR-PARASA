@@ -363,6 +363,25 @@
       if (error) throw error;
       return data || [];
     },
+    /* ---- Band app par notification (Web Push) ---- */
+    vapidPublicKey: "BM5ZzsvE08VLEj81VqMpWbhtCWpm0FcwAOu8YsGT6IoyOHopHLW8KnPgr-PDN1ph3Wq5UVBJSDB45ZyNSkP48N0",
+    async savePushSubscription(token, sub) {
+      await ensureClient();
+      const j = sub.toJSON();
+      const { error } = await db.rpc("save_push_subscription", {
+        p_token: token, p_endpoint: j.endpoint,
+        p_p256dh: j.keys.p256dh, p_auth: j.keys.auth
+      });
+      if (error) throw error;
+    },
+    async adminSendPush(admissionIds, title, body) {
+      await ensureClient();
+      const { data, error } = await db.functions.invoke("send-push", {
+        body: { admission_ids: admissionIds, title, body }
+      });
+      if (error) throw error;
+      return data;
+    },
     async adminDeleteTest(id) {
       await ensureClient();
       const { error } = await db.from("tests").delete().eq("id", id);
