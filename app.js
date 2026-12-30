@@ -2029,7 +2029,9 @@ async function sendFeeReminders(onlyId){
    const pr=await window.MTI_BACKEND.adminSendPush(students.map(r=>r.id),
     L("फ़ीस reminder","Fees reminder","Fees reminder"),
     rows[0].message);
-   setTimeout(()=>toast(L("Band app notification gaya: ","Closed-app notification sent: ","Band app notification gaya: ")+((pr&&pr.sent)||0)),900);
+   setTimeout(()=>toast(pr&&pr.error
+    ? L("Band app notification nahi gaya: ","Closed-app notification failed: ","Band app notification nahi gaya: ")+pr.error
+    : L("Band app notification gaya: ","Closed-app notification sent: ","Band app notification gaya: ")+((pr&&pr.sent)||0)),900);
   }catch(e){
    setTimeout(()=>toast(L("Band app notification nahi gaya: ","Closed-app notification failed: ","Band app notification nahi gaya: ")+(e.message||e)),900);
   }
