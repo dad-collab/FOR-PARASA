@@ -2025,9 +2025,14 @@ async function sendFeeReminders(onlyId){
  try{
   await window.MTI_BACKEND.adminSendFeeReminders(rows);
   /* Band app par bhi notification — push setup ho to jayega */
-  try{await window.MTI_BACKEND.adminSendPush(students.map(r=>r.id),
-   L("फ़ीस reminder","Fees reminder","Fees reminder"),
-   rows[0].message)}catch(e){}
+  try{
+   const pr=await window.MTI_BACKEND.adminSendPush(students.map(r=>r.id),
+    L("फ़ीस reminder","Fees reminder","Fees reminder"),
+    rows[0].message);
+   setTimeout(()=>toast(L("Band app notification gaya: ","Closed-app notification sent: ","Band app notification gaya: ")+((pr&&pr.sent)||0)),900);
+  }catch(e){
+   setTimeout(()=>toast(L("Band app notification nahi gaya: ","Closed-app notification failed: ","Band app notification nahi gaya: ")+(e.message||e)),900);
+  }
   toast(L(`${students.length} student को fees reminder भेज दिया`,`Fees reminder sent to ${students.length} student(s)`,`${students.length} student ko fees reminder bhej diya`));
  }catch(e){toast(L("Reminder नहीं गया — पहले supabase-fees-reminder.sql चलाओ। ","Reminder was not sent — first run supabase-fees-reminder.sql. ","Reminder nahi gaya — pehle supabase-fees-reminder.sql chalao. ")+(e.message||""))}
 }
@@ -2235,6 +2240,17 @@ function setLang(next){if(!["hi","en","hg"].includes(next))return;lang=next;stor
 const ib=$("#installBtn");if(ib)ib.addEventListener("click",installApp);
 syncInstallButtons();
 render();
+/* Badi notes files (PG-Class 10 content) app khulne ke BAAD background
+   mein load hoti hain taaki loading screen par app atke nahi.
+   Load hote hi Notes page khula ho to dobara render. */
+(function loadNotesContent(){
+ let done=0;
+ ["notes-early.js","notes-content.js"].forEach(src=>{
+  const s=document.createElement("script");s.src=src;
+  s.onload=s.onerror=()=>{if(++done===2&&["notes","chapter"].includes(curPage))render()};
+  document.body.appendChild(s);
+ });
+})();
 setTimeout(()=>{askNotifPermission();ensurePushSubscription()},600);
 refreshBackend();
 refreshAdmission(true);
