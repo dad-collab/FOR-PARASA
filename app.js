@@ -29,6 +29,12 @@ function chaptersFor(cls,sub,board){
  return raw.map(e=>{const p=String(e).split("|");return{en:p[0].trim(),hi:(p[1]||p[0]).trim()}});
 }
 function bookFor(cls,sub,board){return(((SYL.books||{})[board]||{})[cls]||{})[sub]||""}
+/* Book ka naam: official book ho to wahi, warna saaf sach —
+   PG/LKG/UKG ki board book hoti hi nahi (institute plan hai),
+   Computer/GK/extra subject school ki book se chalte hain. */
+function bookLabel(cls,sub,board){const b=bookFor(cls,sub,board);if(b)return b;
+ if(classNum(cls)<=0)return L("Institute ka pre-primary plan","Institute pre-primary plan","Institute ka pre-primary plan");
+ return L("School ki book ke hisaab se","As per the school textbook","School ki book ke hisaab se")}
 function chapterTitle(ch){return lang==="hi"?ch.hi:ch.en}
 function chapterLabel(n){return L(`अध्याय ${n}`,`Chapter ${n}`,`Chapter ${n}`)}
 
@@ -619,16 +625,27 @@ function class1Notes(subject,ch){
   mcq:[],revision:revisionFor(subject,title,true),
   practice:hit[4]};
 }
+/* Chapter ke naam se asli topic pack match — catch-all (".") pack
+   generic hai, woh asli chapter content nahi mana jayega. */
+function topicMatches(subject,text){
+ const topics=(window.MTI_NOTE_TOPICS||[]).filter(t=>t.k!=="."&&(!t.s||t.s.includes(subject)));
+ const scored=[];
+ for(const t of topics){
+  try{const m=text.match(new RegExp(t.k,"i"));if(m&&m[0].length>=4)scored.push({t,len:m[0].length})}catch(e){}
+ }
+ return scored;
+}
+function hasChapterContent(cls,subject,ch){
+ if(classNum(cls)<=0)return true; /* PG/LKG/UKG activity notes */
+ if(classNum(cls)===1&&["Hindi","English","Maths","Computer"].includes(subject)&&class1Notes(subject,ch))return true;
+ return topicMatches(subject,(ch.en+" "+ch.hi).toLowerCase()).length>0;
+}
 function detailedNotes(cls,subject,ch){
  const title=ch.en,hi=ch.hi,text=(title+" "+hi).toLowerCase();
  if(classNum(cls)===1&&["Hindi","English","Maths","Computer"].includes(subject)){
   const c1=class1Notes(subject,ch); if(c1)return c1;
  }
- const topics=(window.MTI_NOTE_TOPICS||[]).filter(t=>!t.s||t.s.includes(subject));
- const scored=[];
- for(const t of topics){
-  try{const m=text.match(new RegExp(t.k,"i"));if(m)scored.push({t,len:t.k==="."?0:m[0].length})}catch(e){}
- }
+ const scored=topicMatches(subject,text);
  scored.sort((a,b)=>b.len-a.len);
  const n=classNum(cls);
  const picked=scored.filter((x,i)=>i===0||x.len>=4).slice(0,n<=5?1:2).map(x=>x.t);
@@ -647,10 +664,10 @@ function detailedNotes(cls,subject,ch){
    revision:revisionFor(subject,title,junior),
    practice:practiceFor(subject,title,defs)};
  }
- /* Fallback: chapter ke naam ke saath poora study-notes dhacha, apne shabdon mein */
- const fb=fallbackNotes(cls,subject,ch,junior);
- fb.matched=false;
- return fb;
+ /* Is chapter ka asli content abhi nahi hai — generic/doosri class ka
+    content notes kehkar nahi dikhayenge, saaf Content coming soon. */
+ return{paras:[],about:"",defs:[],points:[],formulas:[],examples:[],qa:[],
+  mistakes:[],matched:false,mcq:[],revision:[],practice:[]};
 }
 /* MCQ: sirf sawal aur options dikhenge — sahi jawab/tick nahi rakha gaya hai */
 function mcqFor(defs,points){
@@ -1165,6 +1182,8 @@ function renderNotes(){
   <button role="tab" aria-selected="false" onclick="notesTab='syllabus';renderNotes();observeReveals()">${L("पाठ्यक्रम","Syllabus","Syllabus")}</button>
  </div>`;
  const chips=`<div class="chips scroll">${subs.map(s=>`<button class="${notesSubject===s?"on":""}" onclick="notesSubject='${s}';renderNotes();observeReveals()">${esc(subName(s))}</button>`).join("")}</div>`;
+ /* Hindi subject ki chapter list bhi Hindi mein dikhe */
+ const _savedLang=lang; if(notesSubject==="Hindi"&&notesTab==="notes")lang="hi";
  let body="";
  if(notesTab==="syllabus"){
   const total=subs.reduce((n,s)=>n+chaptersFor(profile.cls,s,profile.board).length,0);
@@ -1195,19 +1214,20 @@ function renderNotes(){
    ?L("Class 9-10 का syllabus official UPMSP website (upmsp.edu.in) के Board Syllabus page से लिया गया है। किसी विषय पर दबाओ, उसका syllabus PDF सीधा खुलेगा।","The Class 9-10 syllabus is taken from the official UPMSP website (upmsp.edu.in) Board Syllabus page. Tap any subject to open its syllabus PDF directly.","Class 9-10 ka syllabus official UPMSP website (upmsp.edu.in) ke Board Syllabus page se liya gaya hai. Kisi subject par dabao, uska syllabus PDF seedha khulega.")
    :L("CBSE Class 3-10 के विषयों का क्रम Vedantu के class-wise, subject-wise structure से मिलाया गया है; अध्याय CBSE Academic और NCERT किताबों पर आधारित हैं। किसी भी विषय पर दबाने से उसका syllabus PDF सीधा खुलेगा। PG, LKG, UKG और Class 1-2 का पाठ्यक्रम institute का pre-primary/primary plan है।","For CBSE Classes 3-10, the subject order follows the class-wise, subject-wise structure used by Vedantu; chapters are based on CBSE Academic and NCERT textbooks. Tapping any subject opens its syllabus PDF directly. PG, LKG, UKG and Classes 1-2 follow the institute pre-primary/primary plan.","CBSE Class 3-10 ke subjects ka order Vedantu ke class-wise, subject-wise structure se milaya gaya hai; chapter CBSE Academic aur NCERT book par based hain. Kisi bhi subject par dabane se uska syllabus PDF seedha khulega. PG, LKG, UKG aur Class 1-2 ka syllabus institute ka pre-primary/primary plan hai.")}</p>`;
  }else{
-  body=`<div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(subName(notesSubject))}</strong><small>${esc(book||profile.board)} · ${esc(classLabel(profile.cls))}</small></div></div>
+  body=`<div class="book-index reveal"><div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div><strong>${esc(subName(notesSubject))}</strong><small>${esc(bookLabel(profile.cls,notesSubject,profile.board))} · ${esc(classLabel(profile.cls))}</small></div></div>
   ${chapters.length?chapters.map((ch,i)=>{const pdf=noteForChapter(notesSubject,ch.en);return`
    <div class="chapter-row"><span class="num">${i+1}</span>
-    <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong><small>${classNum(profile.cls)<=0?(pdf?L("Activity नोट्स तैयार हैं + सर का PDF","Activity notes ready + sir's PDF","Activity notes taiyaar hain + sir ka PDF"):L("Activity नोट्स तैयार हैं — पढ़ो दबाओ","Activity notes ready — tap Read","Activity notes taiyaar hain — Padho dabao")):(pdf?L("नोट्स तैयार हैं + सर का PDF","Notes ready + sir's PDF","Notes taiyaar hain + sir ka PDF"):L("नोट्स तैयार हैं — explanation, example, practice","Notes ready — explanation, examples, practice","Notes taiyaar hain — explanation, example, practice"))}</small></div>
+    <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong><small>${classNum(profile.cls)<=0?(pdf?L("Activity नोट्स तैयार हैं + सर का PDF","Activity notes ready + sir's PDF","Activity notes taiyaar hain + sir ka PDF"):L("Activity नोट्स तैयार हैं — पढ़ो दबाओ","Activity notes ready — tap Read","Activity notes taiyaar hain — Padho dabao")):(pdf?L("नोट्स तैयार हैं + सर का PDF","Notes ready + sir's PDF","Notes taiyaar hain + sir ka PDF"):hasChapterContent(profile.cls,notesSubject,ch)?L("नोट्स तैयार हैं — explanation, example, practice","Notes ready — explanation, examples, practice","Notes taiyaar hain — explanation, example, practice"):L("Content coming soon — जल्द आएगा","Content coming soon","Content coming soon — jald aayega"))}</small></div>
     <button class="btn outline small" onclick="openChapter(${i})">${L("पढ़ो","Read","Padho")}</button>
     ${pdf?`<a class="btn primary small" href="${esc(pdf.file_url)}" target="_blank" rel="noopener" download>PDF</a>`:""}
    </div>`}).join(""):`<div class="empty"><strong>${L("इस विषय के अध्याय अभी नहीं हैं","No chapters for this subject yet","Is subject ke chapter abhi nahi hain")}</strong></div>`}
   </div>
-  <p class="source-note">${classNum(profile.cls)<=0?L("छोटी कक्षा के नोट्स activity वाले हैं — तस्वीर देखना, बोलना, tracing और छोटी practice। बड़े सवाल नहीं हैं।","Early-class notes are activity notes — looking at pictures, speaking, tracing and short practice. There are no big questions.","Chhoti class ke notes activity wale hain — tasveer dekhna, bolna, tracing aur chhoti practice. Bade sawal nahi hain."):L("हर अध्याय के नोट्स अपने शब्दों में हैं — परिभाषा, उदाहरण, सूत्र और revision के साथ। किताब की copy नहीं है। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","Every chapter has notes in our own words — definitions, examples, formulas and revision. Not a copy of the book. When sir uploads a PDF, it will appear with the chapter.","Har chapter ke notes apne shabdon mein hain — definition, example, formula, revision ke saath. Book ki copy nahi hai. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>`;
+  <p class="source-note">${classNum(profile.cls)<=0?L("छोटी कक्षा के नोट्स activity वाले हैं — तस्वीर देखना, बोलना, tracing और छोटी practice। बड़े सवाल नहीं हैं।","Early-class notes are activity notes — looking at pictures, speaking, tracing and short practice. There are no big questions.","Chhoti class ke notes activity wale hain — tasveer dekhna, bolna, tracing aur chhoti practice. Bade sawal nahi hain."):L("जिन अध्यायों पर 'नोट्स तैयार हैं' लिखा है, उनके नोट्स अपने शब्दों में हैं — किताब की copy नहीं। बाकी अध्यायों पर Content coming soon दिखेगा, गलत या दूसरी class का content नहीं। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","Chapters marked 'Notes ready' have notes in our own words — not a copy of the book. Other chapters show Content coming soon, never wrong or another class's content. When sir uploads a PDF, it will appear with the chapter.","Jin chapter par 'Notes taiyaar hain' likha hai, unke notes apne shabdon mein hain — book ki copy nahi. Baaki chapter par Content coming soon dikhega, galat ya doosri class ka content nahi. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>`;
  }
+ lang=_savedLang;
  const isSyl=notesTab==="syllabus";
  $("#page-notes").innerHTML=pageHead(isSyl?L("पाठ्यक्रम","Syllabus","Syllabus"):L("नोट्स","Notes","Notes"),
-  `${esc(profile.board)} · ${esc(classLabel(profile.cls))}${book?" · "+esc(book):""}`)+tabs+(isSyl?"":chips)+body;
+  `${esc(profile.board)} · ${esc(classLabel(profile.cls))} · ${esc(bookLabel(profile.cls,notesSubject,profile.board))}`)+tabs+(isSyl?"":chips)+body;
 }
 
 function syllabusPdfUrl(subject){
@@ -1482,6 +1502,9 @@ function openChapter(i){notesChapter={subject:notesSubject,index:i};showPage("re
 function renderReader(){
  if(!profile||!notesChapter){curPage="notes";renderNotes();return}
  const {subject,index}=notesChapter;
+ /* Hindi subject khule to content Hindi mein hi aaye — app ka medium
+    Hinglish/English ho tab bhi. Baaki subjects medium ke hisaab se. */
+ const _savedLang=lang; if(subject==="Hindi")lang="hi";
  const chapters=chaptersFor(profile.cls,subject,profile.board);
  const ch=chapters[index];if(!ch){curPage="notes";renderNotes();return}
  const pdf=noteForChapter(subject,ch.en);
@@ -1492,8 +1515,8 @@ function renderReader(){
  <article class="book-page" id="printArea">
   <p class="eyebrow">${chapterLabel(index+1)} · ${esc(subName(subject))} · ${esc(classLabel(profile.cls))} · ${esc(profile.board)}</p>
   <h1><span class="reader-chapter-label">${chapterLabel(index+1)}:</span> ${esc(chapterTitle(ch))}</h1>
-  ${early?earlyNotesHTML(subject,ch,index):revisionNotesHTML(subject,ch,index,notes)}
-  <p class="source-note">${early?L("ये छोटी कक्षा की activity है — तस्वीर, बोलना और tracing। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","This is an early-class activity — pictures, speaking and tracing. When sir uploads a PDF, it will appear with the chapter.","Ye chhoti class ki activity hai — tasveer, bolna aur tracing. Sir PDF dalenge to chapter ke saath asli PDF bhi milega."):L("ये revision notes अपने शब्दों में हैं, किताब या किसी website की copy नहीं। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","These revision notes are in our own words, not a copy of the book or any website. When sir uploads a PDF, it will appear with the chapter.","Ye revision notes apne shabdon mein hain, book ya kisi website ki copy nahi. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>
+  ${early?earlyNotesHTML(subject,ch,index):(notes&&!notes.matched&&!pdf)?`<div class="empty"><span>!</span><h3>${L("Content coming soon","Content coming soon","Content coming soon")}</h3><p>${L("इस अध्याय के नोट्स अभी तैयार नहीं हैं। गलत या दूसरी class/board का content नहीं दिखाया जाएगा — नोट्स बनते ही यहाँ आ जाएँगे।","Notes for this chapter are not ready yet. Wrong or another class/board content will not be shown — the notes will appear here as soon as they are ready.","Is chapter ke notes abhi taiyaar nahi hain. Galat ya doosri class/board ka content nahi dikhaya jayega — notes bante hi yahan aa jayenge.")}</p></div>`:revisionNotesHTML(subject,ch,index,notes)}
+  <p class="source-note">${(!early&&notes&&!notes.matched&&!pdf)?L("Chapter list official syllabus के order में है। नोट्स तैयार होते ही इसी chapter में आ जाएँगे।","The chapter list follows the official syllabus order. Notes will appear in this chapter as soon as they are ready.","Chapter list official syllabus ke order mein hai. Notes taiyaar hote hi isi chapter mein aa jayenge."):early?L("ये छोटी कक्षा की activity है — तस्वीर, बोलना और tracing। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","This is an early-class activity — pictures, speaking and tracing. When sir uploads a PDF, it will appear with the chapter.","Ye chhoti class ki activity hai — tasveer, bolna aur tracing. Sir PDF dalenge to chapter ke saath asli PDF bhi milega."):L("ये revision notes अपने शब्दों में हैं, किताब या किसी website की copy नहीं। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","These revision notes are in our own words, not a copy of the book or any website. When sir uploads a PDF, it will appear with the chapter.","Ye revision notes apne shabdon mein hain, book ya kisi website ki copy nahi. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>
  </article>
  <div class="btn-row" style="margin-top:12px">
   ${index>0?`<button class="btn outline grow" onclick="openChapter(${index-1})">← ${L(`पिछला अध्याय ${index}`,`Previous Chapter ${index}`,`Pichla Chapter ${index}`)}</button>`:""}
@@ -1501,8 +1524,9 @@ function renderReader(){
  </div>
  <div class="btn-row reader-download-bottom">
   ${pdf?`<a class="btn primary grow" href="${esc(pdf.file_url)}" target="_blank" rel="noopener" download>${L("सर का PDF download करो","Download sir's PDF","Sir ka PDF download karo")}</a>`:""}
-  <button class="btn ${pdf?"outline":"primary"} grow" onclick="downloadNotesPDF()">${L("नोट्स PDF download करो","Download notes PDF","Notes PDF download karo")}</button>
+  ${(early||(notes&&notes.matched))?`<button class="btn ${pdf?"outline":"primary"} grow" onclick="downloadNotesPDF()">${L("नोट्स PDF download करो","Download notes PDF","Notes PDF download karo")}</button>`:""}
  </div>`;
+ lang=_savedLang;
 }
 function downloadNotesPDF(){toast(L("PDF के लिए Save/Print चुनो","Choose Save/Print for the PDF","PDF ke liye Save/Print chuno"));setTimeout(()=>window.print(),350)}
 
