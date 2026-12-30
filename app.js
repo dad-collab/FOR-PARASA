@@ -55,6 +55,7 @@ let exam=null, examTimer=null;
 let adminTab="overview", adminQCount=1;
 let admissionRequests=[];
 let feeRecords=[];
+let adminResults=[];
 let myFee=store.get("myFee",null);
 
 /* ---- Notifications: har update (suchna/test/notes PDF/fees) par alert ----
@@ -66,7 +67,7 @@ let myFee=store.get("myFee",null);
    nahi hai, isliye band app par push ka jhootha vaada nahi karte.
    Service worker mein push handler taiyaar rakha hai taaki kal ko
    backend push lage to yahi chal jaye. */
-let notifOn=store.get("notifOn",true)!==false;
+let notifOn=true; /* setting nahi hai — notification hamesha on */
 let notifInbox=store.get("notifInbox",[]);
 let notifSeen=store.get("notifSeen",null);
 function notifSupported(){return "Notification" in window}
@@ -96,7 +97,7 @@ function pushNotif(type,title,body,page){
  store.set("notifInbox",notifInbox);
  syncNotifBell();
  if(notifOn){
-  toast("🔔 "+title);
+  toast(title);
   browserNotify(title,body,page,"mti-"+type+"-"+item.id);
  }
  return item;
@@ -180,16 +181,51 @@ function toggleNotifications(){
  }
  enableNotifications();
 }
+/* App download/install karte hi, ya pehli baar app kholkar kahin tap
+   karte hi notification permission maango — setting mein jaane ki
+   zaroorat nahi. Browser bina tap ke permission nahi deta, isliye
+   pehle tap par maangna hi sahi tareeka hai. */
+/* Student ko notification ka sirf EK hi option milega — Allow.
+   App ke andar koi Skip / Baad mein / Band karo button nahi hai.
+   Jab tak Allow nahi karega, ye screen har baar app khulne par aayegi.
+   (Phone/browser ke apne permission box mein Allow/Block browser
+   deta hai — woh box browser ka hai, app use badal nahi sakta.) */
+function askNotifPermission(){
+ if(!profile||curPage==="admin"||!notifSupported())return;
+ if(Notification.permission==="granted")return;
+ const denied=Notification.permission==="denied";
+ openModal(`<div style="text-align:center;padding:6px 2px">
+  <h2>${L("Notification Allow करो","Allow notifications","Notification Allow karo")}</h2>
+  <p>${L("सर की सूचना, छुट्टी, नया टेस्ट और फ़ीस reminder तुम्हारे phone पर आएगा। इसके लिए notification Allow करना ज़रूरी है।","Sir's updates, holidays, new tests and fees reminders will reach your phone. Allowing notifications is necessary for this.","Sir ki suchna, chutti, naya test aur fees reminder tumhare phone par aayega. Iske liye notification Allow karna zaroori hai.")}</p>
+  ${denied?`<p class="source-note">${L("Notification browser में बंद है। Browser की site setting (taala wala icon) से Notifications को Allow करो, फिर app दोबारा खोलो।","Notifications are blocked in the browser. Allow Notifications from the browser site settings (lock icon), then reopen the app.","Notification browser mein band hai. Browser ki site setting (tala wala icon) se Notifications ko Allow karo, phir app dobara kholo.")}</p>`:""}
+  <button class="btn primary wide" style="margin-top:12px" onclick="allowNotificationsOnly()">${L("Allow करो","Allow","Allow karo")}</button>
+ </div>`);
+}
+async function allowNotificationsOnly(){
+ if(!notifSupported()){closeModal();return}
+ let perm=Notification.permission;
+ if(perm==="default"){try{perm=await Notification.requestPermission()}catch(e){}}
+ if(perm==="granted"){
+  closeModal();
+  toast(L("Notification चालू हो गया","Notifications are on","Notification chalu ho gaya"));
+  browserNotify("Mohit Teaching Institute",
+   L("अब सर की सूचना, टेस्ट और फ़ीस reminder पर notification आएगा।","You will now get notifications for Sir's updates, tests and fees reminders.","Ab Sir ki suchna, test aur fees reminder par notification aayega."),
+   "dashboard","mti-welcome");
+ }else{
+  /* Allow nahi kiya to wahi ek-Option wali screen phir dikhegi */
+  askNotifPermission();
+ }
+}
 function testNotification(){
  pushNotif("test",L("Test notification","Test notification","Test notification"),
   L("ऐसे ही हर update पर notification आएगा।","This is how every update notification will look.","Aise hi har update par notification aayega."),
   "dashboard");
 }
 function openNotifications(){
- const icons={announcement:"📢",test:"📝",notes:"📚",fees:"💰",update:"🔔"};
+ const icons={announcement:"Suchna",test:"Test",notes:"Notes",fees:"Fees",update:"Update"};
  const list=notifInbox.length?notifInbox.map(n=>`
   <button type="button" class="notif-item ${n.read?"":"unread"}" onclick="openNotifItem('${n.id}')">
-   <span class="notif-ico" aria-hidden="true">${icons[n.type]||"🔔"}</span>
+   <span class="notif-ico" aria-hidden="true">${icons[n.type]||"Update"}</span>
    <span class="notif-main"><strong>${esc(n.title)}</strong>${n.body?`<small>${esc(n.body)}</small>`:""}
    <small class="muted">${fmtDate(n.at)}</small></span>
   </button>`).join("")
@@ -197,7 +233,7 @@ function openNotifications(){
     <p>${L("सर सूचना भेजेंगे, टेस्ट लगाएंगे या फ़ीस update करेंगे तो यहाँ आएगा।",
             "When Sir sends an update, sets a test or updates fees, it will appear here.",
             "Sir suchna bhejenge, test lagayenge ya fees update karenge to yahan aayega.")}</p></div>`;
- openModal(`<div class="notif-head"><h2>🔔 ${L("Notification","Notifications","Notifications")}</h2>
+ openModal(`<div class="notif-head"><h2>${L("Notification","Notifications","Notifications")}</h2>
   <button type="button" class="btn outline" onclick="closeModal()">${L("बंद करो","Close","Band karo")}</button></div>
   <div class="notif-list">${list}</div>`);
 }
@@ -207,38 +243,7 @@ function openNotifItem(id){
  closeModal();
  if(n)showPage(n.page||"dashboard");
 }
-function notifSettingsHTML(){
- const perm=notifPermission();
- const on=notifOn&&perm==="granted";
- const status=!notifSupported()
-  ?L("इस browser में phone notification नहीं चलता — update app के bell 🔔 में मिलेगा।",
-     "Phone notifications do not work in this browser — updates will show in the bell 🔔 inside the app.",
-     "Is browser mein phone notification nahi chalta — update app ke bell 🔔 mein milega.")
-  :perm==="denied"
-  ?L("Notification browser में बंद (blocked) है। Browser की site setting से allow करो, फिर यहाँ चालू करो। तब तक update bell 🔔 में मिलेगा।",
-     "Notifications are blocked in the browser. Allow them in the browser site settings, then turn them on here. Till then, updates will show in the bell 🔔.",
-     "Notification browser mein band (blocked) hai. Browser ki site setting se allow karo, phir yahan chalu karo. Tab tak update bell 🔔 mein milega.")
-  :on
-  ?L("चालू है — सर की सूचना, नया टेस्ट, नोट्स PDF और फ़ीस update पर notification आएगा।",
-     "On — you will get a notification for Sir's updates, new tests, notes PDFs and fees changes.",
-     "Chalu hai — Sir ki suchna, naya test, notes PDF aur fees update par notification aayega.")
-  :L("बंद है — चालू करोगे तो हर update पर phone पर notification आएगा।",
-     "Off — turn it on to get a phone notification for every update.",
-     "Band hai — chalu karoge to har update par phone par notification aayega.");
- return `<p class="settings-label settings-label-gap">🔔 ${L("Notification","Notifications","Notifications")}</p>
-  <div class="notif-setting">
-   <div><strong>${L("हर update का notification","Notification for every update","Har update ka notification")}</strong>
-   <small>${status}</small></div>
-   <button type="button" class="notif-switch ${on?"on":""}" role="switch" aria-checked="${on}"
-    aria-label="${L("Notification चालू / बंद","Notifications on / off","Notification chalu / band")}"
-    onclick="toggleNotifications()"><span></span></button>
-  </div>
-  ${on?`<button type="button" class="btn outline wide" style="margin-top:10px" onclick="testNotification()">${L("Test notification भेजो","Send a test notification","Test notification bhejo")}</button>`:""}
-  <button type="button" class="btn outline wide" style="margin-top:10px" onclick="openNotifications()">${L("आए हुए notification देखो","See received notifications","Aaye hue notification dekho")}${notifUnread()?" ("+notifUnread()+")":""}</button>
-  <p class="source-note">${L("App खुला या background में हो तभी notification तुरंत आएगा। App पूरी तरह बंद हो तो अगली बार खोलने पर bell में नया update दिखेगा।",
-    "Notifications arrive instantly while the app is open or in the background. If the app is fully closed, the new update will show in the bell when you open it next.",
-    "App khula ya background mein ho tabhi notification turant aayega. App poori tarah band ho to agli baar kholne par bell mein naya update dikhega.")}</p>`;
-}
+function notifSettingsHTML(){return""}
 
 function userAttempts(){return profile?attempts.filter(a=>a.name===profile.name&&a.cls===profile.cls&&a.board===profile.board):[]}
 function myAnnouncements(){if(!profile)return[];
@@ -263,6 +268,14 @@ async function refreshBackend(poll){
   announcements=ann||[];notesFiles=notes||[];adminTests=tests||[];
   store.set("announcementsCache",announcements);store.set("notesCache",notesFiles);store.set("testsCache",adminTests);
   detectUpdates();
+  /* Admin ne result remove kiya ho to bachhe ke phone se bhi hat jaye */
+  if(profile&&B.myResults){try{
+   const mine=await B.myResults(profile.name,profile.cls,profile.board);
+   const ids=new Set((mine||[]).map(r=>r.id));
+   const before=attempts.length;
+   attempts=attempts.filter(x=>!x.backendId||ids.has(x.backendId));
+   if(attempts.length!==before){store.set("attempts",attempts);if(curPage==="results")render()}
+  }catch(e){}}
  }catch(e){}
  finally{backendSyncBusy=false}
  if(["dashboard","notes","tests"].includes(curPage))render();
@@ -318,6 +331,16 @@ async function refreshMyFee(){
    detectFeeUpdate();
    if(curPage==="dashboard"||curPage==="profile")render();
   }else detectFeeUpdate();
+  /* Admin ka fees reminder aaya ho to bell + phone notification */
+  if(B.studentFeeReminders){try{
+   const rems=await B.studentFeeReminders(admission.token);
+   const seen=store.get("feeReminderSeen",[]);
+   (rems||[]).slice().reverse().forEach(r=>{
+    if(!seen.includes(r.id)){seen.push(r.id);
+     pushNotif("fees",L("फ़ीस reminder","Fees reminder","Fees reminder"),r.message||"","dashboard")}
+   });
+   store.set("feeReminderSeen",seen.slice(-50));
+  }catch(e){}}
  }catch(e){/* SQL na chala ho to purani jaankari hi dikhegi, error nahi */}
  finally{feeSyncBusy=false}
 }
@@ -635,13 +658,32 @@ function topicMatches(subject,text){
  }
  return scored;
 }
+function chapterNote(cls,subject,ch){
+ const all=window.MTI_CHAPTER_NOTES||{};
+ const board=profile?profile.board:"CBSE";
+ const idx=chaptersFor(cls,subject,board).findIndex(x=>x.en===ch.en);
+ if(idx<0)return null;
+ return all[board+"|"+cls+"|"+subject+"|"+idx]||all[cls+"|"+subject+"|"+idx]||null;
+}
 function hasChapterContent(cls,subject,ch){
+ if(chapterNote(cls,subject,ch))return true;
  if(classNum(cls)<=0)return true; /* PG/LKG/UKG activity notes */
  if(classNum(cls)===1&&["Hindi","English","Maths","Computer"].includes(subject)&&class1Notes(subject,ch))return true;
  return topicMatches(subject,(ch.en+" "+ch.hi).toLowerCase()).length>0;
 }
 function detailedNotes(cls,subject,ch){
  const title=ch.en,hi=ch.hi,text=(title+" "+hi).toLowerCase();
+ /* Chapter ka apna taiyaar content ho to wahi — sabse pehle */
+ const own=chapterNote(cls,subject,ch);
+ if(own){
+  const src=own[lang]||own.hg, junior=classNum(cls)<=5;
+  return{paras:src.paras||[],about:(src.paras||[]).join("\n\n"),defs:src.defs||[],
+   points:src.points||[],formulas:src.formulas||[],examples:src.examples||[],
+   qa:src.qa||[],mistakes:src.mistakes||[],matched:true,
+   mcq:mcqFor(src.defs||[],src.points||[]),
+   revision:revisionFor(subject,chapterTitle(ch),junior),
+   practice:practiceFor(subject,chapterTitle(ch),src.defs||[])};
+ }
  if(classNum(cls)===1&&["Hindi","English","Maths","Computer"].includes(subject)){
   const c1=class1Notes(subject,ch); if(c1)return c1;
  }
@@ -1436,10 +1478,19 @@ function earlyNotesHTML(subject,ch,index){
  }else{ /* Rhymes */
   cards=[C("⭐","तारा चमका","Twinkle star","Taara chamka"),C("🌙","चाँद आया","Moon came","Chaand aaya"),C("🐟","मछली तैरी","Fish swam","Machhli tairi")];trace="⭐ 🌙 🐟";
  }
+ /* Chapter ka apna taiyaar content (notes-early.js) ho to wahi chalega */
+ const _early=(window.MTI_EARLY||{})[(profile?profile.cls:"")+"|"+subject+"|"+index];
+ let _example=null,_practice=null;
+ if(_early){
+  cards=_early.c.map(c=>C(c[0],c[1],c[2],c[3]));
+  trace=_early.t; activity=T(_early.a[0],_early.a[1],_early.a[2]);
+  _example=T(_early.e[0],_early.e[1],_early.e[2]);
+  _practice=_early.p.map(q=>T(q[0],q[1],q[2]));
+ }
  if(!activity)activity=T("ऊपर की तस्वीरों को उंगली से दिखाओ, नाम ज़ोर से बोलो, फिर कॉपी में वही रंग या आकार बनाओ।",
   "Point to the pictures above, say each name aloud, then draw the same colour or shape in your copy.",
   "Upar ki tasveeron ko ungli se dikhao, naam zor se bolo, phir copy mein wahi rang ya aakar banao.");
- const matchOrder=[cards[1],cards[2],cards[0]];
+ const matchOrder=cards.map((c,i)=>cards[(i+1)%cards.length]);
  let n=0;const sec=(hi,en,hg,body)=>revSection(++n,hi,en,hg,body);
  return`<p class="rev-badge">${T("छोटी कक्षा Activity Notes — देखो, बोलो, बनाओ","Early-class Activity Notes — look, say, make","Chhoti class Activity Notes — dekho, bolo, banao")}</p>
  ${sec("आज क्या सीखेंगे","What we will learn today","Aaj kya seekhenge",
@@ -1454,7 +1505,11 @@ function earlyNotesHTML(subject,ch,index){
  ${sec("बोलकर practice करो","Say it aloud","Bolkar practice karo",
   `<ul class="check-list">${cards.map(c=>`<li><label><input type="checkbox"> ${T("मेरे साथ बोलो","Say with me","Mere saath bolo")}: <strong>${esc(c.label)}</strong></label></li>`).join("")}</ul>`)}
  ${sec("छोटी activity","Small activity","Chhoti activity",
-  `<div class="example-card"><p>${esc(activity)}</p></div>`)}`;
+  `<div class="example-card"><p>${esc(activity)}</p></div>`)}
+ ${_example?sec("पहले देखो — हल किया हुआ उदाहरण","Watch first — solved example","Pehle dekho — hal kiya hua example",
+  `<div class="example-card"><p>${esc(_example)}</p></div>`):""}
+ ${_practice?sec("बोलकर जवाब दो — practice सवाल","Say the answer — practice questions","Bolkar jawab do — practice sawal",
+  `<ul class="check-list">${_practice.map(q=>`<li><label><input type="checkbox"> ${esc(q)}</label></li>`).join("")}</ul>`):""}`;
 }
 function revisionNotesHTML(subject,ch,index,notes){
  const title=chapterTitle(ch);
@@ -1608,6 +1663,11 @@ function submitExam(auto){
   name:profile.name,cls:profile.cls,board:profile.board,score,total:qs.length,
   answers:exam.answers.slice(),date:new Date().toISOString()});
  store.set("attempts",attempts);store.set("examDraft",null);stopExam();curPage="results";render();
+ /* Result backend mein bhi bhejo taaki admin dekh aur remove kar sake */
+ (async()=>{try{const B=window.MTI_BACKEND;if(!B||!B.enabled||!B.submitResult)return;
+  const row=await B.submitResult(attempts[0]);
+  if(row&&row.id){attempts[0].backendId=row.id;store.set("attempts",attempts)}
+ }catch(e){}})();
  toast(auto?L("समय खत्म — टेस्ट submit हो गया","Time over — test submitted","Samay khatm — test submit ho gaya"):L("टेस्ट submit हो गया","Test submitted","Test submit ho gaya"));
 }
 function renderResults(){
@@ -1635,7 +1695,7 @@ function renderProfile(){
   <label>Board<select id="pfBoard" ${locked?"disabled":""}>${BOARDS.map(b=>`<option ${profile.board===b?"selected":""}>${b}</option>`).join("")}</select></label>
   <label>${L("क्लास","Class","Class")}<select id="pfClass" ${locked?"disabled":""}>${CLASSES.map(c=>`<option ${profile.cls===c?"selected":""}>${c}</option>`).join("")}</select></label>
   <label>${L("School का नाम","School name","School ka naam")}<input id="pfSchool" value="${esc(school)}" maxlength="120" ${locked?"disabled":""}></label>
-  ${locked?`<p class="source-note">🔒 ${L("क्लास, board और school admin के पास lock हैं — बच्चा नहीं बदल सकता। बदलाव सिर्फ़ सर admin panel से करेंगे।","Class, board and school are locked with the admin — the student cannot change them. Only sir can change them from the admin panel.","Class, board aur school admin ke paas lock hain — bachha nahi badal sakta. Badlav sirf sir admin panel se karenge.")}</p>`:""}
+  ${locked?`<p class="source-note">${L("क्लास, board और school admin के पास lock हैं — बच्चा नहीं बदल सकता। बदलाव सिर्फ़ सर admin panel से करेंगे।","Class, board and school are locked with the admin — the student cannot change them. Only sir can change them from the admin panel.","Class, board aur school admin ke paas lock hain — bachha nahi badal sakta. Badlav sirf sir admin panel se karenge.")}</p>`:""}
   <button class="btn primary wide" type="submit">${L("Save करो","Save","Save karo")}</button>
   <p class="save-msg" id="profileSaveMsg" role="status" aria-live="polite" hidden></p>
  </form></article>
@@ -1697,7 +1757,40 @@ function renderProfile(){
 function adminAuthed(){return sessionStorage.getItem("mti-admin")==="1"}
 async function adminLogout(){try{await window.MTI_BACKEND.signOut()}catch(e){}
  sessionStorage.removeItem("mti-admin");curPage=studentHomePage();render()}
-function adminGo(tab){adminTab=tab;if(tab==="fees"||tab==="admissions"){loadAdmissions();loadFees()}renderAdmin();observeReveals()}
+function adminGo(tab){adminTab=tab;if(tab==="fees"||tab==="admissions"){loadAdmissions();loadFees()}if(tab==="results")loadAdminResults();renderAdmin();observeReveals()}
+async function loadAdminResults(){
+ const B=window.MTI_BACKEND;
+ if(!B||!B.enabled||!B.adminResults)return;
+ try{adminResults=await B.adminResults()||[]}catch(e){}
+ if(curPage==="admin"&&adminTab==="results")renderAdmin();
+}
+function adminResultsView(){
+ const local=attempts.filter(x=>!x.backendId);
+ const card=(r,isLocal)=>{const pct=r.total?Math.round(r.score/r.total*100):0;return`<article class="admin-card">
+  <span class="badge ${pct>=40?"green":"coral"}">${r.score}/${r.total} · ${pct}%</span>
+  <h3>${esc(r.student_name||r.name||"")}</h3>
+  <p class="muted">${esc(classLabel(r.class_name||r.cls||""))} · ${esc(r.board||"")} · ${fmtDate(r.created_at||r.date)}</p>
+  <p>${esc(r.title||"")}${r.subject?" · "+esc(subName(r.subject)):""}</p>
+  <button class="btn danger wide" style="margin-top:10px" onclick="removeResult('${isLocal?"local":"backend"}','${esc(String(r.id||r.testId))}')">${L("ये result हटाओ (Remove)","Remove this result","Ye result hatao (Remove)")}</button>
+ </article>`};
+ return adminHead(L("छात्रों के रिज़ल्ट","Student results","Students ke result"),
+  L("किसी का result हटाओगे तो उसके app से भी हट जाएगा और वह test दोबारा दे सकेगा।","Removing a result also removes it from the student's app, and they can take the test again.","Kisi ka result hataoge to uske app se bhi hat jayega aur woh test dobara de sakega."))+
+ (adminResults.length?`<div class="grid2">${adminResults.map(r=>card(r,false)).join("")}</div>`
+  :`<div class="empty"><strong>${L("अभी कोई result नहीं है","No results yet","Abhi koi result nahi hai")}</strong><p>${L("बच्चा test submit करेगा तो result यहाँ आएगा। अगर result न आए तो पहले supabase-results-remove.sql चलाओ।","When a student submits a test, the result will appear here. If results do not appear, first run supabase-results-remove.sql.","Bachha test submit karega to result yahan aayega. Agar result na aaye to pehle supabase-results-remove.sql chalao.")}</p></div>`)+
+ (local.length?`<h2 style="margin-top:18px">${L("इस phone के पुराने result","Old results on this phone","Is phone ke purane result")}</h2><div class="grid2">${local.map(r=>card(r,true)).join("")}</div>`:"");
+}
+async function removeResult(kind,id){
+ const r=kind==="backend"?adminResults.find(x=>String(x.id)===String(id)):attempts.find(x=>String(x.testId)===String(id));
+ const name=r?(r.student_name||r.name||""):"";
+ if(!confirm(L(`क्या ${name} का ये result हटा दें? उसके app से भी हट जाएगा और वह test दोबारा दे सकेगा।`,`Remove this result of ${name}? It will also be removed from their app and they can take the test again.`,`Kya ${name} ka ye result hata dein? Uske app se bhi hat jayega aur woh test dobara de sakega.`)))return;
+ try{
+  if(kind==="backend"){await window.MTI_BACKEND.adminDeleteResult(id);adminResults=adminResults.filter(x=>String(x.id)!==String(id))}
+  attempts=attempts.filter(x=>kind==="backend"?String(x.backendId)!==String(id):String(x.testId)!==String(id));
+  store.set("attempts",attempts);
+  toast(L("Result हटा दिया","Result removed","Result hata diya"));
+  renderAdmin();
+ }catch(e){toast(L("Result नहीं हटा — पहले supabase-results-remove.sql चलाओ। ","Result was not removed — first run supabase-results-remove.sql. ","Result nahi hata — pehle supabase-results-remove.sql chalao. ")+(e.message||""))}
+}
 function classOptions(sel){return CLASSES.map(c=>`<option ${sel===c?"selected":""}>${c}</option>`).join("")}
 function boardOptions(sel){return BOARDS.map(b=>`<option ${sel===b?"selected":""}>${b}</option>`).join("")}
 const ALL_SUBJECTS=["Hindi","English","Maths","Science","Social Science","Sanskrit","EVS","Computer","GK","Drawing","Rhymes"];
@@ -1730,13 +1823,13 @@ function renderAdmin(){
    }catch(ex){err.textContent=ex.message||L("लॉगिन नहीं हुआ। ईमेल/पासवर्ड जाँचो।","Login failed. Check the email/password.","Login nahi hua. Email/password check karo.")}});
   return;
  }
- const tabs=[["overview",L("डैशबोर्ड","Dashboard","Dashboard")],["admissions",L("एडमिशन","Admission","Admission")+(admissionRequests.filter(r=>r.status==="pending").length?" ("+admissionRequests.filter(r=>r.status==="pending").length+")":"")],["fees",L("फ़ीस","Fees","Fees")],["announce",L("सूचना / छुट्टी","Updates / Holidays","Suchna / Chutti")],["notes",L("नोट्स PDF","Notes PDF","Notes PDF")],["tests",L("टेस्ट बनाओ","Create Test","Test banao")]];
+ const tabs=[["overview",L("डैशबोर्ड","Dashboard","Dashboard")],["admissions",L("एडमिशन","Admission","Admission")+(admissionRequests.filter(r=>r.status==="pending").length?" ("+admissionRequests.filter(r=>r.status==="pending").length+")":"")],["fees",L("फ़ीस","Fees","Fees")],["announce",L("सूचना / छुट्टी","Updates / Holidays","Suchna / Chutti")],["notes",L("नोट्स PDF","Notes PDF","Notes PDF")],["tests",L("टेस्ट बनाओ","Create Test","Test banao")],["results",L("रिज़ल्ट","Results","Result")]];
  page.innerHTML=`<div class="admin-shell">
   <aside class="admin-side"><div class="admin-id"><img src="logo-mark.png" alt="" width="44" height="44"><div><strong>${L("मोहित सर","Mohit Sir","Mohit Sir")}</strong><small>${L("एडमिन पैनल","Admin Panel","Admin Panel")}</small></div><span class="admin-live">LIVE</span></div>
   <nav class="admin-nav">${tabs.map(([id,label])=>`<button class="${adminTab===id?"on":""}" onclick="adminGo('${id}')">${label}</button>`).join("")}</nav>
   <div class="admin-side-foot"><button onclick="showPage(studentHomePage())">${L("छात्र ऐप देखो","View student app","Student app dekho")}</button>
   <button onclick="adminLogout()">${L("लॉगआउट","Logout","Logout")}</button></div></aside>
-  <div class="admin-main">${({overview:adminOverview,admissions:adminAdmissionsView,fees:adminFeesView,announce:adminAnnounce,notes:adminNotes,tests:adminTestsView}[adminTab]||adminOverview)()}</div>
+  <div class="admin-main">${({overview:adminOverview,admissions:adminAdmissionsView,fees:adminFeesView,announce:adminAnnounce,notes:adminNotes,tests:adminTestsView,results:adminResultsView}[adminTab]||adminOverview)()}</div>
  </div>`;
  bindAdminForms();
 }
@@ -1856,6 +1949,7 @@ function adminFeesView(){
     </div>
     <p class="fee-preview" id="feePrev-${r.id}">${f?L(`बची फ़ीस: ${fmtMoney(feeRemaining(f))}`,`Remaining fees: ${fmtMoney(feeRemaining(f))}`,`Bachi fees: ${fmtMoney(feeRemaining(f))}`):""}</p>
     <button class="btn primary wide" onclick="saveFee('${r.id}')">${L("फ़ीस save करो — student को दिखेगी","Save fees — the student will see it","Fees save karo — student ko dikhegi")}</button>
+    <button class="btn outline wide" style="margin-top:10px" onclick="sendFeeReminders('${r.id}')">${L("इसको fees reminder भेजो","Send fees reminder to this student","Isko fees reminder bhejo")}</button>
     <button class="btn danger wide" style="margin-top:10px" onclick="removeStudent('${r.id}')">${L("इस student को हटाओ (Remove)","Remove this student","Is student ko hatao (Remove)")}</button>
    </div>
   </article>`;
@@ -1867,6 +1961,7 @@ function adminFeesView(){
   <div class="kpi"><strong>${overdueCount}</strong><small>${L("तारीख़ निकल गई","due date passed","date nikal gayi")}</small></div>
   <div class="kpi"><strong>${noFeeCount}</strong><small>${L("फ़ीस नहीं डाली","fees not added","fees nahi dali")}</small></div>
  </div>
+ <button class="btn primary wide" onclick="sendFeeReminders()" style="margin-bottom:10px">${L("सबको fees reminder भेजो (जिनकी बाकी है)","Send fees reminder to all (with dues)","Sabko fees reminder bhejo (jinki baki hai)")}</button>
  <button class="btn outline wide" onclick="loadAdmissions();loadFees()" style="margin-bottom:14px">${L("सूची ताज़ा करो","Refresh list","List refresh karo")}</button>
  ${students.length?`<div class="stack">${students.map(card).join("")}</div>`
   :`<div class="empty"><strong>${L("अभी कोई approved student नहीं है","No approved student yet","Abhi koi approved student nahi hai")}</strong><p>${L("Admission approve करोगे तो student यहाँ आएगा और उसकी फ़ीस डाल पाओगे।","Approve an admission and the student will appear here for fees.","Admission approve karoge to student yahan aayega aur uski fees daal paoge.")}</p></div>`}`;
@@ -1892,6 +1987,17 @@ async function saveFee(id){
   await loadFees();
  }catch(e){toast(L("फ़ीस save नहीं हुई — पहले supabase-fees-remove.sql चलाओ। ","Fees were not saved — first run supabase-fees-remove.sql. ","Fees save nahi hui — pehle supabase-fees-remove.sql chalao. ")+(e.message||""))}
 }
+async function sendFeeReminders(onlyId){
+ const students=admissionRequests.filter(r=>r.status==="approved"&&(!onlyId||r.id===onlyId)&&feeRemaining(feeOf(r.id))>0);
+ if(!students.length){toast(L("किसी की फ़ीस बाकी नहीं है — reminder भेजने की ज़रूरत नहीं","No one has fees due — no reminder needed","Kisi ki fees baki nahi hai — reminder bhejne ki zaroorat nahi"));return}
+ if(!confirm(L(`${students.length} student को fees reminder भेज दें?`,`Send a fees reminder to ${students.length} student(s)?`,`${students.length} student ko fees reminder bhej dein?`)))return;
+ const rows=students.map(r=>{const f=feeOf(r.id);return{admission_id:r.id,
+  message:`Fees reminder: bachi fees ${fmtMoney(feeRemaining(f))}${f&&f.due_date?" · aakhri date "+fmtDate(f.due_date):""}. Kripya fees jama kar dein. — Mohit Teaching Institute`}});
+ try{
+  await window.MTI_BACKEND.adminSendFeeReminders(rows);
+  toast(L(`${students.length} student को fees reminder भेज दिया`,`Fees reminder sent to ${students.length} student(s)`,`${students.length} student ko fees reminder bhej diya`));
+ }catch(e){toast(L("Reminder नहीं गया — पहले supabase-fees-reminder.sql चलाओ। ","Reminder was not sent — first run supabase-fees-reminder.sql. ","Reminder nahi gaya — pehle supabase-fees-reminder.sql chalao. ")+(e.message||""))}
+}
 async function removeStudent(id){
  const r=admissionRequests.find(x=>x.id===id);
  const name=r?r.student_name:"";
@@ -1912,6 +2018,8 @@ function adminOverview(){
   <div class="kpi"><strong>${adminTests.length}</strong><small>${L("टेस्ट","Tests","Test")}</small></div>
   <div class="kpi"><strong>${adminTests.filter(t=>t.status==="available").length}</strong><small>${L("लाइव टेस्ट","Live tests","Live test")}</small></div>
   <div class="kpi"><strong>${fmtMoney(admissionRequests.filter(r=>r.status==="approved").reduce((sum,r)=>sum+feeRemaining(feeOf(r.id)),0))}</strong><small>${L("कुल बची फ़ीस","Total fees remaining","Kul bachi fees")}</small></div>
+  <div class="kpi"><strong>${adminResults.length}</strong><small>${L("टेस्ट result","Test results","Test result")}</small></div>
+  <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="approved").length}</strong><small>${L("कुल student","Total students","Kul student")}</small></div>
  </div>
  <div class="grid2">
   <article class="admin-card"><h3>${L("एडमिशन अनुरोध","Admission requests","Admission requests")}</h3><p class="muted">${L("नए बच्चों को स्वीकार/अस्वीकार करो।","Approve or reject new students.","Naye bachhe approve/reject karo.")}</p><button class="btn primary" onclick="adminGo('admissions')">${L("एडमिशन देखो","View admissions","Admission dekho")}</button></article>
@@ -2053,7 +2161,7 @@ window.addEventListener("beforeinstallprompt",e=>{
  if(!isPhone())return; /* PC par install button nahi dikhana */
  e.preventDefault();deferredPrompt=e;syncInstallButtons();
 });
-window.addEventListener("appinstalled",()=>{window.__mtiInstalledNow=true;try{localStorage.removeItem("mti2-appInstalled")}catch(e){}deferredPrompt=null;syncInstallButtons()});
+window.addEventListener("appinstalled",()=>{window.__mtiInstalledNow=true;askNotifPermission();try{localStorage.removeItem("mti2-appInstalled")}catch(e){}deferredPrompt=null;syncInstallButtons()});
 window.addEventListener("resize",syncInstallButtons);
 window.addEventListener("orientationchange",()=>setTimeout(syncInstallButtons,120));
 function isStandalone(){return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}
@@ -2081,7 +2189,7 @@ function syncInstallButtons(){
 async function installApp(){
  if(!isPhone()||appInstalled()){syncInstallButtons();return}
  if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;
-  if(r.outcome==="accepted")window.__mtiInstalledNow=true;deferredPrompt=null;syncInstallButtons();return}
+  if(r.outcome==="accepted"){window.__mtiInstalledNow=true;askNotifPermission()}deferredPrompt=null;syncInstallButtons();return}
  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent||"");
  toast(ios
   ?L("Safari mein Share dabao, phir 'Add to Home Screen' चुनो","In Safari tap Share, then choose 'Add to Home Screen'","Safari mein Share dabao, phir 'Add to Home Screen' chuno")
@@ -2094,6 +2202,7 @@ function setLang(next){if(!["hi","en","hg"].includes(next))return;lang=next;stor
 const ib=$("#installBtn");if(ib)ib.addEventListener("click",installApp);
 syncInstallButtons();
 render();
+setTimeout(askNotifPermission,600);
 refreshBackend();
 refreshAdmission(true);
 /* Live sync: har 15 second (screen dikh rahi ho tab), app par wapas

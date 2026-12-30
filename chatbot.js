@@ -97,9 +97,9 @@ function answer(raw){
    "On your phone, tap the Install button at the top and confirm — a Mohit Institute icon will appear on your home screen. The button disappears after installing. It does not appear on PC.",
    "Phone par upar Install button dabao, phir Install confirm karo — home screen par Mohit Institute ka icon ban jayega. Install hote hi button gayab ho jayega. PC par ye button nahi aata.");
  if(has(q,"notification","notif","alert","ghanti","bell","नोटिफिकेशन"))
-  return pick("Profile → Settings में 'हर update का notification' चालू करो और browser की permission allow करो। फिर सर की सूचना, नया टेस्ट, नोट्स PDF और फ़ीस update पर phone पर notification आएगा, और app के ऊपर bell 🔔 में भी मिलेगा। App पूरी तरह बंद हो तो अगली बार खोलने पर bell में नया update दिखेगा।",
-   "Turn on 'Notification for every update' in Profile → Settings and allow the browser permission. Then Sir's updates, new tests, notes PDFs and fees changes will notify you on your phone, and also appear in the bell 🔔 at the top of the app. If the app is fully closed, the new update will show in the bell when you open it next.",
-   "Profile → Settings mein 'Har update ka notification' chalu karo aur browser ki permission allow karo. Phir Sir ki suchna, naya test, notes PDF aur fees update par phone par notification aayega, aur app ke upar bell 🔔 mein bhi milega. App poori tarah band ho to agli baar kholne par bell mein naya update dikhega.");
+  return pick("App khulte hi notification Allow karo — sirf Allow ka option aayega. Phir Sir ki suchna, test aur fees reminder phone par aayega, aur app ke upar bell mein bhi milega.",
+   "Allow notifications when the app opens — you will see only the Allow option. Then Sir's updates, tests and fees reminders will reach your phone and the bell inside the app.",
+   "App khulte hi notification Allow karo — sirf Allow ka option aayega. Phir Sir ki suchna, test aur fees reminder phone par aayega, aur app ke upar bell mein bhi milega.");
  if(has(q,"language","bhasha","भाषा","hindi kar","english kar","hinglish"))
   return pick("Profile में Settings खोलो, वहाँ हिंदी / English / Hinglish चुन सकते हो — पूरा ऐप उसी भाषा में दिखेगा, और मैं भी उसी भाषा में जवाब दूँगा।",
    "Open Settings inside Profile and choose Hindi / English / Hinglish — the whole app will show in the language you choose, and I will reply in that language too.",

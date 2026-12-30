@@ -278,12 +278,90 @@
     async adminUpdateAdmission(id, fields) {
       await ensureClient();
       const safe = {};
-      ["class_name","board","school_name"].forEach(k=>{ if(fields && k in fields) safe[k]=fields[k]; });
+      ["student_name","class_name","board","school_name","guardian_name","mobile","address"].forEach(k=>{ if(fields && k in fields) safe[k]=fields[k]; });
       safe.updated_at = new Date().toISOString();
       const { data, error } = await db.from("admission_requests")
         .update(safe).eq("id", id).select().single();
       if (error) throw error;
       return data;
+    },
+    /* ---- Fees + student remove ---- */
+    async studentFees(token) {
+      await ensureClient();
+      const { data, error } = await db.rpc("student_fees_status", { p_token: token });
+      if (error) throw error;
+      return Array.isArray(data) ? (data[0] || null) : data;
+    },
+    async adminFees() {
+      await ensureClient();
+      const { data, error } = await db.from("student_fees").select("*");
+      if (error) throw error;
+      return data;
+    },
+    async adminSaveFee(admissionId, fee) {
+      await ensureClient();
+      const { data, error } = await db.from("student_fees").upsert({
+        admission_id: admissionId,
+        total_amount: fee.total_amount,
+        paid_amount: fee.paid_amount,
+        due_date: fee.due_date || null,
+        note: fee.note || null,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "admission_id" }).select().single();
+      if (error) throw error;
+      return data;
+    },
+    async adminRemoveStudent(id) {
+      await ensureClient();
+      const { data, error } = await db.from("admission_requests")
+        .update({ status: "removed", decided_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("id", id).select().single();
+      if (error) throw error;
+      return data;
+    },
+    /* ---- Test results: bachha submit kare, admin remove kare ---- */
+    async submitResult(r) {
+      await ensureClient();
+      const { data, error } = await db.from("test_results").insert({
+        test_id: String(r.testId), title: r.title || "", subject: r.subject || "",
+        student_name: r.name, class_name: r.cls, board: r.board,
+        score: r.score, total: r.total
+      }).select().single();
+      if (error) throw error;
+      return data;
+    },
+    async myResults(name, cls, board) {
+      await ensureClient();
+      const { data, error } = await db.from("test_results").select("*")
+        .eq("student_name", name).eq("class_name", cls).eq("board", board)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    async adminResults() {
+      await ensureClient();
+      const { data, error } = await db.from("test_results").select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    async adminDeleteResult(id) {
+      await ensureClient();
+      const { error } = await db.from("test_results").delete().eq("id", id);
+      if (error) throw error;
+    },
+    /* ---- Fees reminder: admin bheje, bachhe ko apna hi dikhe ---- */
+    async adminSendFeeReminders(rows) {
+      await ensureClient();
+      const { data, error } = await db.from("fee_reminders").insert(rows).select();
+      if (error) throw error;
+      return data;
+    },
+    async studentFeeReminders(token) {
+      await ensureClient();
+      const { data, error } = await db.rpc("student_fee_reminders", { p_token: token });
+      if (error) throw error;
+      return data || [];
     },
     async adminDeleteTest(id) {
       await ensureClient();
