@@ -1635,8 +1635,7 @@ function renderReader(){
   ${index<chapters.length-1?`<button class="btn outline grow" onclick="openChapter(${index+1})">${L(`अगला अध्याय ${index+2}`,`Next Chapter ${index+2}`,`Agla Chapter ${index+2}`)} →</button>`:""}
  </div>
  <div class="btn-row reader-download-bottom">
-  ${pdf?`<a class="btn primary grow" href="${esc(pdf.file_url)}" target="_blank" rel="noopener" download>${L("सर का PDF download करो","Download sir's PDF","Sir ka PDF download karo")}</a>`:""}
-  ${(early||(notes&&notes.matched))?`<button class="btn ${pdf?"outline":"primary"} grow" onclick="downloadNotesPDF()">${L("नोट्स PDF download करो","Download notes PDF","Notes PDF download karo")}</button>`:""}
+
  </div>`;
  lang=_savedLang;
 }
@@ -1880,13 +1879,13 @@ function renderAdmin(){
    }catch(ex){err.textContent=ex.message||L("लॉगिन नहीं हुआ। ईमेल/पासवर्ड जाँचो।","Login failed. Check the email/password.","Login nahi hua. Email/password check karo.")}});
   return;
  }
- const tabs=[["overview",L("डैशबोर्ड","Dashboard","Dashboard")],["admissions",L("एडमिशन","Admission","Admission")+(admissionRequests.filter(r=>r.status==="pending").length?" ("+admissionRequests.filter(r=>r.status==="pending").length+")":"")],["fees",L("फ़ीस","Fees","Fees")],["announce",L("सूचना / छुट्टी","Updates / Holidays","Suchna / Chutti")],["notes",L("नोट्स PDF","Notes PDF","Notes PDF")],["tests",L("टेस्ट बनाओ","Create Test","Test banao")],["results",L("रिज़ल्ट","Results","Result")]];
+ const tabs=[["overview",L("डैशबोर्ड","Dashboard","Dashboard")],["admissions",L("एडमिशन","Admission","Admission")+(admissionRequests.filter(r=>r.status==="pending").length?" ("+admissionRequests.filter(r=>r.status==="pending").length+")":"")],["fees",L("फ़ीस","Fees","Fees")],["announce",L("सूचना / छुट्टी","Updates / Holidays","Suchna / Chutti")],["tests",L("टेस्ट बनाओ","Create Test","Test banao")],["results",L("रिज़ल्ट","Results","Result")]];
  page.innerHTML=`<div class="admin-shell">
   <aside class="admin-side"><div class="admin-id"><img src="logo-mark.png" alt="" width="44" height="44"><div><strong>${L("मोहित सर","Mohit Sir","Mohit Sir")}</strong><small>${L("एडमिन पैनल","Admin Panel","Admin Panel")}</small></div><span class="admin-live">LIVE</span></div>
   <nav class="admin-nav">${tabs.map(([id,label])=>`<button class="${adminTab===id?"on":""}" onclick="adminGo('${id}')">${label}</button>`).join("")}</nav>
   <div class="admin-side-foot"><button onclick="showPage(studentHomePage())">${L("छात्र ऐप देखो","View student app","Student app dekho")}</button>
   <button onclick="adminLogout()">${L("लॉगआउट","Logout","Logout")}</button></div></aside>
-  <div class="admin-main">${({overview:adminOverview,admissions:adminAdmissionsView,fees:adminFeesView,announce:adminAnnounce,notes:adminNotes,tests:adminTestsView,results:adminResultsView}[adminTab]||adminOverview)()}</div>
+  <div class="admin-main">${({overview:adminOverview,admissions:adminAdmissionsView,fees:adminFeesView,announce:adminAnnounce,tests:adminTestsView,results:adminResultsView}[adminTab]||adminOverview)()}</div>
  </div>`;
  bindAdminForms();
 }
@@ -2082,7 +2081,6 @@ function adminOverview(){
  <div class="kpi-row">
   <div class="kpi"><strong>${admissionRequests.filter(r=>r.status==="pending").length}</strong><small>${L("एडमिशन लंबित","Pending admissions","Admission pending")}</small></div>
   <div class="kpi"><strong>${announcements.length}</strong><small>${L("सूचना","Updates","Suchna")}</small></div>
-  <div class="kpi"><strong>${notesFiles.length}</strong><small>${L("नोट्स PDF","Notes PDF","Notes PDF")}</small></div>
   <div class="kpi"><strong>${adminTests.length}</strong><small>${L("टेस्ट","Tests","Test")}</small></div>
   <div class="kpi"><strong>${adminTests.filter(t=>t.status==="available").length}</strong><small>${L("लाइव टेस्ट","Live tests","Live test")}</small></div>
   <div class="kpi"><strong>${fmtMoney(admissionRequests.filter(r=>r.status==="approved").reduce((sum,r)=>sum+feeRemaining(feeOf(r.id)),0))}</strong><small>${L("कुल बची फ़ीस","Total fees remaining","Kul bachi fees")}</small></div>
@@ -2093,7 +2091,6 @@ function adminOverview(){
   <article class="admin-card"><h3>${L("एडमिशन अनुरोध","Admission requests","Admission requests")}</h3><p class="muted">${L("नए बच्चों को स्वीकार/अस्वीकार करो।","Approve or reject new students.","Naye bachhe approve/reject karo.")}</p><button class="btn primary" onclick="adminGo('admissions')">${L("एडमिशन देखो","View admissions","Admission dekho")}</button></article>
   <article class="admin-card"><h3>${L("फ़ीस देखो / लिखो","View / add fees","Fees dekho / likho")}</h3><p class="muted">${L("किसकी कितनी फ़ीस बची है और आख़िरी तारीख़ कब है।","Whose fees remain and what the due date is.","Kiski kitni fees bachi hai aur aakhri date kab hai.")}</p><button class="btn primary" onclick="adminGo('fees')">${L("फ़ीस खोलो","Open fees","Fees kholo")}</button></article>
   <article class="admin-card"><h3>${L("छुट्टी / सूचना भेजो","Send holiday / update","Chutti / suchna bhejo")}</h3><p class="muted">${L("छात्र के डैशबोर्ड पर दिखेगी।","It will appear on the student dashboard.","Student ke dashboard par dikhegi.")}</p><button class="btn primary" onclick="adminGo('announce')">${L("सूचना लिखो","Write update","Suchna likho")}</button></article>
-  <article class="admin-card"><h3>${L("नोट्स PDF अपलोड","Upload notes PDF","Notes PDF upload")}</h3><p class="muted">${L("क्लास, बोर्ड, विषय, अध्याय चुनकर PDF डालो।","Choose class, board, subject and chapter, then add the PDF.","Class, board, subject, chapter chunke PDF dalo.")}</p><button class="btn primary" onclick="adminGo('notes')">${L("PDF अपलोड करो","Upload PDF","PDF upload karo")}</button></article>
   <article class="admin-card"><h3>${L("अपना टेस्ट लगाओ","Set your test","Apna test lagao")}</h3><p class="muted">${L("सवाल तुम बनाओगे, वही छात्र को दिखेंगे।","You create the questions students will see.","Sawal tum banaoge, wahi student ko dikhenge.")}</p><button class="btn primary" onclick="adminGo('tests')">${L("टेस्ट बनाओ","Create test","Test banao")}</button></article>
  </div>`;
 }

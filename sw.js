@@ -1,4 +1,4 @@
-const CACHE="mti-shell-v71";
+const CACHE="mti-shell-v72";
 const ASSETS=["./","index.html","style.css","app.js","chatbot.js","syllabus-data.js","notes-maths-science.js","notes-sst-computer.js","notes-languages.js","notes-extra.js","notes-early.js","notes-content.js","supabase-config.js","supabase-client.js","manifest.json","logo.png","logo-mark.png","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(ASSETS.map(a=>c.add(a)))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
