@@ -18,13 +18,16 @@ function classLabel(c){return c==="PG"?"PG (Play Group)":c==="LKG"?"LKG (Lower K
 function subjectsOf(cls,board){const n=classNum(cls);
  if(n<=0)return["Hindi","English","Maths","Drawing","Rhymes"];
  if(n<=2)return["Hindi","English","Maths","EVS","Computer"];
+ if(n===3)return["Hindi","English","Maths","EVS","Computer","GK","Art"];
  if(n<=5)return["Hindi","English","Maths","EVS","Computer","GK"];
  const core=["Hindi","English","Maths","Science","Social Science","Sanskrit","Computer"];
  if(board==="UP Board"&&n>=9)return core.concat(["Home Science","Commerce","Agriculture","Drawing"]);
  return core;}
-const SUB_HI={Hindi:"हिंदी",English:"अंग्रेज़ी",Maths:"गणित",Science:"विज्ञान","Social Science":"सामाजिक विज्ञान",Sanskrit:"संस्कृत",Drawing:"चित्रकला",Rhymes:"कविताएँ",EVS:"पर्यावरण अध्ययन",Computer:"कंप्यूटर",GK:"सामान्य ज्ञान","Home Science":"गृह विज्ञान",Commerce:"वाणिज्य",Agriculture:"कृषि विज्ञान"};
-function subName(s){return lang==="hi"?(SUB_HI[s]||s):s}
+const SUB_HI={Hindi:"हिंदी",English:"अंग्रेज़ी",Maths:"गणित",Science:"विज्ञान","Social Science":"सामाजिक विज्ञान",Sanskrit:"संस्कृत",Drawing:"चित्रकला",Rhymes:"कविताएँ",EVS:"पर्यावरण अध्ययन",Computer:"कंप्यूटर",GK:"सामान्य ज्ञान",Art:"कला","Home Science":"गृह विज्ञान",Commerce:"वाणिज्य",Agriculture:"कृषि विज्ञान"};
+function subjLang(board,subject){if(subject==="Hindi")return"hi";if(board==="UP Board"&&subject!=="English")return"hi";return lang}
+function subName(s,board){const b=board||(profile?profile.board:"");return subjLang(b,s)==="hi"?(SUB_HI[s]||s):s}
 function chaptersFor(cls,sub,board){
+ if(sub==="Art"&&cls==="Class 3")return Array.from({length:9},(_,i)=>({en:"Chapter "+(i+1),hi:"अध्याय "+(i+1)}));
  const raw=(((SYL.chapters||{})[board]||{})[cls]||{})[sub]||[];
  return raw.map(e=>{const p=String(e).split("|");return{en:p[0].trim(),hi:(p[1]||p[0]).trim()}});
 }
@@ -35,7 +38,7 @@ function bookFor(cls,sub,board){return(((SYL.books||{})[board]||{})[cls]||{})[su
 function bookLabel(cls,sub,board){const b=bookFor(cls,sub,board);if(b)return b;
  if(classNum(cls)<=0)return L("Institute ka pre-primary plan","Institute pre-primary plan","Institute ka pre-primary plan");
  return L("School ki book ke hisaab se","As per the school textbook","School ki book ke hisaab se")}
-function chapterTitle(ch){return lang==="hi"?ch.hi:ch.en}
+function chapterTitle(ch,board,subject){const b=board||(profile?profile.board:"");const s=subject||(typeof notesSubject!=="undefined"?notesSubject:"");return subjLang(b,s)==="hi"?ch.hi:ch.en}
 function chapterLabel(n){return L(`अध्याय ${n}`,`Chapter ${n}`,`Chapter ${n}`)}
 
 let profile=store.get("profile",null);
@@ -153,7 +156,7 @@ async function enableNotifications(){
  if(!notifSupported()){
   toast(L("इस browser में notification नहीं चलता — app के अंदर bell में update मिलेगा।",
           "This browser does not support notifications — updates will show in the bell inside the app.",
-          "Is browser mein notification nahi chalta — app ke andar bell mein update milega."));
+          L("इस browser में notification नहीं चलता — app के अंदर bell में update मिलेगा।","Notifications do not work in this browser — updates will appear in the app bell.","Is browser mein notification nahi chalta — app ke andar bell mein update milega.")));
   notifOn=true;store.set("notifOn",true);render();return;
  }
  let perm=Notification.permission;
@@ -169,7 +172,7 @@ async function enableNotifications(){
  }else if(perm==="denied"){
   toast(L("Notification बंद है — browser की site setting से allow करो। तब तक app के bell में update मिलेगा।",
           "Notifications are blocked — allow them in the browser site settings. Till then, updates will show in the bell inside the app.",
-          "Notification band hai — browser ki site setting se allow karo. Tab tak app ke bell mein update milega."));
+          L("Notification बंद है — browser की site setting से allow करो। तब तक app के bell में update मिलेगा।","Notifications are off — allow them from the browser site settings. Until then, updates will appear in the app bell.","Notification band hai — browser ki site setting se allow karo. Tab tak app ke bell mein update milega.")));
  }
  render();
 }
@@ -322,12 +325,22 @@ function feeBadge(f){
  if(st==="soon")return`<span class="badge amber">${L("आख़िरी तारीख़ पास है","Due date is near","Aakhri date paas hai")}</span>`;
  return`<span class="badge amber">${L("फ़ीस बाकी है","Fees remaining","Fees baki hai")}</span>`;
 }
+
+function feeReminderText(msg){
+ const m=String(msg||"").match(/₹[\d,]+/);const d=String(msg||"").match(/\d{1,2} [A-Za-z]{3,} \d{4}|\d{4}-\d{2}-\d{2}/);
+ if(!m)return msg||"";
+ const amt=m[0],date=d?d[0]:"";
+ const up=profile&&profile.board==="UP Board";
+ if(up||lang==="hi")return `फ़ीस reminder: बची फ़ीस ${amt}${date?" · आख़िरी तारीख़ "+date:""}। कृपया फ़ीस जमा कर दें। — Mohit Teaching Institute`;
+ if(lang==="en")return `Fees reminder: remaining fees ${amt}${date?" · due date "+date:""}. Please deposit the fees. — Mohit Teaching Institute`;
+ return msg;
+}
 function feeReminderCardHTML(){
  const r=notifInbox.find(n=>n.type==="fees"&&!n.read);
  if(!r)return"";
  return`<article class="info-card reveal" style="border:2px solid #b3261e">
   <h3>${L("फ़ीस reminder","Fees reminder","Fees reminder")}</h3>
-  <p>${esc(r.body||"")}</p>
+  <p>${esc(feeReminderText(r.body||""))}</p>
   <button class="btn primary wide" onclick="openNotifItem('${r.id}')">${L("समझ गया","Got it","Samajh gaya")}</button>
  </article>`;
 }
@@ -366,7 +379,7 @@ async function refreshMyFee(){
    const seen=store.get("feeReminderSeen",[]);
    (rems||[]).slice().reverse().forEach(r=>{
     if(!seen.includes(r.id)){seen.push(r.id);
-     pushNotif("fees",L("फ़ीस reminder","Fees reminder","Fees reminder"),r.message||"","dashboard")}
+     pushNotif("fees",L("फ़ीस reminder","Fees reminder","Fees reminder"),feeReminderText(r.message||""),"dashboard")}
    });
    store.set("feeReminderSeen",seen.slice(-50));
   }catch(e){}}
@@ -698,20 +711,21 @@ function chapterNote(cls,subject,ch){
 /* Sir ke diye hue asli notes (PDF, chitra sahit jaise hain vaise).
    Class 1: Hindi + English dono board, Maths board ke hisaab se.
    In chapters mein hamare banaye notes nahi dikhenge. */
-const USER_PDF_NOTES={"Class 1": {"hindi": ["1vexExhEoMXPP_YqeE79pDuo4whaPoVNY", "1FgBHfnvbzq6ZptqNPaEWhI1Q9UA9tRjg", "1-oewOc0xpRswQX8J2qKnOSyETHpD2ro7", "1DJmExLbU7s1MwccTw4K-EF2GASwzWkpb", "1uNaMpWTixx__zCeDhahSJ1eDDjMvXHdQ", "1sBWmMRPBIFuaOd1sgSBILGKK7zWIbBcO", "1NZX5n-rRyMVty-3TABcnHmiYuNi58SP9", "1nBr7yREFUYVtyfAdUNQws-dGMxbr5XWI", "16WvzS2s3l5xBjooqjm-RLCOgDV3I3GU6", "1khwUL_J3NadGKOt8JHpJMhXgib0YinWW", "16LdpiTFW-wn6y6JlwBBIs39I840mhXm2", "1AkySSRXszOE5HiCgLec0eMk4OLH3IPkn", "1cuvCY25FkOI2wMiC3DfBUNx8ghWb7Bpb", "1aimi4md8b5p1E4sJoVaxb5R_BjFuOcr4", "1swPwQXqZUvvYyuKjaTG7isUQqTP99s3i", "1qMCUFvjflNFMHUUKwZ3ONe7ZB7YM6qP9", "1gAmFHf_dKXUyWqIqfE-z6mVAXtYvE7NR", "1RFa3PTHhHtl_cdgwmZxKIj7l43_fvQge", "1EW_38cthV7sdc-1tACZpGdR3DLN98enk"], "english": ["14Je6SGbLaU0unrtifQKo7f6BDlIKQSx-", "1dX8_gy7D7hOFckIYbCdOjZk-r6ykMlmt", "1WtW5Zw6BAYu3WQdqAWRiOiqRdIJmRMl2", "112eOwxGBHzS_i0ESxiuTc3WGUY0nlB7C", "1iV29Ej_0iimUEyJJqI5yaelJ9ETk70O7", "16NM-7Vb57bOHBgbuy7aT2OBF8JtR2RfB", "1vX5Sqmort_Eg7TCGJoiQleyaIdnizEGz", "1Ur9rdu9S5Wv8rkWFfDo_JFammQA1DFLE", "1ink-ZwCVwgabo6xQpbE0Jc5xdlDjYz--"], "maths_cbse": ["1EqAR_jxFt6rnPMBVMGL75FOXpT0xSv-q", "1nkx4MT2wo_kRfjNDicSGHPrRg-OZAtbs", "1h2NqhqkDracrM_G-SEuc_jLDpLBcLsUy", "1NGL3q3ja6_6oSHPd5W-SoL9anudloWEb", "1YsNtnNNLYFFPyXvx2YaEK7p5Fwty5iD4", "1RrIKX3S-qTYz_9lwgmWhgiigfKk6cBDU", "1wMpyvOHkg5-hy-ZfXYnYlp-qB0XG__Ys", "1MJToAyut5Vkgd2pBSZTZjXwJwbwVBQ-u", "1qQJ-cRbZIPf2y4IYQimMRmBKIR6gi6i9", "1pf2F-tSHKdVBLyFHafegb55pxq0ie3l2", "1f483YARI70rzt71vrtF4cX7_yWqRpTtY", "1Y-u7Xgo8C6shemcFy04em0_gI6JFCkot", "1QWH31FnkE4pvE8udCPUTE-OWpIyeF10y"], "maths_up": ["1CA0BVj-No6ePOFTUQxOl7IDA7J6syQLz", "1G19oRSt0L74L2LUAjEMD2-u-X95h6U6v", "1DTrzSVtt-wDQhkWaCGWKFSZcRW44KXks", "1n2ok34z-NdMFI-ip272jYZl5YxzUR7Hh", "1VFEMw2M5e6deFl00rjdM_piymmkAwg3N", "1XcWPozR__qzEFr4ZbH141QQQZQYeWvuC", "1_pVWr2Th0AnuTcPpPF4aO6cZ0c1-qrV8", "1Gm_GbgxQOvzpjq2kz-uOXqJsGBvCY0YD", "1BvmIf8t4c7eIYjtmjzbYwRSifVv_2qlN", "1m752BVFHhGghIg0h2XTefyGBQp4ibMC4", "1TFMrwFBZj9mRZCNbMnu477qNC7fvrVhm", "1Wi0b0fxuluWwFlDTU34fLophjhz7EPop", "1EQr4Zo-NZBoFcEqu_x0yfII7u5G0jE5y"]}, "Class 2": {"hindi": ["1JptNBMiUp-NOPNkIR57ljzSLtULcJnOF", "1f0G4G7Q_rCK6KUSF_zogFGAtYBeWef1c", "1LNQ9Jh-SDzneOB37GbqoprKHmkDYeUri", "1IM32M2v0q1UUtyBVsUaqRIu0BS7tjbJB", "1lzU6M5diEG5ht_PQQMxt1PKY3uVHxCOs", "1E5qXHA5JNA99B7T_eiTcPiSjrYPereJc", "1r4XPzezuF1GLZupsotAH7JjGNdxvLa4I", "140LBfr-TCKHZkO5TAaoJv7bsLFJzduc-", "1PTZzsMnZ8Oi9RB3004nE90VR_R13SvQs", "115ZNCDKd_6SMjfEhxPyjZ7_ysPdmhYGV", "1Whw6jQqwWBsLADD8tf7rzOQ8H9QXvSAk", "1gqi2o56bA-0v4Mf0kGJt0_p89H1TH9ZV", "19uryCW3rpPyDTHWPC0cVPBHpVO1rnt2i", "1zEELD1SYxYuorzZj99x5KHNKhYChCHRt", "1hRUUMpMwtNh52YRNm5a6feKvSm0P1tGu", "1r3k4eRd7SxEsmdP-jwMvjs2AyErW717u", "1yahMZDPfdCxQfPfxYdXcJYHAIaCMdmnj", "11H87E0Cw-ByP-sXYm76Yvy0kRpZfsZCm", "1qboFWOUXLMCMPoaza4V_C7YpcRwJEKqz", "1vVvBZBCoVKocyVF2hucWY0ewtzCYu68T", "1n2ZgsqtV-WTqotC5g0kMPKgKJzySbTo5", "1iNo-8K459C-oisu5ntABttuP_h6Bcu4-", "1TyKScF_4ptVDXAkQbtYeN_mk-ULRo4IP", "1vqtF2w5Je85z4-auPj3DsTWpl4DbaPS7", "1YA9MyDnWxmbjgNAxJLKA0ENeF_7atlBK", "1KpxYsBgr6-fRR5YLjBuNB0NWoRoIxDOy"], "english": ["1c7wzAPuSP0wV14iuSOQ-pMdIkxSnp6au", "1sXwkomwScZfn5IBdzcEGVhLx4vPn5gTw", "1C1tMyin3BJa5q9RSq2qahnz1BB1iv1PL", "1IpAxyZt--Gt8CsQh881iT4xoT_AMXEcy", "1Ojf-FFmKK9liiwkjTIWid-1EUUsWwygd", "1P9ckZHsQH-NBdhDV_ffbo7XWtNZbBpXO", "1w1d9nBYRRBY6-QmoOBgZt80bc484x1XK", "1vZ_wXjARJ6mmr4m3e5F1ahGyK8a9wYM9", "1M-4GyMf6PQwyxsQUbpHOIorqEU_Fv1B0", "1-oaD52L451Th0ih5cpFgCmfHTsVjJbgc", "1e9-Tj3evAWLOFSZsMS9eB2Pqd6ND-YKw", "1H2o92_P4S6h3UwVMJac8ek0XIwQ7WTxT", "1mCAmXU3TIT9qyLLWpCTDA1GCbP-n3inU"], "maths_cbse": ["11lqSJTZBE9i4PCQpOeV1Pxxbsjyhdn3S", "1KWngKEvp_rnN8lkvS-nxq4w5SJj03hop", "1Zzv2552SjxurUniNXr0USaEjWf4-C7bg", "19mLaAzOQF-Yhpc001Jy73_-vRyhDvWut", "1lktz9Atkg4QtLP5dBrqwlQdsVX8dLaVk", "1FXn3xw5Mbu_pM8apqRydDTdlrgKnI-NK", "1BdFfQyaZnzUcW1WczHfFtE_vEgvWWK05", "1ThcZRdTK68Lq-g9C7neR4wQcLJNrArFp", "1wkG7noXmOcDk8o2BUxJnAzmGfy_4yCAL", "1OzD-1-9NlcLpztPgUw397sv2vf17YKmS", "1FV59KElsr47QrA7wa2W6gi3nG1VQrgaR"], "maths_up": ["bhjm101", "1XDPF3dwf87W6si_y9gspf6yVcG-F_uPo", "1x_ntwmoyvJ_GGlAEnGZ8iHAA46OzaTb5", "1OC3P54JCFXDQYpVMQCKnE9uVoEN992tp", "1xXpggglZB8OnpsTEVOg5L6XZqV903skZ", "1IvMfPenNHCXtovQz-qE68jKEtNlvZgfC", "1vdobLr3NaDpArL8ZNzSVJjpi_2ssTb-w", "1QrekeCmtxMpOijS7VhwG5EN5exbHlYYV", "1TblhTDM677A1OrjAj12KV1nLP4PaLWcR", "1fIo8oJmHtb-lxSFhHZDWd4LN2uU_s8Vd", "19qyprBMVpUbRnjSoyXQ9P6P-LFJ01Ts6"]}};
+const USER_PDF_NOTES={"Class 1": {"hindi": ["1vexExhEoMXPP_YqeE79pDuo4whaPoVNY", "1FgBHfnvbzq6ZptqNPaEWhI1Q9UA9tRjg", "1-oewOc0xpRswQX8J2qKnOSyETHpD2ro7", "1DJmExLbU7s1MwccTw4K-EF2GASwzWkpb", "1uNaMpWTixx__zCeDhahSJ1eDDjMvXHdQ", "1sBWmMRPBIFuaOd1sgSBILGKK7zWIbBcO", "1NZX5n-rRyMVty-3TABcnHmiYuNi58SP9", "1nBr7yREFUYVtyfAdUNQws-dGMxbr5XWI", "16WvzS2s3l5xBjooqjm-RLCOgDV3I3GU6", "1khwUL_J3NadGKOt8JHpJMhXgib0YinWW", "16LdpiTFW-wn6y6JlwBBIs39I840mhXm2", "1AkySSRXszOE5HiCgLec0eMk4OLH3IPkn", "1cuvCY25FkOI2wMiC3DfBUNx8ghWb7Bpb", "1aimi4md8b5p1E4sJoVaxb5R_BjFuOcr4", "1swPwQXqZUvvYyuKjaTG7isUQqTP99s3i", "1qMCUFvjflNFMHUUKwZ3ONe7ZB7YM6qP9", "1gAmFHf_dKXUyWqIqfE-z6mVAXtYvE7NR", "1RFa3PTHhHtl_cdgwmZxKIj7l43_fvQge", "1EW_38cthV7sdc-1tACZpGdR3DLN98enk"], "english": ["14Je6SGbLaU0unrtifQKo7f6BDlIKQSx-", "1dX8_gy7D7hOFckIYbCdOjZk-r6ykMlmt", "1WtW5Zw6BAYu3WQdqAWRiOiqRdIJmRMl2", "112eOwxGBHzS_i0ESxiuTc3WGUY0nlB7C", "1iV29Ej_0iimUEyJJqI5yaelJ9ETk70O7", "16NM-7Vb57bOHBgbuy7aT2OBF8JtR2RfB", "1vX5Sqmort_Eg7TCGJoiQleyaIdnizEGz", "1Ur9rdu9S5Wv8rkWFfDo_JFammQA1DFLE", "1ink-ZwCVwgabo6xQpbE0Jc5xdlDjYz--"], "maths_cbse": ["1EqAR_jxFt6rnPMBVMGL75FOXpT0xSv-q", "1nkx4MT2wo_kRfjNDicSGHPrRg-OZAtbs", "1h2NqhqkDracrM_G-SEuc_jLDpLBcLsUy", "1NGL3q3ja6_6oSHPd5W-SoL9anudloWEb", "1YsNtnNNLYFFPyXvx2YaEK7p5Fwty5iD4", "1RrIKX3S-qTYz_9lwgmWhgiigfKk6cBDU", "1wMpyvOHkg5-hy-ZfXYnYlp-qB0XG__Ys", "1MJToAyut5Vkgd2pBSZTZjXwJwbwVBQ-u", "1qQJ-cRbZIPf2y4IYQimMRmBKIR6gi6i9", "1pf2F-tSHKdVBLyFHafegb55pxq0ie3l2", "1f483YARI70rzt71vrtF4cX7_yWqRpTtY", "1Y-u7Xgo8C6shemcFy04em0_gI6JFCkot", "1QWH31FnkE4pvE8udCPUTE-OWpIyeF10y"], "maths_up": ["1CA0BVj-No6ePOFTUQxOl7IDA7J6syQLz", "1G19oRSt0L74L2LUAjEMD2-u-X95h6U6v", "1DTrzSVtt-wDQhkWaCGWKFSZcRW44KXks", "1n2ok34z-NdMFI-ip272jYZl5YxzUR7Hh", "1VFEMw2M5e6deFl00rjdM_piymmkAwg3N", "1XcWPozR__qzEFr4ZbH141QQQZQYeWvuC", "1_pVWr2Th0AnuTcPpPF4aO6cZ0c1-qrV8", "1Gm_GbgxQOvzpjq2kz-uOXqJsGBvCY0YD", "1BvmIf8t4c7eIYjtmjzbYwRSifVv_2qlN", "1m752BVFHhGghIg0h2XTefyGBQp4ibMC4", "1TFMrwFBZj9mRZCNbMnu477qNC7fvrVhm", "1Wi0b0fxuluWwFlDTU34fLophjhz7EPop", "1EQr4Zo-NZBoFcEqu_x0yfII7u5G0jE5y"]}, "Class 2": {"hindi": ["1JptNBMiUp-NOPNkIR57ljzSLtULcJnOF", "1f0G4G7Q_rCK6KUSF_zogFGAtYBeWef1c", "1LNQ9Jh-SDzneOB37GbqoprKHmkDYeUri", "1IM32M2v0q1UUtyBVsUaqRIu0BS7tjbJB", "1lzU6M5diEG5ht_PQQMxt1PKY3uVHxCOs", "1E5qXHA5JNA99B7T_eiTcPiSjrYPereJc", "1r4XPzezuF1GLZupsotAH7JjGNdxvLa4I", "140LBfr-TCKHZkO5TAaoJv7bsLFJzduc-", "1PTZzsMnZ8Oi9RB3004nE90VR_R13SvQs", "115ZNCDKd_6SMjfEhxPyjZ7_ysPdmhYGV", "1Whw6jQqwWBsLADD8tf7rzOQ8H9QXvSAk", "1gqi2o56bA-0v4Mf0kGJt0_p89H1TH9ZV", "19uryCW3rpPyDTHWPC0cVPBHpVO1rnt2i", "1zEELD1SYxYuorzZj99x5KHNKhYChCHRt", "1hRUUMpMwtNh52YRNm5a6feKvSm0P1tGu", "1r3k4eRd7SxEsmdP-jwMvjs2AyErW717u", "1yahMZDPfdCxQfPfxYdXcJYHAIaCMdmnj", "11H87E0Cw-ByP-sXYm76Yvy0kRpZfsZCm", "1qboFWOUXLMCMPoaza4V_C7YpcRwJEKqz", "1vVvBZBCoVKocyVF2hucWY0ewtzCYu68T", "1n2ZgsqtV-WTqotC5g0kMPKgKJzySbTo5", "1iNo-8K459C-oisu5ntABttuP_h6Bcu4-", "1TyKScF_4ptVDXAkQbtYeN_mk-ULRo4IP", "1vqtF2w5Je85z4-auPj3DsTWpl4DbaPS7", "1YA9MyDnWxmbjgNAxJLKA0ENeF_7atlBK", "1KpxYsBgr6-fRR5YLjBuNB0NWoRoIxDOy"], "english": ["1c7wzAPuSP0wV14iuSOQ-pMdIkxSnp6au", "1sXwkomwScZfn5IBdzcEGVhLx4vPn5gTw", "1C1tMyin3BJa5q9RSq2qahnz1BB1iv1PL", "1IpAxyZt--Gt8CsQh881iT4xoT_AMXEcy", "1Ojf-FFmKK9liiwkjTIWid-1EUUsWwygd", "1P9ckZHsQH-NBdhDV_ffbo7XWtNZbBpXO", "1w1d9nBYRRBY6-QmoOBgZt80bc484x1XK", "1vZ_wXjARJ6mmr4m3e5F1ahGyK8a9wYM9", "1M-4GyMf6PQwyxsQUbpHOIorqEU_Fv1B0", "1-oaD52L451Th0ih5cpFgCmfHTsVjJbgc", "1e9-Tj3evAWLOFSZsMS9eB2Pqd6ND-YKw", "1H2o92_P4S6h3UwVMJac8ek0XIwQ7WTxT", "1mCAmXU3TIT9qyLLWpCTDA1GCbP-n3inU"], "maths_cbse": ["11lqSJTZBE9i4PCQpOeV1Pxxbsjyhdn3S", "1KWngKEvp_rnN8lkvS-nxq4w5SJj03hop", "1Zzv2552SjxurUniNXr0USaEjWf4-C7bg", "19mLaAzOQF-Yhpc001Jy73_-vRyhDvWut", "1lktz9Atkg4QtLP5dBrqwlQdsVX8dLaVk", "1FXn3xw5Mbu_pM8apqRydDTdlrgKnI-NK", "1BdFfQyaZnzUcW1WczHfFtE_vEgvWWK05", "1ThcZRdTK68Lq-g9C7neR4wQcLJNrArFp", "1wkG7noXmOcDk8o2BUxJnAzmGfy_4yCAL", "1OzD-1-9NlcLpztPgUw397sv2vf17YKmS", "1FV59KElsr47QrA7wa2W6gi3nG1VQrgaR"], "maths_up": ["bhjm101", "1XDPF3dwf87W6si_y9gspf6yVcG-F_uPo", "1x_ntwmoyvJ_GGlAEnGZ8iHAA46OzaTb5", "1OC3P54JCFXDQYpVMQCKnE9uVoEN992tp", "1xXpggglZB8OnpsTEVOg5L6XZqV903skZ", "1IvMfPenNHCXtovQz-qE68jKEtNlvZgfC", "1vdobLr3NaDpArL8ZNzSVJjpi_2ssTb-w", "1QrekeCmtxMpOijS7VhwG5EN5exbHlYYV", "1TblhTDM677A1OrjAj12KV1nLP4PaLWcR", "1fIo8oJmHtb-lxSFhHZDWd4LN2uU_s8Vd", "19qyprBMVpUbRnjSoyXQ9P6P-LFJ01Ts6"]}, "Class 3": {"hindi": ["1Hf0cStLkZXowF8AG9aLfpy89MJauF3y-", "1PXqgcENMMRTBzBPnCqD4FOKyFrB8ebia", "1UA-KTnqyBQLMH6LdGsp9iDfrr05BJ7RT", "1n50As8E0c3lc9ctW8clExpfqcLuvZbEG", "1g_1SEfq_s-8X_7-9AZjCyMS1wtaVHgFv", "1b2VYK0Io7Ef8Dpdq7EFTZfERnaxM8xYH", "10w0x2Libd0qUYO-jkYxOq3bNyXhA6NIS", "1VtQkx2wR3K1AsQdRKtOMX24yhSaiSjnd", "1uLQ-aCMUFh873dAyxVdQRDDx8i0s7tmR", "1GuMO8dWWMF5TtfmMNCMScSAl0CeQj_t7", "1C2bUczbJMSAQGY8jFwOTuZyvvYStlGub", "1iDDwMz-Z01cRSgd85oOyeNbrQ7k93qwF", "1HFZIJM7crIyfDlDrfMP7WD5d-4DFMDsm", "1GLk0vjVNkEP5gG8sXNSaR_aN1i4ZIqTX", "1HFVg-ySVAQOhawlcRMXx6UZ9seawmYr4", "1ieOd6oUVcsSRh1zrgiiAnSOmDrZIbVzH", "1CtwT9N4LPKAsOkDPzqGt_f8dPzPT7dk3", "1r-9oCeRPB7vsa3CT96clxOAmfGPHryFE"], "english": ["138h1q6gvwspgmRyzcu6-neJraNt6K_U8", "1qtWayl5ww-6WlzLv8_OAA4ridgZIsanI", "1HnaUwQucSezGTiEuoc9gqnzCRGYUKt4b", "1YvGQ8va5v6gMKp1kdL8QD109T77PcU2w", "1VP7BwE1A_qv14jbK9Do4vp6k9qXiEQbR", "1yCEPFPnYTigfaEzyCvTVgYL99S0izlrC", "1YkPLui88SWirtkYA-3o_BFB_o6VRU3ZN", "15Iky3J0FELb--a6utDDzyNH_OK6zaiCy", "1D7SntNKXJdwGY9c2eGS9EPBsUin7dEo2", "1h3ae5SOErB7Wy_1jaOhu1vMae4atwxx4", "1o7BRwNy5T9W6r_Beqmfm64Lp4K7H8YHY", "1K7hF3rwK5SVBAXKLTVC1bIOgPKGcTod2"], "maths_up": ["1Ns39VjQkdSN1OHvhoi3qe3EVTiK_QKhP", "1HIdGW-G6ZiwM2PePx4unWciYBS5OiU5v", "1WIQWreZKpX_WsTLYPwoF5pNkYrsAFOKV", "11_WaZG-kBGCgogX2QDP3poH3_vZDAXjI", "1voGQdXUNA1Edo6Ls3uem-B27i3vG30d-", "11UCmPfiyxlscen-v5_DdVVw7QaSf6aqX", "1m4vfNHkPUR3pgtUih9YzpN_LweGyGD_I", "chmm108", "1qW_mytV6PafhKtBU2VIro2DNwsBIHtdS", "1ST2JJiv8Q_RTxga1aoJR_sDWuND32Lc7", "1xRa7x9rrIJvzuU8r2k56w_A6lshML8Ga", "1yjfRQzTWk6KOyukT0AcVPq_z_QFzsuo7", "15yXRnbOCHkh27enKGzNhkgCmKNdojn1F", "1DMuuBzZraRPjvI-chMRYZ15Usk4wlRKP"], "art": ["1wueLEzf7rfIFhEcBSx4HCm-o6DwkZZEK", "1kA7qUGGGC1xDs2DVOUuU7KxEUXoYX95Z", "1fUQniqYXtc6EqExMbg41JmX6YklqoRQw", "1bHxXe4B9qg7NTz472smek4xz51svGs1g", "1cJGIe24Iytvc8oS7zny--mxlzAGikdFt", "1Iuk6k1UtwwEIaWxz-tuD89LW4Po9gU7I", "12qCvzLWEMHdIJdcxDyehlF6NEiisPsci", "1JE6SKNfc38DR7z5Jj1i6JraSQnyp4bOe", "1c0lMajMcnq5ALWOTxIRmMgLT1eb6mKeR"], "maths_cbse": ["cemm101", "cemm102", "cemm103", "cemm104", "cemm105", "cemm106", "cemm107", "cemm108", "cemm109", "cemm110", "cemm111", "cemm112", "cemm113", "cemm114"]}};
 function userPdfFor(cls,subject,index){
  const byClass=USER_PDF_NOTES[cls];if(!byClass)return null;
  let arr=null;
  if(subject==="Hindi")arr=byClass.hindi;
  else if(subject==="English")arr=byClass.english;
  else if(subject==="Maths")arr=(profile&&profile.board==="UP Board")?(byClass.maths_up||byClass.maths):(byClass.maths_cbse||byClass.maths);
+ else if(subject==="Art")arr=byClass.art;
  if(!arr||!arr[index])return null;
  return "https://drive.google.com/file/d/"+arr[index]+"/view";
 }
 function userPdfHTML(subject,ch,index){
  const cls=profile.cls;
- const key=subject==="Hindi"?"hindi":subject==="English"?"english":(profile.board==="UP Board"?"maths_up":"maths_cbse");
- const folder=cls==="Class 1"?"c1-strip":"c2-strip";
+ const key=subject==="Hindi"?"hindi":subject==="English"?"english":subject==="Art"?"art":(profile.board==="UP Board"?"maths_up":"maths_cbse");
+ const folder="c"+classNum(cls)+"-strip";
  const src=folder+"/"+key+"/ch"+(index+1)+".jpg";
  return `<img src="${src}" alt="${esc(chapterTitle(ch))}" style="width:100%;height:auto;display:block;border-radius:10px;background:#fff" loading="lazy" onerror="this.outerHTML='<div class=empty><span>!</span><h3>Page nahi khule</h3><p>Net check karke phir chapter kholo.</p></div>'">`;
 }
@@ -721,6 +735,7 @@ function hasChapterContent(cls,subject,ch){
   if(userPdfFor(cls,subject,idx))return true;
   if(classNum(cls)===1)return false;
   if(classNum(cls)===2&&["Hindi","English","Maths"].includes(subject))return false;
+  if(classNum(cls)===3&&["Hindi","English","Maths","Art"].includes(subject))return false;
  }
  if(chapterNote(cls,subject,ch))return true;
  if(classNum(cls)<=0)return true; /* PG/LKG/UKG activity notes */
@@ -728,12 +743,12 @@ function hasChapterContent(cls,subject,ch){
  return topicMatches(subject,(ch.en+" "+ch.hi).toLowerCase()).length>0;
 }
 function detailedNotes(cls,subject,ch){
- if(classNum(cls)===1||(classNum(cls)===2&&["Hindi","English","Maths"].includes(subject)))return{paras:[],about:"",defs:[],points:[],formulas:[],examples:[],qa:[],mistakes:[],matched:false,mcq:[],revision:[],practice:[]};
+ if(classNum(cls)===1||(classNum(cls)===2&&["Hindi","English","Maths"].includes(subject))||(classNum(cls)===3&&["Hindi","English","Maths","Art"].includes(subject)))return{paras:[],about:"",defs:[],points:[],formulas:[],examples:[],qa:[],mistakes:[],matched:false,mcq:[],revision:[],practice:[]};
  const title=ch.en,hi=ch.hi,text=(title+" "+hi).toLowerCase();
  /* Chapter ka apna taiyaar content ho to wahi — sabse pehle */
  const own=chapterNote(cls,subject,ch);
  if(own){
-  const src=own[lang]||own.hg, junior=classNum(cls)<=5;
+  const src=own[subjLang(profile?profile.board:"",subject)]||own.hg, junior=classNum(cls)<=5;
   return{paras:src.paras||[],about:(src.paras||[]).join("\n\n"),defs:src.defs||[],
    points:src.points||[],formulas:src.formulas||[],examples:src.examples||[],
    qa:src.qa||[],mistakes:src.mistakes||[],matched:true,
@@ -1907,12 +1922,12 @@ function adminSyllabusView(){
   L("क्लास चुनो, उस क्लास का syllabus सीधा यहाँ दिखेगा।","Select a class to see its syllabus directly here.","Class chuno, us class ka syllabus seedha yahan dikhega."))+`
  <button class="btn primary wide" onclick="adminSylClassPopup()">${esc(classLabel(adminSylCls))} — ${L("क्लास बदलो","Change class","Class badlo")}</button>
  <div class="chips scroll" style="margin-top:10px">${BOARDS.map(b=>`<button class="${adminSylBoard===b?"on":""}" onclick="adminSylBoard='${b}';adminSylSubject='';renderAdmin()">${esc(b)}</button>`).join("")}
- ${subs.map(s=>`<button class="${adminSylSubject===s?"on":""}" onclick="adminSylSubject='${s}';renderAdmin()">${esc(subName(s))}</button>`).join("")}</div>
+ ${subs.map(s=>`<button class="${adminSylSubject===s?"on":""}" onclick="adminSylSubject='${s}';renderAdmin()">${esc(subName(s,adminSylBoard))}</button>`).join("")}</div>
  <div class="book-index" style="margin-top:14px">
   <div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div>
   <strong>${esc(adminSylBoard)} ${L("पाठ्यक्रम","Syllabus","Syllabus")} ${esc(SYL.session||"2026-27")}</strong>
   <small>${esc(classLabel(adminSylCls))} · ${subs.length} ${L("विषय","subjects","subjects")} · ${total} ${L("अध्याय","chapters","chapters")}</small></div></div>
-  <h3 class="syllabus-head">${esc(subName(adminSylSubject))}${book?" · "+esc(book):""}</h3>
+  <h3 class="syllabus-head">${esc(subName(adminSylSubject,adminSylBoard))}${book?" · "+esc(book):""}</h3>
   ${chapters.length?chapters.map((ch,i)=>`
    <div class="chapter-row"><span class="num">${i+1}</span>
     <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong></div>
@@ -2079,7 +2094,7 @@ async function sendFeeReminders(onlyId){
  if(!students.length){toast(L("किसी की फ़ीस बाकी नहीं है — reminder भेजने की ज़रूरत नहीं","No one has fees due — no reminder needed","Kisi ki fees baki nahi hai — reminder bhejne ki zaroorat nahi"));return}
  if(!confirm(L(`${students.length} student को fees reminder भेज दें?`,`Send a fees reminder to ${students.length} student(s)?`,`${students.length} student ko fees reminder bhej dein?`)))return;
  const rows=students.map(r=>{const f=feeOf(r.id);return{admission_id:r.id,
-  message:`Fees reminder: bachi fees ${fmtMoney(feeRemaining(f))}${f&&f.due_date?" · aakhri date "+fmtDate(f.due_date):""}. Kripya fees jama kar dein. — Mohit Teaching Institute`}});
+  message:r.board==="UP Board"?`फ़ीस reminder: बची फ़ीस ${fmtMoney(feeRemaining(f))}${f&&f.due_date?" · आख़िरी तारीख़ "+fmtDate(f.due_date):""}। कृपया फ़ीस जमा कर दें। — Mohit Teaching Institute`:`Fees reminder: remaining fees ${fmtMoney(feeRemaining(f))}${f&&f.due_date?" · due date "+fmtDate(f.due_date):""}. Please deposit the fees. — Mohit Teaching Institute`}});
  try{
   await window.MTI_BACKEND.adminSendFeeReminders(rows);
   /* Band app par bhi notification — push setup ho to jayega */
