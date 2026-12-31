@@ -711,7 +711,7 @@ function userPdfFor(cls,subject,index){
 function userPdfHTML(subject,ch,index){
  const cls=profile.cls;
  const key=subject==="Hindi"?"hindi":subject==="English"?"english":(profile.board==="UP Board"?"maths_up":"maths_cbse");
- const folder=cls==="Class 1"?"notes-img/c1-strip":"notes-img/c2-strip";
+ const folder=cls==="Class 1"?"c1-strip":"c2-strip";
  const src=folder+"/"+key+"/ch"+(index+1)+".jpg";
  return `<img src="${src}" alt="${esc(chapterTitle(ch))}" style="width:100%;height:auto;display:block;border-radius:10px;background:#fff" loading="lazy" onerror="this.outerHTML='<div class=empty><span>!</span><h3>Page nahi khule</h3><p>Net check karke phir chapter kholo.</p></div>'">`;
 }
