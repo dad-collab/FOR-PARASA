@@ -24,7 +24,7 @@ function subjectsOf(cls,board){const n=classNum(cls);
  if(board==="UP Board"&&n>=9)return core.concat(["Home Science","Commerce","Agriculture","Drawing"]);
  return core;}
 const SUB_HI={Hindi:"हिंदी",English:"अंग्रेज़ी",Maths:"गणित",Science:"विज्ञान","Social Science":"सामाजिक विज्ञान",Sanskrit:"संस्कृत",Drawing:"चित्रकला",Rhymes:"कविताएँ",EVS:"पर्यावरण अध्ययन",Computer:"कंप्यूटर",GK:"सामान्य ज्ञान",Art:"कला","Home Science":"गृह विज्ञान",Commerce:"वाणिज्य",Agriculture:"कृषि विज्ञान"};
-function subjLang(board,subject){if(subject==="Hindi")return"hi";if(board==="UP Board"&&subject!=="English")return"hi";return lang}
+function subjLang(board,subject){if(subject==="Hindi")return"hi";if(board==="UP Board")return subject==="English"?"en":"hi";if(board==="CBSE")return"en";return lang}
 function subName(s,board){const b=board||(profile?profile.board:"");return subjLang(b,s)==="hi"?(SUB_HI[s]||s):s}
 function chaptersFor(cls,sub,board){
  if(sub==="Art"&&cls==="Class 3")return Array.from({length:9},(_,i)=>({en:"Chapter "+(i+1),hi:"अध्याय "+(i+1)}));
