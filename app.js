@@ -694,13 +694,40 @@ function chapterNote(cls,subject,ch){
  if(idx<0)return null;
  return all[board+"|"+cls+"|"+subject+"|"+idx]||all[cls+"|"+subject+"|"+idx]||null;
 }
+
+/* Sir ke diye hue asli notes (PDF, chitra sahit jaise hain vaise).
+   Class 1: Hindi + English dono board, Maths board ke hisaab se.
+   In chapters mein hamare banaye notes nahi dikhenge. */
+const USER_PDF_NOTES={"hindi": ["1vexExhEoMXPP_YqeE79pDuo4whaPoVNY", "1FgBHfnvbzq6ZptqNPaEWhI1Q9UA9tRjg", "1-oewOc0xpRswQX8J2qKnOSyETHpD2ro7", "1DJmExLbU7s1MwccTw4K-EF2GASwzWkpb", "1uNaMpWTixx__zCeDhahSJ1eDDjMvXHdQ", "1sBWmMRPBIFuaOd1sgSBILGKK7zWIbBcO", "1NZX5n-rRyMVty-3TABcnHmiYuNi58SP9", "1nBr7yREFUYVtyfAdUNQws-dGMxbr5XWI", "16WvzS2s3l5xBjooqjm-RLCOgDV3I3GU6", "1khwUL_J3NadGKOt8JHpJMhXgib0YinWW", "16LdpiTFW-wn6y6JlwBBIs39I840mhXm2", "1AkySSRXszOE5HiCgLec0eMk4OLH3IPkn", "1cuvCY25FkOI2wMiC3DfBUNx8ghWb7Bpb", "1aimi4md8b5p1E4sJoVaxb5R_BjFuOcr4", "1swPwQXqZUvvYyuKjaTG7isUQqTP99s3i", "1qMCUFvjflNFMHUUKwZ3ONe7ZB7YM6qP9", "1gAmFHf_dKXUyWqIqfE-z6mVAXtYvE7NR", "1RFa3PTHhHtl_cdgwmZxKIj7l43_fvQge", "1EW_38cthV7sdc-1tACZpGdR3DLN98enk"], "english": ["14Je6SGbLaU0unrtifQKo7f6BDlIKQSx-", "1dX8_gy7D7hOFckIYbCdOjZk-r6ykMlmt", "1WtW5Zw6BAYu3WQdqAWRiOiqRdIJmRMl2", "112eOwxGBHzS_i0ESxiuTc3WGUY0nlB7C", "1iV29Ej_0iimUEyJJqI5yaelJ9ETk70O7", "16NM-7Vb57bOHBgbuy7aT2OBF8JtR2RfB", "1vX5Sqmort_Eg7TCGJoiQleyaIdnizEGz", "1Ur9rdu9S5Wv8rkWFfDo_JFammQA1DFLE", "1ink-ZwCVwgabo6xQpbE0Jc5xdlDjYz--"], "maths_cbse": ["1EqAR_jxFt6rnPMBVMGL75FOXpT0xSv-q", "1nkx4MT2wo_kRfjNDicSGHPrRg-OZAtbs", "1h2NqhqkDracrM_G-SEuc_jLDpLBcLsUy", "1NGL3q3ja6_6oSHPd5W-SoL9anudloWEb", "1YsNtnNNLYFFPyXvx2YaEK7p5Fwty5iD4", "1RrIKX3S-qTYz_9lwgmWhgiigfKk6cBDU", "1wMpyvOHkg5-hy-ZfXYnYlp-qB0XG__Ys", "1MJToAyut5Vkgd2pBSZTZjXwJwbwVBQ-u", "1qQJ-cRbZIPf2y4IYQimMRmBKIR6gi6i9", "1pf2F-tSHKdVBLyFHafegb55pxq0ie3l2", "1f483YARI70rzt71vrtF4cX7_yWqRpTtY", "1Y-u7Xgo8C6shemcFy04em0_gI6JFCkot", "1QWH31FnkE4pvE8udCPUTE-OWpIyeF10y"], "maths_up": ["1CA0BVj-No6ePOFTUQxOl7IDA7J6syQLz", "1G19oRSt0L74L2LUAjEMD2-u-X95h6U6v", "1DTrzSVtt-wDQhkWaCGWKFSZcRW44KXks", "1n2ok34z-NdMFI-ip272jYZl5YxzUR7Hh", "1VFEMw2M5e6deFl00rjdM_piymmkAwg3N", "1XcWPozR__qzEFr4ZbH141QQQZQYeWvuC", "1_pVWr2Th0AnuTcPpPF4aO6cZ0c1-qrV8", "1Gm_GbgxQOvzpjq2kz-uOXqJsGBvCY0YD", "1BvmIf8t4c7eIYjtmjzbYwRSifVv_2qlN", "1m752BVFHhGghIg0h2XTefyGBQp4ibMC4", "1TFMrwFBZj9mRZCNbMnu477qNC7fvrVhm", "1Wi0b0fxuluWwFlDTU34fLophjhz7EPop", "1EQr4Zo-NZBoFcEqu_x0yfII7u5G0jE5y"]};
+function userPdfFor(cls,subject,index){
+ if(classNum(cls)!==1)return null;
+ let arr=null;
+ if(subject==="Hindi")arr=USER_PDF_NOTES.hindi;
+ else if(subject==="English")arr=USER_PDF_NOTES.english;
+ else if(subject==="Maths")arr=(profile&&profile.board==="UP Board")?USER_PDF_NOTES.maths_up:USER_PDF_NOTES.maths_cbse;
+ if(!arr||!arr[index])return null;
+ return "https://drive.google.com/file/d/"+arr[index]+"/view";
+}
+function userPdfHTML(subject,ch,index){
+ const url=userPdfFor(profile.cls,subject,index);
+ const preview=url.replace("/view","/preview");
+ return `<div class="pdf-viewer">
+ <iframe src="${preview}" title="Notes PDF" loading="lazy" allow="autoplay" style="width:100%;height:72vh;border:0;border-radius:14px;background:#fff"></iframe>
+ <a class="btn primary wide" style="margin-top:10px" href="${url}" target="_blank" rel="noopener">${L("बड़ा करके पढ़ो (पूरी screen)","Read full screen","Bada karke padho (poori screen)")}</a>
+ </div>`;
+}
 function hasChapterContent(cls,subject,ch){
+ if(classNum(cls)===1){
+  const idx=chaptersFor(cls,subject,profile?profile.board:"CBSE").findIndex(x=>x.en===ch.en);
+  return !!userPdfFor(cls,subject,idx);
+ }
  if(chapterNote(cls,subject,ch))return true;
  if(classNum(cls)<=0)return true; /* PG/LKG/UKG activity notes */
  if(classNum(cls)===1&&["Hindi","English","Maths","Computer"].includes(subject)&&class1Notes(subject,ch))return true;
  return topicMatches(subject,(ch.en+" "+ch.hi).toLowerCase()).length>0;
 }
 function detailedNotes(cls,subject,ch){
+ if(classNum(cls)===1)return{paras:[],about:"",defs:[],points:[],formulas:[],examples:[],qa:[],mistakes:[],matched:false,mcq:[],revision:[],practice:[]};
  const title=ch.en,hi=ch.hi,text=(title+" "+hi).toLowerCase();
  /* Chapter ka apna taiyaar content ho to wahi — sabse pehle */
  const own=chapterNote(cls,subject,ch);
@@ -1599,7 +1626,7 @@ function renderReader(){
  <article class="book-page" id="printArea">
   <p class="eyebrow">${chapterLabel(index+1)} · ${esc(subName(subject))} · ${esc(classLabel(profile.cls))} · ${esc(profile.board)}</p>
   <h1><span class="reader-chapter-label">${chapterLabel(index+1)}:</span> ${esc(chapterTitle(ch))}</h1>
-  ${early?earlyNotesHTML(subject,ch,index):(notes&&!notes.matched&&!pdf)?`<div class="empty"><span>!</span><h3>${L("Content coming soon","Content coming soon","Content coming soon")}</h3><p>${L("इस अध्याय के नोट्स अभी तैयार नहीं हैं। गलत या दूसरी class/board का content नहीं दिखाया जाएगा — नोट्स बनते ही यहाँ आ जाएँगे।","Notes for this chapter are not ready yet. Wrong or another class/board content will not be shown — the notes will appear here as soon as they are ready.","Is chapter ke notes abhi taiyaar nahi hain. Galat ya doosri class/board ka content nahi dikhaya jayega — notes bante hi yahan aa jayenge.")}</p></div>`:revisionNotesHTML(subject,ch,index,notes)}
+  ${userPdfFor(profile.cls,subject,index)?userPdfHTML(subject,ch,index):early?earlyNotesHTML(subject,ch,index):(notes&&!notes.matched&&!pdf)?`<div class="empty"><span>!</span><h3>${L("Content coming soon","Content coming soon","Content coming soon")}</h3><p>${L("इस अध्याय के नोट्स अभी तैयार नहीं हैं। गलत या दूसरी class/board का content नहीं दिखाया जाएगा — नोट्स बनते ही यहाँ आ जाएँगे।","Notes for this chapter are not ready yet. Wrong or another class/board content will not be shown — the notes will appear here as soon as they are ready.","Is chapter ke notes abhi taiyaar nahi hain. Galat ya doosri class/board ka content nahi dikhaya jayega — notes bante hi yahan aa jayenge.")}</p></div>`:revisionNotesHTML(subject,ch,index,notes)}
   <p class="source-note">${(!early&&notes&&!notes.matched&&!pdf)?L("Chapter list official syllabus के order में है। नोट्स तैयार होते ही इसी chapter में आ जाएँगे।","The chapter list follows the official syllabus order. Notes will appear in this chapter as soon as they are ready.","Chapter list official syllabus ke order mein hai. Notes taiyaar hote hi isi chapter mein aa jayenge."):early?L("ये छोटी कक्षा की activity है — तस्वीर, बोलना और tracing। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","This is an early-class activity — pictures, speaking and tracing. When sir uploads a PDF, it will appear with the chapter.","Ye chhoti class ki activity hai — tasveer, bolna aur tracing. Sir PDF dalenge to chapter ke saath asli PDF bhi milega."):L("ये revision notes अपने शब्दों में हैं, किताब या किसी website की copy नहीं। सर PDF डालेंगे तो अध्याय के साथ असली PDF भी मिलेगा।","These revision notes are in our own words, not a copy of the book or any website. When sir uploads a PDF, it will appear with the chapter.","Ye revision notes apne shabdon mein hain, book ya kisi website ki copy nahi. Sir PDF dalenge to chapter ke saath asli PDF bhi milega.")}</p>
  </article>
  <div class="btn-row" style="margin-top:12px">
