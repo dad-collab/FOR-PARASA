@@ -698,59 +698,29 @@ function chapterNote(cls,subject,ch){
 /* Sir ke diye hue asli notes (PDF, chitra sahit jaise hain vaise).
    Class 1: Hindi + English dono board, Maths board ke hisaab se.
    In chapters mein hamare banaye notes nahi dikhenge. */
-const USER_PDF_NOTES={"hindi": ["1vexExhEoMXPP_YqeE79pDuo4whaPoVNY", "1FgBHfnvbzq6ZptqNPaEWhI1Q9UA9tRjg", "1-oewOc0xpRswQX8J2qKnOSyETHpD2ro7", "1DJmExLbU7s1MwccTw4K-EF2GASwzWkpb", "1uNaMpWTixx__zCeDhahSJ1eDDjMvXHdQ", "1sBWmMRPBIFuaOd1sgSBILGKK7zWIbBcO", "1NZX5n-rRyMVty-3TABcnHmiYuNi58SP9", "1nBr7yREFUYVtyfAdUNQws-dGMxbr5XWI", "16WvzS2s3l5xBjooqjm-RLCOgDV3I3GU6", "1khwUL_J3NadGKOt8JHpJMhXgib0YinWW", "16LdpiTFW-wn6y6JlwBBIs39I840mhXm2", "1AkySSRXszOE5HiCgLec0eMk4OLH3IPkn", "1cuvCY25FkOI2wMiC3DfBUNx8ghWb7Bpb", "1aimi4md8b5p1E4sJoVaxb5R_BjFuOcr4", "1swPwQXqZUvvYyuKjaTG7isUQqTP99s3i", "1qMCUFvjflNFMHUUKwZ3ONe7ZB7YM6qP9", "1gAmFHf_dKXUyWqIqfE-z6mVAXtYvE7NR", "1RFa3PTHhHtl_cdgwmZxKIj7l43_fvQge", "1EW_38cthV7sdc-1tACZpGdR3DLN98enk"], "english": ["14Je6SGbLaU0unrtifQKo7f6BDlIKQSx-", "1dX8_gy7D7hOFckIYbCdOjZk-r6ykMlmt", "1WtW5Zw6BAYu3WQdqAWRiOiqRdIJmRMl2", "112eOwxGBHzS_i0ESxiuTc3WGUY0nlB7C", "1iV29Ej_0iimUEyJJqI5yaelJ9ETk70O7", "16NM-7Vb57bOHBgbuy7aT2OBF8JtR2RfB", "1vX5Sqmort_Eg7TCGJoiQleyaIdnizEGz", "1Ur9rdu9S5Wv8rkWFfDo_JFammQA1DFLE", "1ink-ZwCVwgabo6xQpbE0Jc5xdlDjYz--"], "maths_cbse": ["1EqAR_jxFt6rnPMBVMGL75FOXpT0xSv-q", "1nkx4MT2wo_kRfjNDicSGHPrRg-OZAtbs", "1h2NqhqkDracrM_G-SEuc_jLDpLBcLsUy", "1NGL3q3ja6_6oSHPd5W-SoL9anudloWEb", "1YsNtnNNLYFFPyXvx2YaEK7p5Fwty5iD4", "1RrIKX3S-qTYz_9lwgmWhgiigfKk6cBDU", "1wMpyvOHkg5-hy-ZfXYnYlp-qB0XG__Ys", "1MJToAyut5Vkgd2pBSZTZjXwJwbwVBQ-u", "1qQJ-cRbZIPf2y4IYQimMRmBKIR6gi6i9", "1pf2F-tSHKdVBLyFHafegb55pxq0ie3l2", "1f483YARI70rzt71vrtF4cX7_yWqRpTtY", "1Y-u7Xgo8C6shemcFy04em0_gI6JFCkot", "1QWH31FnkE4pvE8udCPUTE-OWpIyeF10y"], "maths_up": ["1CA0BVj-No6ePOFTUQxOl7IDA7J6syQLz", "1G19oRSt0L74L2LUAjEMD2-u-X95h6U6v", "1DTrzSVtt-wDQhkWaCGWKFSZcRW44KXks", "1n2ok34z-NdMFI-ip272jYZl5YxzUR7Hh", "1VFEMw2M5e6deFl00rjdM_piymmkAwg3N", "1XcWPozR__qzEFr4ZbH141QQQZQYeWvuC", "1_pVWr2Th0AnuTcPpPF4aO6cZ0c1-qrV8", "1Gm_GbgxQOvzpjq2kz-uOXqJsGBvCY0YD", "1BvmIf8t4c7eIYjtmjzbYwRSifVv_2qlN", "1m752BVFHhGghIg0h2XTefyGBQp4ibMC4", "1TFMrwFBZj9mRZCNbMnu477qNC7fvrVhm", "1Wi0b0fxuluWwFlDTU34fLophjhz7EPop", "1EQr4Zo-NZBoFcEqu_x0yfII7u5G0jE5y"]};
+const USER_PDF_NOTES={"Class 1": {"hindi": ["1vexExhEoMXPP_YqeE79pDuo4whaPoVNY", "1FgBHfnvbzq6ZptqNPaEWhI1Q9UA9tRjg", "1-oewOc0xpRswQX8J2qKnOSyETHpD2ro7", "1DJmExLbU7s1MwccTw4K-EF2GASwzWkpb", "1uNaMpWTixx__zCeDhahSJ1eDDjMvXHdQ", "1sBWmMRPBIFuaOd1sgSBILGKK7zWIbBcO", "1NZX5n-rRyMVty-3TABcnHmiYuNi58SP9", "1nBr7yREFUYVtyfAdUNQws-dGMxbr5XWI", "16WvzS2s3l5xBjooqjm-RLCOgDV3I3GU6", "1khwUL_J3NadGKOt8JHpJMhXgib0YinWW", "16LdpiTFW-wn6y6JlwBBIs39I840mhXm2", "1AkySSRXszOE5HiCgLec0eMk4OLH3IPkn", "1cuvCY25FkOI2wMiC3DfBUNx8ghWb7Bpb", "1aimi4md8b5p1E4sJoVaxb5R_BjFuOcr4", "1swPwQXqZUvvYyuKjaTG7isUQqTP99s3i", "1qMCUFvjflNFMHUUKwZ3ONe7ZB7YM6qP9", "1gAmFHf_dKXUyWqIqfE-z6mVAXtYvE7NR", "1RFa3PTHhHtl_cdgwmZxKIj7l43_fvQge", "1EW_38cthV7sdc-1tACZpGdR3DLN98enk"], "english": ["14Je6SGbLaU0unrtifQKo7f6BDlIKQSx-", "1dX8_gy7D7hOFckIYbCdOjZk-r6ykMlmt", "1WtW5Zw6BAYu3WQdqAWRiOiqRdIJmRMl2", "112eOwxGBHzS_i0ESxiuTc3WGUY0nlB7C", "1iV29Ej_0iimUEyJJqI5yaelJ9ETk70O7", "16NM-7Vb57bOHBgbuy7aT2OBF8JtR2RfB", "1vX5Sqmort_Eg7TCGJoiQleyaIdnizEGz", "1Ur9rdu9S5Wv8rkWFfDo_JFammQA1DFLE", "1ink-ZwCVwgabo6xQpbE0Jc5xdlDjYz--"], "maths_cbse": ["1EqAR_jxFt6rnPMBVMGL75FOXpT0xSv-q", "1nkx4MT2wo_kRfjNDicSGHPrRg-OZAtbs", "1h2NqhqkDracrM_G-SEuc_jLDpLBcLsUy", "1NGL3q3ja6_6oSHPd5W-SoL9anudloWEb", "1YsNtnNNLYFFPyXvx2YaEK7p5Fwty5iD4", "1RrIKX3S-qTYz_9lwgmWhgiigfKk6cBDU", "1wMpyvOHkg5-hy-ZfXYnYlp-qB0XG__Ys", "1MJToAyut5Vkgd2pBSZTZjXwJwbwVBQ-u", "1qQJ-cRbZIPf2y4IYQimMRmBKIR6gi6i9", "1pf2F-tSHKdVBLyFHafegb55pxq0ie3l2", "1f483YARI70rzt71vrtF4cX7_yWqRpTtY", "1Y-u7Xgo8C6shemcFy04em0_gI6JFCkot", "1QWH31FnkE4pvE8udCPUTE-OWpIyeF10y"], "maths_up": ["1CA0BVj-No6ePOFTUQxOl7IDA7J6syQLz", "1G19oRSt0L74L2LUAjEMD2-u-X95h6U6v", "1DTrzSVtt-wDQhkWaCGWKFSZcRW44KXks", "1n2ok34z-NdMFI-ip272jYZl5YxzUR7Hh", "1VFEMw2M5e6deFl00rjdM_piymmkAwg3N", "1XcWPozR__qzEFr4ZbH141QQQZQYeWvuC", "1_pVWr2Th0AnuTcPpPF4aO6cZ0c1-qrV8", "1Gm_GbgxQOvzpjq2kz-uOXqJsGBvCY0YD", "1BvmIf8t4c7eIYjtmjzbYwRSifVv_2qlN", "1m752BVFHhGghIg0h2XTefyGBQp4ibMC4", "1TFMrwFBZj9mRZCNbMnu477qNC7fvrVhm", "1Wi0b0fxuluWwFlDTU34fLophjhz7EPop", "1EQr4Zo-NZBoFcEqu_x0yfII7u5G0jE5y"]}, "Class 2": {"hindi": ["1JptNBMiUp-NOPNkIR57ljzSLtULcJnOF", "1f0G4G7Q_rCK6KUSF_zogFGAtYBeWef1c", "1LNQ9Jh-SDzneOB37GbqoprKHmkDYeUri", "1IM32M2v0q1UUtyBVsUaqRIu0BS7tjbJB", "1lzU6M5diEG5ht_PQQMxt1PKY3uVHxCOs", "1E5qXHA5JNA99B7T_eiTcPiSjrYPereJc", "1r4XPzezuF1GLZupsotAH7JjGNdxvLa4I", "140LBfr-TCKHZkO5TAaoJv7bsLFJzduc-", "1PTZzsMnZ8Oi9RB3004nE90VR_R13SvQs", "115ZNCDKd_6SMjfEhxPyjZ7_ysPdmhYGV", "1Whw6jQqwWBsLADD8tf7rzOQ8H9QXvSAk", "1gqi2o56bA-0v4Mf0kGJt0_p89H1TH9ZV", "19uryCW3rpPyDTHWPC0cVPBHpVO1rnt2i", "1zEELD1SYxYuorzZj99x5KHNKhYChCHRt", "1hRUUMpMwtNh52YRNm5a6feKvSm0P1tGu", "1r3k4eRd7SxEsmdP-jwMvjs2AyErW717u", "1yahMZDPfdCxQfPfxYdXcJYHAIaCMdmnj", "11H87E0Cw-ByP-sXYm76Yvy0kRpZfsZCm", "1qboFWOUXLMCMPoaza4V_C7YpcRwJEKqz", "1vVvBZBCoVKocyVF2hucWY0ewtzCYu68T"]}};
 function userPdfFor(cls,subject,index){
- if(classNum(cls)!==1)return null;
+ const byClass=USER_PDF_NOTES[cls];if(!byClass)return null;
  let arr=null;
- if(subject==="Hindi")arr=USER_PDF_NOTES.hindi;
- else if(subject==="English")arr=USER_PDF_NOTES.english;
- else if(subject==="Maths")arr=(profile&&profile.board==="UP Board")?USER_PDF_NOTES.maths_up:USER_PDF_NOTES.maths_cbse;
+ if(subject==="Hindi")arr=byClass.hindi;
+ else if(subject==="English")arr=byClass.english;
+ else if(subject==="Maths")arr=(profile&&profile.board==="UP Board")?(byClass.maths_up||byClass.maths):(byClass.maths_cbse||byClass.maths);
  if(!arr||!arr[index])return null;
  return "https://drive.google.com/file/d/"+arr[index]+"/view";
 }
 function userPdfHTML(subject,ch,index){
- const url=userPdfFor(profile.cls,subject,index);
- const fid=url.split("/d/")[1].split("/")[0];
- setTimeout(()=>renderPdfPages(fid),50);
- return `<div id="pdfPages"><p class="source-note">${L("पेज खुल रहे हैं, थोड़ा रुको…","Pages are opening, please wait…","Page khul rahe hain, thoda ruko…")}</p></div>`;
-}
-let pdfJsLoading=null;
-function loadPdfJs(){
- if(window.pdfjsLib)return Promise.resolve();
- if(pdfJsLoading)return pdfJsLoading;
- pdfJsLoading=new Promise((res,rej)=>{
-  const s=document.createElement("script");
-  s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-  s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";res()};
-  s.onerror=rej;document.head.appendChild(s);
- });
- return pdfJsLoading;
-}
-async function renderPdfPages(fid){
- const box=document.getElementById("pdfPages");if(!box)return;
- try{
-  await loadPdfJs();
-  const pdf=await pdfjsLib.getDocument("https://drive.google.com/uc?export=download&id="+fid).promise;
-  box.innerHTML="";
-  for(let p=1;p<=pdf.numPages;p++){
-   const page=await pdf.getPage(p);
-   const vp0=page.getViewport({scale:1});
-   const scale=Math.min(2,(box.clientWidth||360)/vp0.width*1.6);
-   const vp=page.getViewport({scale});
-   const c=document.createElement("canvas");
-   c.width=vp.width;c.height=vp.height;
-   c.style.cssText="width:100%;height:auto;display:block;margin:0 0 12px;border-radius:10px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)";
-   box.appendChild(c);
-   await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
-  }
- }catch(e){
-  box.innerHTML=`<div class="empty"><span>!</span><h3>${L("पेज नहीं खुले","Pages did not open","Page nahi khule")}</h3><p>${L("Net check करके फिर chapter खोलो।","Check your net and open the chapter again.","Net check karke phir chapter kholo.")}</p></div>`;
- }
+ const cls=profile.cls;
+ const key=subject==="Hindi"?"hindi":subject==="English"?"english":(profile.board==="UP Board"?"maths_up":"maths_cbse");
+ const folder=cls==="Class 1"?"notes-img/c1-strip":"notes-img/c2-strip";
+ const src=folder+"/"+key+"/ch"+(index+1)+".jpg";
+ return `<img src="${src}" alt="${esc(chapterTitle(ch))}" style="width:100%;height:auto;display:block;border-radius:10px;background:#fff" loading="lazy" onerror="this.outerHTML='<div class=empty><span>!</span><h3>Page nahi khule</h3><p>Net check karke phir chapter kholo.</p></div>'">`;
 }
 function hasChapterContent(cls,subject,ch){
- if(classNum(cls)===1){
+ if(USER_PDF_NOTES[cls]){
   const idx=chaptersFor(cls,subject,profile?profile.board:"CBSE").findIndex(x=>x.en===ch.en);
-  return !!userPdfFor(cls,subject,idx);
+  if(userPdfFor(cls,subject,idx))return true;
+  if(classNum(cls)===1)return false;
+  if(classNum(cls)===2&&subject==="Hindi")return false;
  }
  if(chapterNote(cls,subject,ch))return true;
  if(classNum(cls)<=0)return true; /* PG/LKG/UKG activity notes */
@@ -758,7 +728,7 @@ function hasChapterContent(cls,subject,ch){
  return topicMatches(subject,(ch.en+" "+ch.hi).toLowerCase()).length>0;
 }
 function detailedNotes(cls,subject,ch){
- if(classNum(cls)===1)return{paras:[],about:"",defs:[],points:[],formulas:[],examples:[],qa:[],mistakes:[],matched:false,mcq:[],revision:[],practice:[]};
+ if(classNum(cls)===1||(classNum(cls)===2&&subject==="Hindi"))return{paras:[],about:"",defs:[],points:[],formulas:[],examples:[],qa:[],mistakes:[],matched:false,mcq:[],revision:[],practice:[]};
  const title=ch.en,hi=ch.hi,text=(title+" "+hi).toLowerCase();
  /* Chapter ka apna taiyaar content ho to wahi — sabse pehle */
  const own=chapterNote(cls,subject,ch);
