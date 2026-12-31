@@ -1958,6 +1958,7 @@ function adminAdmissionsView(){
   ${r.status==="removed"
    ?`<button class="btn primary wide" style="margin-top:10px" onclick="decideAdmission('${r.id}','approved')">${L("वापस approve करो — app फिर खुलेगा","Approve again — the app will reopen","Wapas approve karo — app phir khulega")}</button>`
    :`<button class="btn danger wide" style="margin-top:10px" onclick="removeStudent('${r.id}')">${L("इस student को हटाओ (Remove)","Remove this student","Is student ko hatao (Remove)")}</button>`}
+  <button class="btn danger wide" style="margin-top:8px" onclick="deleteStudent('${r.id}')">${L("इसका सारा data delete करो","Delete all data of this student","Iska saara data delete karo")}</button>
  </article>`;
  return adminHead(L("एडमिशन अनुरोध","Admission requests","Admission requests"),L("बच्चा form भरता है, तुम स्वीकार करोगे तब उसका ऐप खुलेगा।","The student fills the form; the app opens after you approve it.","Bachha form bharta hai, tum approve karoge tab uska app khulega."))+`
  <div class="kpi-row"><div class="kpi"><strong>${pend.length}</strong><small>${statusLabel("pending")}</small></div>
@@ -2104,6 +2105,17 @@ async function removeStudent(id){
   toast(L(`${name} हटा दिया — उसका app बंद हो जाएगा`,`${name} removed — their app will close`,`${name} hata diya — uska app band ho jayega`));
   await loadAdmissions();await loadFees();
  }catch(e){toast(L("हटाया नहीं गया — पहले supabase-fees-remove.sql चलाओ। ","Could not remove — first run supabase-fees-remove.sql. ","Hataya nahi gaya — pehle supabase-fees-remove.sql chalao. ")+(e.message||""))}
+}
+
+async function deleteStudent(id){
+ const r=admissionRequests.find(x=>x.id===id);const name=r?r.student_name:"";
+ if(!confirm(L(`क्या ${name} का सारा data delete कर दें? Admission, fees, सब हट जाएगा और वापस नहीं आएगा।`,`Delete all data of ${name}? Admission, fees, everything will be removed and cannot come back.`,`Kya ${name} ka saara data delete kar dein? Admission, fees, sab hat jayega aur wapas nahi aayega.`)))return;
+ try{
+  await window.MTI_BACKEND.adminDeleteStudent(id);
+  admissionRequests=admissionRequests.filter(x=>x.id!==id);
+  toast(L("Data delete हो गया","Data deleted","Data delete ho gaya"));
+  await loadAdmissions();await loadFees();renderAdmin();
+ }catch(e){toast(L("Delete नहीं हुआ — SQL चलाना होगा","Delete failed — the SQL must be run","Delete nahi hua — SQL chalana hoga"))}
 }
 
 function adminOverview(){

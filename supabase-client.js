@@ -311,6 +311,17 @@
       if (error) throw error;
       return data;
     },
+    async adminDeleteStudent(id) {
+      await ensureClient();
+      /* Bachhe ka saara data delete: fees, reminder, push address, admission */
+      for (const t of ["student_fees", "fee_reminders", "push_subscriptions"]) {
+        const { error } = await db.from(t).delete().eq("admission_id", id);
+        if (error) throw error;
+      }
+      const { error } = await db.from("admission_requests").delete().eq("id", id);
+      if (error) throw error;
+      return true;
+    },
     async adminRemoveStudent(id) {
       await ensureClient();
       const { data, error } = await db.from("admission_requests")
