@@ -710,11 +710,42 @@ function userPdfFor(cls,subject,index){
 }
 function userPdfHTML(subject,ch,index){
  const url=userPdfFor(profile.cls,subject,index);
- const preview=url.replace("/view","/preview");
- return `<div class="pdf-viewer">
- <iframe src="${preview}" title="Notes PDF" loading="lazy" allow="autoplay" style="width:100%;height:72vh;border:0;border-radius:14px;background:#fff"></iframe>
- <a class="btn primary wide" style="margin-top:10px" href="${url}" target="_blank" rel="noopener">${L("बड़ा करके पढ़ो (पूरी screen)","Read full screen","Bada karke padho (poori screen)")}</a>
- </div>`;
+ const fid=url.split("/d/")[1].split("/")[0];
+ setTimeout(()=>renderPdfPages(fid),50);
+ return `<div id="pdfPages"><p class="source-note">${L("पेज खुल रहे हैं, थोड़ा रुको…","Pages are opening, please wait…","Page khul rahe hain, thoda ruko…")}</p></div>`;
+}
+let pdfJsLoading=null;
+function loadPdfJs(){
+ if(window.pdfjsLib)return Promise.resolve();
+ if(pdfJsLoading)return pdfJsLoading;
+ pdfJsLoading=new Promise((res,rej)=>{
+  const s=document.createElement("script");
+  s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+  s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";res()};
+  s.onerror=rej;document.head.appendChild(s);
+ });
+ return pdfJsLoading;
+}
+async function renderPdfPages(fid){
+ const box=document.getElementById("pdfPages");if(!box)return;
+ try{
+  await loadPdfJs();
+  const pdf=await pdfjsLib.getDocument("https://drive.google.com/uc?export=download&id="+fid).promise;
+  box.innerHTML="";
+  for(let p=1;p<=pdf.numPages;p++){
+   const page=await pdf.getPage(p);
+   const vp0=page.getViewport({scale:1});
+   const scale=Math.min(2,(box.clientWidth||360)/vp0.width*1.6);
+   const vp=page.getViewport({scale});
+   const c=document.createElement("canvas");
+   c.width=vp.width;c.height=vp.height;
+   c.style.cssText="width:100%;height:auto;display:block;margin:0 0 12px;border-radius:10px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)";
+   box.appendChild(c);
+   await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+  }
+ }catch(e){
+  box.innerHTML=`<div class="empty"><span>!</span><h3>${L("पेज नहीं खुले","Pages did not open","Page nahi khule")}</h3><p>${L("Net check करके फिर chapter खोलो।","Check your net and open the chapter again.","Net check karke phir chapter kholo.")}</p></div>`;
+ }
 }
 function hasChapterContent(cls,subject,ch){
  if(classNum(cls)===1){
