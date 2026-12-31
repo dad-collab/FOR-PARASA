@@ -52,7 +52,7 @@ let notesFiles=store.get("notesCache",[]);
 let adminTests=store.get("testsCache",[]);
 let attempts=store.get("attempts",[]);
 let exam=null, examTimer=null;
-let adminTab="overview", adminQCount=1;
+let adminTab="overview", adminQCount=1, adminSylCls="Class 1", adminSylBoard="CBSE", adminSylSubject="";
 let admissionRequests=[];
 let feeRecords=[];
 let adminResults=[];
@@ -1879,15 +1879,45 @@ function renderAdmin(){
    }catch(ex){err.textContent=ex.message||L("लॉगिन नहीं हुआ। ईमेल/पासवर्ड जाँचो।","Login failed. Check the email/password.","Login nahi hua. Email/password check karo.")}});
   return;
  }
- const tabs=[["overview",L("डैशबोर्ड","Dashboard","Dashboard")],["admissions",L("एडमिशन","Admission","Admission")+(admissionRequests.filter(r=>r.status==="pending").length?" ("+admissionRequests.filter(r=>r.status==="pending").length+")":"")],["fees",L("फ़ीस","Fees","Fees")],["announce",L("सूचना / छुट्टी","Updates / Holidays","Suchna / Chutti")],["tests",L("टेस्ट बनाओ","Create Test","Test banao")],["results",L("रिज़ल्ट","Results","Result")]];
+ const tabs=[["overview",L("डैशबोर्ड","Dashboard","Dashboard")],["admissions",L("एडमिशन","Admission","Admission")+(admissionRequests.filter(r=>r.status==="pending").length?" ("+admissionRequests.filter(r=>r.status==="pending").length+")":"")],["fees",L("फ़ीस","Fees","Fees")],["announce",L("सूचना / छुट्टी","Updates / Holidays","Suchna / Chutti")],["tests",L("टेस्ट बनाओ","Create Test","Test banao")],["results",L("रिज़ल्ट","Results","Result")],["syllabus",L("पाठ्यक्रम","Syllabus","Syllabus")]];
  page.innerHTML=`<div class="admin-shell">
   <aside class="admin-side"><div class="admin-id"><img src="logo-mark.png" alt="" width="44" height="44"><div><strong>${L("मोहित सर","Mohit Sir","Mohit Sir")}</strong><small>${L("एडमिन पैनल","Admin Panel","Admin Panel")}</small></div><span class="admin-live">LIVE</span></div>
   <nav class="admin-nav">${tabs.map(([id,label])=>`<button class="${adminTab===id?"on":""}" onclick="adminGo('${id}')">${label}</button>`).join("")}</nav>
   <div class="admin-side-foot"><button onclick="showPage(studentHomePage())">${L("छात्र ऐप देखो","View student app","Student app dekho")}</button>
   <button onclick="adminLogout()">${L("लॉगआउट","Logout","Logout")}</button></div></aside>
-  <div class="admin-main">${({overview:adminOverview,admissions:adminAdmissionsView,fees:adminFeesView,announce:adminAnnounce,tests:adminTestsView,results:adminResultsView}[adminTab]||adminOverview)()}</div>
+  <div class="admin-main">${({overview:adminOverview,admissions:adminAdmissionsView,fees:adminFeesView,announce:adminAnnounce,tests:adminTestsView,results:adminResultsView,syllabus:adminSyllabusView}[adminTab]||adminOverview)()}</div>
  </div>`;
  bindAdminForms();
+}
+
+function adminSylClassPopup(){
+ openModal(`<h3>${L("क्लास चुनो","Choose class","Class chuno")}</h3>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+ ${CLASSES.map(c=>`<button class="btn ${adminSylCls===c?"primary":"outline"}" onclick="adminSylCls='${c}';adminSylSubject='';closeModal();renderAdmin()">${esc(classLabel(c))}</button>`).join("")}
+ </div>
+ <button class="btn outline wide" style="margin-top:14px" onclick="closeModal()">${L("बंद करो","Close","Band karo")}</button>`);
+}
+function adminSyllabusView(){
+ const subs=subjectsOf(adminSylCls,adminSylBoard);
+ if(!adminSylSubject||!subs.includes(adminSylSubject))adminSylSubject=subs[0]||"";
+ const chapters=adminSylSubject?chaptersFor(adminSylCls,adminSylSubject,adminSylBoard):[];
+ const book=adminSylSubject?bookFor(adminSylCls,adminSylSubject,adminSylBoard):"";
+ const total=subs.reduce((n,s)=>n+chaptersFor(adminSylCls,s,adminSylBoard).length,0);
+ return adminHead(L("पाठ्यक्रम","Syllabus","Syllabus"),
+  L("क्लास चुनो, उस क्लास का syllabus सीधा यहाँ दिखेगा।","Select a class to see its syllabus directly here.","Class chuno, us class ka syllabus seedha yahan dikhega."))+`
+ <button class="btn primary wide" onclick="adminSylClassPopup()">${esc(classLabel(adminSylCls))} — ${L("क्लास बदलो","Change class","Class badlo")}</button>
+ <div class="chips scroll" style="margin-top:10px">${BOARDS.map(b=>`<button class="${adminSylBoard===b?"on":""}" onclick="adminSylBoard='${b}';adminSylSubject='';renderAdmin()">${esc(b)}</button>`).join("")}
+ ${subs.map(s=>`<button class="${adminSylSubject===s?"on":""}" onclick="adminSylSubject='${s}';renderAdmin()">${esc(subName(s))}</button>`).join("")}</div>
+ <div class="book-index" style="margin-top:14px">
+  <div class="book-cover"><img src="logo-mark.png" alt="" width="54" height="54"><div>
+  <strong>${esc(adminSylBoard)} ${L("पाठ्यक्रम","Syllabus","Syllabus")} ${esc(SYL.session||"2026-27")}</strong>
+  <small>${esc(classLabel(adminSylCls))} · ${subs.length} ${L("विषय","subjects","subjects")} · ${total} ${L("अध्याय","chapters","chapters")}</small></div></div>
+  <h3 class="syllabus-head">${esc(subName(adminSylSubject))}${book?" · "+esc(book):""}</h3>
+  ${chapters.length?chapters.map((ch,i)=>`
+   <div class="chapter-row"><span class="num">${i+1}</span>
+    <div class="chapter-main"><span class="chapter-label">${chapterLabel(i+1)}</span><strong>${esc(chapterTitle(ch))}</strong></div>
+   </div>`).join(""):`<div class="empty"><strong>${L("इस विषय का पाठ्यक्रम अभी नहीं है","No syllabus for this subject yet","Is subject ka syllabus abhi nahi hai")}</strong></div>`}
+ </div>`;
 }
 function adminHead(t,sub){return`<div class="admin-head"><div><h1>${t}</h1><p class="muted">${sub}</p></div></div>`}
 
