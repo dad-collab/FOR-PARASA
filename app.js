@@ -87,7 +87,7 @@ function syncNotifBell(){
 }
 async function browserNotify(title,body,page,tag){
  if(!notifOn||notifPermission()!=="granted")return;
- const opts={body,icon:"logo-mark.png",badge:"icon-192.png",tag:tag||"mti-update",data:{page:page||"dashboard"}};
+ const opts={body,icon:"logo-mark.png",badge:"icon-192.png",tag:tag||"mti-update",renotify:true,requireInteraction:true,vibrate:[300,100,300,100,500],data:{page:page||"dashboard"}};
  try{
   if("serviceWorker" in navigator){
    const reg=await navigator.serviceWorker.getRegistration();
@@ -1717,7 +1717,7 @@ function renderTests(){
    const done=userAttempts().some(a=>String(a.testId)===String(t.id));
    const qn=Array.isArray(t.questions)?t.questions.length:0;
    return`<article class="test-card2 reveal"><span class="badge ${done?"amber":t.status==="available"?"green":"amber"}">${done?L("Submit हो गया","Submitted","Submit ho gaya"):t.status==="available"?L("शुरू कर सकते हो","You can start","Shuru kar sakte ho"):L("आने वाला है","Coming soon","Aane wala hai")}</span>
-   <h3>${esc(t.title)}</h3><p class="muted">${testScopeLabel(t)}<br>${qn} ${L("सवाल","questions","sawal")} · ${t.duration_minutes||30} min${t.scheduled_at?" · "+fmtDate(t.scheduled_at):""}</p>
+   <h3>${esc(t.title)}</h3><p class="muted">${testScopeLabel(t)}<br>${t.scheduled_at?L("टेस्ट की तारीख़: ","Test date: ","Test ki date: ")+fmtDate(t.scheduled_at):""}</p>
    ${t.syllabus?`<p>${esc(t.syllabus)}</p>`:""}
    ${done?`<button class="btn outline wide" disabled>${L("Submit हो गया — दोबारा नहीं दे सकते","Submitted — you cannot take it again","Submit ho gaya — dobara nahi de sakte")}</button>`:t.status==="available"&&qn?`<button class="btn primary wide" onclick="startExam('${t.id}')">${L("टेस्ट शुरू करो","Start test","Test shuru karo")}</button>`
     :`<button class="btn outline wide" disabled>${L("अभी शुरू नहीं हुआ","Not started yet","Abhi shuru nahi hua")}</button>`}
@@ -2248,23 +2248,20 @@ function questionBlock(i){
  </fieldset>`;
 }
 function adminTestsView(){
- return adminHead(L("टेस्ट बनाओ","Create Test","Test banao"),L("सवाल तुम लिखोगे — ऐप अपने से कोई टेस्ट नहीं लगाएगा।","You write the questions — the app will not set any test by itself.","Sawal tum likhoge — app apne se koi test nahi lagayega."))+`
+ return adminHead(L("टेस्ट की तारीख़ बताओ","Announce test date","Test ki date batao"),L("सिर्फ तारीख़ बताओ — टेस्ट tuition पर होगा। सब bachho ke phone par ring bajegi.","Only announce the date — the test will be at the tuition. Every student's phone will ring.","Sirf date batao — test tuition par hoga. Sab bachho ke phone par ring bajegi."))+`
  <article class="admin-card"><form class="form" id="testForm">
   <label>${L("टेस्ट का नाम","Test name","Test ka naam")}<input id="testTitle" required maxlength="140" placeholder="${L("जैसे: Maths Weekly Test","For example: Maths Weekly Test","Jaise: Maths Weekly Test")}"></label>
   <div class="grid2"><label>${L("क्लास","Class","Class")}<select id="testClass"><option value="All Classes">${L("सब क्लास","All classes","Sab class")}</option>${classOptions("Class 10")}</select></label>
   <label>Board<select id="testBoard"><option value="Both Boards">${L("दोनों बोर्ड","Both boards","Dono board")}</option>${boardOptions()}</select></label></div>
-  <div class="grid2"><label>${L("विषय","Subject","Subject")}<select id="testSubject">${subjectOptions()}</select></label>
-  <label>${L("समय (मिनट)","Time (minutes)","Time (minute)")}<input id="testDuration" type="number" min="1" max="300" value="30" required></label></div>
+  <label>${L("विषय","Subject","Subject")}<select id="testSubject">${subjectOptions()}</select></label>
   <label>${L("सिलेबस / अध्याय","Syllabus / chapter","Syllabus / chapter")}<input id="testSyllabus" maxlength="200" placeholder="${L("जैसे: अध्याय 1-2","For example: Chapter 1-2","Jaise: Chapter 1-2")}"></label>
-  <div class="grid2"><label>${L("तारीख़","Date","Date")}<input id="testDate" type="date"></label>
-  <label>${L("स्थिति","Status","Status")}<select id="testStatus"><option value="available">${L("अभी लाइव करो","Make live now","Abhi live karo")}</option><option value="upcoming">${L("आने वाला","Upcoming","Aane wala (upcoming)")}</option><option value="draft">${L("ड्राफ्ट (छात्र को नहीं दिखेगा)","Draft (hidden from students)","Draft (student ko nahi dikhega)")}</option></select></label></div>
-  <div id="qBlocks">${Array.from({length:adminQCount},(_,i)=>questionBlock(i)).join("")}</div>
-  <button class="btn outline wide" type="button" onclick="addQuestionBlock()">+ ${L("एक सवाल और जोड़ो","Add another question","Ek sawal aur jodo")}</button>
-  <button class="btn primary wide" type="submit">${L("टेस्ट लगाओ","Set test","Test lagao")}</button>
+  <div class="grid2"><label>${L("टेस्ट की तारीख़","Test date","Test ki date")}<input id="testDate" type="date" required></label>
+  <label>${L("समय","Time","Time")}<input id="testTime" type="time" value="09:00"></label></div>
+  <button class="btn primary wide" type="submit">${L("तारीख़ बताओ — sabke phone par ring bajegi","Announce date — every phone will ring","Date batao — sabke phone par ring bajegi")}</button>
  </form></article>
  <div class="stack" style="margin-top:14px">${adminTests.length?adminTests.map(t=>`
-  <article class="admin-card"><span class="badge ${t.status==="available"?"green":"amber"}">${statusLabel(t.status)}</span>
-  <h3>${esc(t.title)}</h3><p class="muted">${esc(t.class_name)} · ${esc(t.board)} · ${esc(subName(t.subject))} · ${Array.isArray(t.questions)?t.questions.length:0} ${L("सवाल","questions","sawal")} · ${fmtDate(t.scheduled_at)}</p>
+  <article class="admin-card"><span class="badge amber">${L("टेस्ट","Test","Test")}</span>
+  <h3>${esc(t.title)}</h3><p class="muted">${esc(t.class_name)} · ${esc(t.board)} · ${esc(subName(t.subject))} · ${fmtDate(t.scheduled_at)}</p>
   <button class="btn outline" onclick="deleteAdminTest('${t.id}')">${L("हटाओ","Delete","Delete")}</button></article>`).join("")
  :`<div class="empty"><strong>${L("अभी कोई टेस्ट नहीं लगाया","No tests set yet","Abhi koi test nahi lagaya")}</strong></div>`}</div>`;
 }
@@ -2300,17 +2297,21 @@ function bindAdminForms(){
   }catch(ex){st.textContent=L("अपलोड नहीं हुआ: ","Upload failed: ","Upload nahi hua: ")+(ex.message||"error")+L(" — SQL वाला चरण जाँचो।"," — check the SQL step."," — SQL wala step check karo.")}});
  const test=$("#testForm");
  if(test)test.addEventListener("submit",async e=>{e.preventDefault();
-  const questions=$$("#qBlocks .qblock").map(b=>({
-   q:b.querySelector(".q-text-in").value.trim(),
-   options:[...b.querySelectorAll(".q-opt")].map(o=>o.value.trim()),
-   answer:Number(b.querySelector(".q-ans").value)}));
+  const cls=$("#testClass").value,brd=$("#testBoard").value;
+  const when=new Date($("#testDate").value+"T"+($("#testTime").value||"09:00")+":00");
   try{await window.MTI_BACKEND.adminCreateTest({
-   title:$("#testTitle").value.trim(),class_name:$("#testClass").value,board:$("#testBoard").value,
+   title:$("#testTitle").value.trim(),class_name:cls,board:brd,
    subject:$("#testSubject").value,test_type:"practice",syllabus:$("#testSyllabus").value.trim()||null,
-   duration_minutes:Number($("#testDuration").value)||30,total_marks:questions.length,
-   scheduled_at:$("#testDate").value?new Date($("#testDate").value+"T09:00:00").toISOString():null,
-   status:$("#testStatus").value,questions});
-   adminQCount=1;toast(L("टेस्ट लग गया","Test set","Test lag gaya"));await refreshBackend();renderAdmin();
+   duration_minutes:30,total_marks:0,
+   scheduled_at:when.toISOString(),status:"upcoming",questions:[]});
+   /* Sab matching bachho ke phone par ring */
+   const ids=admissionRequests.filter(r=>r.status==="approved"&&(cls==="All Classes"||r.class_name===cls)&&(brd==="Both Boards"||r.board===brd)).map(r=>r.id);
+   try{const pr=await window.MTI_BACKEND.adminSendPush(ids,
+     L("टेस्ट की तारीख़","Test date","Test ki date"),
+     $("#testTitle").value.trim()+" — "+fmtDate(when.toISOString()));
+    toast(L("तारीख़ बता दी, ring gayi: ","Date announced, ring sent: ","Date bata di, ring gayi: ")+((pr&&pr.sent)||0));
+   }catch(e2){toast(L("तारीख़ बता दी","Date announced","Date bata di"))}
+   await refreshBackend();renderAdmin();
   }catch(ex){toast(L("टेस्ट नहीं लगा: ","Test was not set: ","Test nahi laga: ")+(ex.message||"error"))}});
 }
 async function deleteAnnouncement(id){if(!confirm(L("क्या यह सूचना हटाएँ?","Delete this update?","Ye suchna delete kar dein?")))return;
@@ -2319,7 +2320,6 @@ async function deleteNote(id){if(!confirm(L("क्या यह नोट्स
  try{await window.MTI_BACKEND.adminDeleteNote(id);await refreshBackend();renderAdmin()}catch(e){toast(L("हटाया नहीं गया","Could not delete","Delete nahi hua"))}}
 async function deleteAdminTest(id){if(!confirm(L("क्या यह टेस्ट हटाएँ?","Delete this test?","Ye test delete kar dein?")))return;
  try{await window.MTI_BACKEND.adminDeleteTest(id);await refreshBackend();renderAdmin()}catch(e){toast(L("हटाया नहीं गया","Could not delete","Delete nahi hua"))}}
-
 function toggleTheme(){const n=document.documentElement.dataset.theme==="dark"?"light":"dark";
  document.documentElement.dataset.theme=n;store.set("theme",n)}
 let deferredPrompt=null;
@@ -2328,66 +2328,15 @@ function isPhone(){
  const mobileUA=/Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua);
  const w=Math.min(innerWidth||9999,screen.width||9999);
  const touch=(navigator.maxTouchPoints||0)>0||matchMedia("(pointer: coarse)").matches;
- /* Phone hamesha: mobile UA, ya chhoti screen, ya touch wali 900px tak ki screen.
-    PC (badi screen, bina touch) par button nahi aayega. */
  return mobileUA||w<=640||(touch&&w<=900);
 }
 window.addEventListener("beforeinstallprompt",e=>{
- if(!isPhone())return; /* PC par install button nahi dikhana */
+ if(!isPhone())return;
  e.preventDefault();deferredPrompt=e;syncInstallButtons();
 });
 window.addEventListener("appinstalled",()=>{window.__mtiInstalledNow=true;askNotifPermission();try{localStorage.removeItem("mti2-appInstalled")}catch(e){}deferredPrompt=null;syncInstallButtons()});
 window.addEventListener("resize",syncInstallButtons);
-window.addEventListener("orientationchange",()=>setTimeout(syncInstallButtons,120));
-function isStandalone(){return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}
-function appInstalled(){
- /* Purana localStorage flag button ko hamesha ke liye chhupa deta tha — use saaf karo.
-    Asli installed haal sirf standalone mode ya isi session ke appinstalled se mano. */
- try{localStorage.removeItem("mti2-appInstalled")}catch(e){}
- return isStandalone()||window.__mtiInstalledNow===true||window.__mtiRelatedInstalled===true;
-}
-let relatedCheckDone=false;
-function checkRelatedInstalled(){
- if(relatedCheckDone||!navigator.getInstalledRelatedApps)return;
- relatedCheckDone=true;
- navigator.getInstalledRelatedApps().then(apps=>{
-  if(apps&&apps.length){window.__mtiRelatedInstalled=true;syncInstallButtons()}
- }).catch(()=>{});
-}
-function syncInstallButtons(){
- /* Sirf phone par, install hote hi gayab. Prompt aaye ya na aaye, button dikhega. */
- const hide=!isPhone()||appInstalled();
- const b=$("#installBtn");if(b){b.hidden=hide;b.style.display=hide?"none":"inline-flex"}
- const b2=$("#installBtn2");if(b2)b2.style.display=hide?"none":"";
- if(!hide)checkRelatedInstalled();
-}
-async function installApp(){
- if(!isPhone()||appInstalled()){syncInstallButtons();return}
- if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;
-  if(r.outcome==="accepted"){window.__mtiInstalledNow=true;askNotifPermission()}deferredPrompt=null;syncInstallButtons();return}
- const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent||"");
- toast(ios
-  ?L("Safari mein Share dabao, phir 'Add to Home Screen' चुनो","In Safari tap Share, then choose 'Add to Home Screen'","Safari mein Share dabao, phir 'Add to Home Screen' chuno")
-  :L("Chrome menu (⋮) से 'Install app' / 'Add to Home screen' चुनो","Choose 'Install app' / 'Add to Home screen' from the Chrome menu (⋮)","Chrome menu (⋮) se 'Install app' / 'Add to Home screen' chuno"));
-}
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("in")}),{threshold:0,rootMargin:"0px 0px -5% 0px"});
-function observeReveals(){$$(".reveal:not(.in)").forEach((el,i)=>{el.style.transitionDelay=(i%5*55)+"ms";io.observe(el)})}
-
-function setLang(next){if(!["hi","en","hg"].includes(next))return;lang=next;store.set("lang",lang);render()}
-const ib=$("#installBtn");if(ib)ib.addEventListener("click",installApp);
-syncInstallButtons();
 render();
-/* Badi notes files (PG-Class 10 content) app khulne ke BAAD background
-   mein load hoti hain taaki loading screen par app atke nahi.
-   Load hote hi Notes page khula ho to dobara render. */
-(function loadNotesContent(){
- let done=0;
- ["notes-early.js","notes-content.js"].forEach(src=>{
-  const s=document.createElement("script");s.src=src;
-  s.onload=s.onerror=()=>{if(++done===2&&["notes","chapter"].includes(curPage))render()};
-  document.body.appendChild(s);
- });
-})();
 setTimeout(()=>{askNotifPermission();ensurePushSubscription()},600);
 refreshBackend();
 refreshAdmission(true);
@@ -2397,6 +2346,7 @@ setInterval(()=>{if(!document.hidden)refreshAdmission()},15000);
 /* Notification check: app khula/background tab mein har minute naya
    suchna/test/notes/fees dekho; app par wapas aate hi bhi check karo. */
 setInterval(()=>{if(!document.hidden){refreshBackend(true);refreshMyFee()}},15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){ensurePushSubscription();refreshBackend(true);refreshMyFee()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshAdmission(true);refreshBackend(true);refreshMyFee()}});
 window.addEventListener("focus",()=>{refreshAdmission();refreshBackend(true)});
 window.addEventListener("pageshow",()=>{refreshAdmission(true);refreshBackend(true)});
