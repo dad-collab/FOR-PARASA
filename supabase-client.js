@@ -260,6 +260,18 @@
       if (error) throw error;
       return Array.isArray(data) ? (data[0] || null) : data;
     },
+    async setStudentPassword(token, hash) {
+      await ensureClient();
+      const { data, error } = await db.rpc("set_student_password", { p_token: token, p_hash: hash });
+      if (error) throw error;
+      return data;
+    },
+    async studentLogin(mobile, hash) {
+      await ensureClient();
+      const { data, error } = await db.rpc("student_login", { p_mobile: mobile, p_hash: hash });
+      if (error) throw error;
+      return Array.isArray(data) ? (data[0] || null) : data;
+    },
     async adminAdmissions() {
       await ensureClient();
       const { data, error } = await db.from("admission_requests")

@@ -1056,6 +1056,13 @@ async function refreshAdmission(force){
  admissionSyncBusy=true;admissionSyncAt=now;
  try{
   const row=await B.admissionStatus(admission.token);
+  if(!row){
+   /* Admin ne data delete kar diya — app turant band */
+   admission={...admission,status:"removed"};store.set("admission",admission);
+   profile=null;store.set("profile",null);myFee=null;store.set("myFee",null);
+   if(curPage!=="admin"&&curPage!=="exam"){curPage="admission";render()}
+   return;
+  }
   if(row){
    const prev=admission;
    const next={...admission,status:row.status,name:row.student_name,cls:row.class_name,board:row.board,
@@ -1095,10 +1102,8 @@ async function refreshAdmission(force){
    }
    if(myFee){myFee=null;store.set("myFee",null)}
    /* Admin ne approve wapas liya / reject / remove kiya to app turant band. */
-   if(profile&&(statusChanged||detailChanged)){
-    profile=null;store.set("profile",null);
-   }
-   if((statusChanged||detailChanged)&&curPage!=="admin"&&curPage!=="exam"){
+   if(profile){profile=null;store.set("profile",null)}
+   if(curPage!=="admin"&&curPage!=="exam"&&curPage!=="admission"){
     curPage="admission";render();
    }
    return;
@@ -1106,6 +1111,33 @@ async function refreshAdmission(force){
  }catch(e){}
  finally{admissionSyncBusy=false}
  if(curPage==="admission"&&admission&&admission.status!=="approved")renderAdmission();
+}
+
+async function passHash(mobile,pass){
+ const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("mti|"+String(mobile).replace(/\D/g,"").slice(-10)+"|"+pass));
+ return[...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function setMyPassword(){
+ const pass=prompt(L("Apna password banao (kam se kam 4 akshar). Logout ke baad mobile number + is password se wapas login hoga.","Create your password (at least 4 characters). After logout, log in again with your mobile number + this password.","Apna password banao (kam se kam 4 akshar). Logout ke baad mobile number + is password se wapas login hoga."));
+ if(pass===null)return;
+ if(pass.length<4){toast(L("Password kam se kam 4 akshar ka rakho","Keep the password at least 4 characters","Password kam se kam 4 akshar ka rakho"));return}
+ try{
+  await window.MTI_BACKEND.setStudentPassword(admission.token,await passHash(admission.mobile,pass));
+  toast(L("Password ban gaya — yaad rakhna","Password created — remember it","Password ban gaya — yaad rakhna"));
+ }catch(e){toast(L("Password nahi bana — sir ko batao","Password was not created — tell sir","Password nahi bana — sir ko batao"))}
+}
+async function studentPasswordLogin(){
+ const mobile=document.getElementById("loginMobile").value.trim();
+ const pass=document.getElementById("loginPass").value;
+ const err=document.getElementById("loginErr");
+ try{
+  const row=await window.MTI_BACKEND.studentLogin(mobile,await passHash(mobile,pass));
+  if(!row){err.textContent=L("Mobile number ya password galat hai","Wrong mobile number or password","Mobile number ya password galat hai");return}
+  admission={token:row.device_token,status:row.status,name:row.student_name,cls:row.class_name,board:row.board,
+   school:row.school_name||"",guardian:row.guardian_name||"",mobile:row.mobile||mobile,address:row.address||"",note:row.admin_note||""};
+  store.set("admission",admission);
+  if(row.status==="approved"){admissionStart()}else{curPage="admission";render()}
+ }catch(e){err.textContent=L("Login nahi hua — internet check karo","Login failed — check your internet","Login nahi hua — internet check karo")}
 }
 function renderAdmission(){
  const el=$("#page-admission");
@@ -1172,9 +1204,19 @@ function renderAdmission(){
    <label>${L("Mobile number","Mobile number","Mobile number")}<input id="admMobile" type="tel" inputmode="tel" maxlength="15" placeholder="98XXXXXXXX" value="${esc(a.mobile||"")}"></label>
    <label>${L("School का नाम","School name","School ka naam")}<input id="admSchool" maxlength="120" value="${esc(a.school||"")}"></label>
    <label>${L("पता","Address","Pata")}<textarea id="admAddress" rows="2" maxlength="200">${esc(a.address||"")}</textarea></label>
+   <label>${L("Password banao","Create a password","Password banao")}<input id="admPass" type="password" minlength="4" maxlength="30" placeholder="${L("Logout ke baad isi se login hoga","You will log in with this after logout","Logout ke baad isi se login hoga")}"></label>
    <p class="admin-error" id="admErr"></p>
    <button class="btn primary wide" type="submit" id="admSubmit">${L("Admission request भेजो","Send admission request","Admission request bhejo")}</button>
   </form>
+  <div style="margin-top:18px;border-top:1px solid var(--line,#ddd);padding-top:14px">
+   <h3>${L("Pehle se account hai?","Already have an account?","Pehle se account hai?")}</h3>
+   <div class="form">
+    <label>${L("Mobile number","Mobile number","Mobile number")}<input id="loginMobile" type="tel" inputmode="tel" maxlength="15" placeholder="98XXXXXXXX"></label>
+    <label>Password<input id="loginPass" type="password" maxlength="30"></label>
+    <p class="admin-error" id="loginErr"></p>
+    <button class="btn outline wide" onclick="studentPasswordLogin()">${L("Login karo","Log in","Login karo")}</button>
+   </div>
+  </div>
   <button class="login-admin-link" onclick="showPage('admin')">Admin login</button>
  </div></div>`;
  $("#admForm").addEventListener("submit",async e=>{
@@ -1182,7 +1224,12 @@ function renderAdmission(){
   const form={student_name:$("#admName").value.trim(),class_name:$("#admClass").value,board:$("#admBoard").value,
    guardian_name:$("#admGuardian").value.trim(),mobile:$("#admMobile").value.trim(),
    school_name:$("#admSchool").value.trim(),address:$("#admAddress").value.trim()};
-  if(form.mobile&&!/^[0-9+ -]{10,15}$/.test(form.mobile)){
+  const admPass=$("#admPass").value;
+  if(!form.mobile||!/^[0-9+ -]{10,15}$/.test(form.mobile)){
+   $("#admErr").textContent=L("Mobile number sahi likho (10 अंक)।","Write a correct mobile number (10 digits).","Mobile number sahi likho (10 ank).");return}
+  if(admPass.length<4){
+   $("#admErr").textContent=L("Password kam se kam 4 akshar ka banao.","Create a password of at least 4 characters.","Password kam se kam 4 akshar ka banao.");return}
+  if(false){
    $("#admErr").textContent=L("Mobile number सही लिखो (10 अंक)।","Write a correct mobile number (10 digits).","Mobile number sahi likho (10 ank).");return}
   const token=(admission&&admission.token)||newToken();
   const btn=$("#admSubmit");btn.disabled=true;
@@ -1191,6 +1238,7 @@ function renderAdmission(){
    const B=window.MTI_BACKEND;
    if(!B||!B.enabled||!B.submitAdmission)throw new Error("backend-off");
    await B.submitAdmission(token,form);
+   try{await B.setStudentPassword(token,await passHash(form.mobile,admPass))}catch(e){}
    admission={token,status:"pending",name:form.student_name,cls:form.class_name,board:form.board,
     guardian:form.guardian_name,mobile:form.mobile,school:form.school_name,address:form.address};
    admissionEdit=false;store.set("admission",admission);renderAdmission();
@@ -1805,6 +1853,7 @@ function renderProfile(){
  </article>
  <div class="stack" style="margin-top:14px">
   <button class="btn outline wide" id="installBtn2" onclick="installApp()">${L("App install करो","Install the app","App install karo")}</button>
+  <button class="btn outline wide" style="margin-bottom:10px" onclick="setMyPassword()">${L("Password banao / badlo","Create / change password","Password banao / badlo")}</button>
   <button class="btn outline wide" onclick="studentLogout()">${L("Logout","Logout","Logout")}</button>
   <button class="login-admin-link" onclick="showPage('admin')">Admin login</button>
  </div>
