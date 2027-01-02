@@ -2336,7 +2336,58 @@ window.addEventListener("beforeinstallprompt",e=>{
 });
 window.addEventListener("appinstalled",()=>{window.__mtiInstalledNow=true;askNotifPermission();try{localStorage.removeItem("mti2-appInstalled")}catch(e){}deferredPrompt=null;syncInstallButtons()});
 window.addEventListener("resize",syncInstallButtons);
+window.addEventListener("orientationchange",()=>setTimeout(syncInstallButtons,120));
+function isStandalone(){return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}
+function appInstalled(){
+ /* Purana localStorage flag button ko hamesha ke liye chhupa deta tha — use saaf karo.
+    Asli installed haal sirf standalone mode ya isi session ke appinstalled se mano. */
+ try{localStorage.removeItem("mti2-appInstalled")}catch(e){}
+ return isStandalone()||window.__mtiInstalledNow===true||window.__mtiRelatedInstalled===true;
+}
+let relatedCheckDone=false;
+function checkRelatedInstalled(){
+ if(relatedCheckDone||!navigator.getInstalledRelatedApps)return;
+ relatedCheckDone=true;
+ navigator.getInstalledRelatedApps().then(apps=>{
+  if(apps&&apps.length){window.__mtiRelatedInstalled=true;syncInstallButtons()}
+ }).catch(()=>{});
+}
+function syncInstallButtons(){
+ /* Sirf phone par, install hote hi gayab. Prompt aaye ya na aaye, button dikhega. */
+ const hide=!isPhone()||appInstalled();
+ const b=$("#installBtn");if(b){b.hidden=hide;b.style.display=hide?"none":"inline-flex"}
+ const b2=$("#installBtn2");if(b2)b2.style.display=hide?"none":"";
+ if(!hide)checkRelatedInstalled();
+}
+async function installApp(){
+ if(!isPhone()||appInstalled()){syncInstallButtons();return}
+ if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;
+  if(r.outcome==="accepted"){window.__mtiInstalledNow=true;askNotifPermission()}deferredPrompt=null;syncInstallButtons();return}
+ const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent||"");
+ toast(ios
+  ?L("Safari mein Share dabao, phir 'Add to Home Screen' चुनो","In Safari tap Share, then choose 'Add to Home Screen'","Safari mein Share dabao, phir 'Add to Home Screen' chuno")
+  :L("Chrome menu (⋮) से 'Install app' / 'Add to Home screen' चुनो","Choose 'Install app' / 'Add to Home screen' from the Chrome menu (⋮)","Chrome menu (⋮) se 'Install app' / 'Add to Home screen' chuno"));
+}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("in")}),{threshold:0,rootMargin:"0px 0px -5% 0px"});
+function observeReveals(){$$(".reveal:not(.in)").forEach((el,i)=>{el.style.transitionDelay=(i%5*55)+"ms";io.observe(el)})}
+
+function setLang(next){if(!["hi","en","hg"].includes(next))return;lang=next;store.set("lang",lang);render()}
+const ib=$("#installBtn");if(ib)ib.addEventListener("click",installApp);
+syncInstallButtons();
 render();
+/* Badi notes files (PG-Class 10 content) app khulne ke BAAD background
+   mein load hoti hain taaki loading screen par app atke nahi.
+   Load hote hi Notes page khula ho to dobara render. */
+(function loadNotesContent(){
+ let done=0;
+ ["notes-early.js","notes-content.js"].forEach(src=>{
+  const s=document.createElement("script");s.src=src;
+  s.onload=s.onerror=()=>{if(++done===2&&["notes","chapter"].includes(curPage))render()};
+  document.body.appendChild(s);
+ });
+})();
+setTimeout(()=>{askNotifPermission();ensurePushSubscription()},600);
+
 setTimeout(()=>{askNotifPermission();ensurePushSubscription()},600);
 refreshBackend();
 refreshAdmission(true);
